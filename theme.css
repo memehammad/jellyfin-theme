@@ -698,11 +698,11 @@ html.layout-desktop,
         justify-content: flex-start !important;
     }
 
-    .emby-tab-button .emby-button-foreground {
+    .emby-tab-button:not(.kefin-home-category-btn) .emby-button-foreground {
         display: none !important;
     }
 
-    .emby-tab-button-active .emby-button-foreground {
+    .emby-tab-button-active:not(.kefin-home-category-btn) .emby-button-foreground {
         display: inline-block !important;
         margin-left: 8px;
         font-size: 0.9em;
@@ -875,6 +875,11 @@ div.custom-scroller-container {
     pointer-events: none;
 }
 
+/* Home/Discover bar from KefinTweaks: the selected label in the accent colour instead of Jellyfin's blue */
+.kefin-home-category-item.is-active .kefin-home-category-btn-label {
+    color: rgb(var(--accent)) !important;
+}
+
 .layout-mobile .docspinner {
     top: 0.5rem;
 }
@@ -966,9 +971,22 @@ div.itemMiscInfo {
     z-index: 6;
 }
 
-/* Phones: Media Bar Enhanced already sets the distance itself */
 .layout-mobile .homeSectionsContainer {
     margin-top: 0 !important;
+}
+
+/* Phones: Media Bar Enhanced starts the rows at 73vh, but its banner has faded out by 70vh and the first
+   row adds about 97px of its own above its title. This puts the title right below the banner.
+   The repeated class is needed to beat its selector. */
+@media only screen and (max-width: 767px) and (orientation: portrait) {
+    body.jellyfin-v12.jellyfin-v12.jellyfin-v12.jellyfin-v12:not(.media-bar-mobile-16-9):not(.media-bar-mobile-4-3) .homeSectionsContainer {
+        top: calc(70vh - 83px) !important;
+        pointer-events: none; /* its empty top edge lies over the banner's dots */
+    }
+
+    .homeSectionsContainer > * {
+        pointer-events: auto;
+    }
 }
 
 #loginPage {
@@ -1973,10 +1991,24 @@ progress {
 }
 
 .itemProgressBar {
-    backdrop-filter: blur(4px);
-    background: rgba(var(--white-off), .35) !important;
+    /* Glass tube: lit upper rim, darker lower rim, the picture blurred behind it */
+    backdrop-filter: blur(6px) saturate(160%);
+    background: linear-gradient(rgba(255, 255, 255, .28), rgba(255, 255, 255, .1)) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .18), 0 1px 4px rgba(0, 0, 0, .35);
     height: 10px;
     border-radius: 30px;
+    overflow: hidden;
+}
+
+.innerCardFooter {
+    transition: opacity .2s ease;
+}
+
+/* The buttons take its place on the hovered card */
+@media (hover: hover) and (pointer: fine) {
+    .layout-desktop .card:hover .innerCardFooter:has(.itemProgressBar) {
+        opacity: 0;
+    }
 }
 
 .layout-mobile .itemProgressBar {
@@ -1984,7 +2016,7 @@ progress {
 }
 
 .itemProgressBarForeground {
-    background: rgb(var(--accent));
+    background: linear-gradient(rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 55%), rgba(var(--accent), .88);
     border-radius: var(--rounding-circle);
 }
 

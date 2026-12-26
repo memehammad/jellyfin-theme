@@ -33,12 +33,12 @@
         '.card.card.jf-glass-card .cardOverlayContainer { background: rgba(0, 0, 0, 0.2) !important; }',
         '.card.card.jf-glass-card .cardOverlayFab-primary {',
         '  width: 48px !important; height: 48px !important; padding: 0 !important; overflow: visible !important;',
-        '  top: var(--jf-glass-play, 50%) !important; border-radius: 999px !important; transition: none !important;',
+        '  top: 50% !important; border-radius: 999px !important; transition: none !important;',
         '}',
         '.card.card.jf-glass-card .cardOverlayFab-primary:hover { transform: translate(-50%, -50%) !important; }',
         '.card.card.jf-glass-card .cardOverlayButton-br {',
         '  z-index: 2; box-sizing: border-box; height: 32px; padding: 2px; border-radius: 999px;',
-        '  left: 50% !important; right: auto !important; bottom: var(--jf-glass-row, 8px) !important; transform: translateX(-50%);',
+        '  left: 50% !important; right: auto !important; bottom: 10px !important; transform: translateX(-50%);',
         '}',
         '.card.card.jf-glass-card .cardOverlayButton-br .cardOverlayButton {',
         '  width: 28px !important; height: 28px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important;',
@@ -119,22 +119,6 @@
         card = null;
     }
 
-    /* The button row sits above whatever runs along the bottom of the picture, such as the progress bar */
-    function place(el) {
-        var overlay = el.querySelector('.cardOverlayContainer');
-        var bar = el.querySelector('.itemProgressBar') || el.querySelector('.kefin-scrubber-progress-wrap');
-        var gap = 8;
-        if (overlay && bar && bar.offsetHeight) {
-            var o = overlay.getBoundingClientRect(), b = bar.getBoundingClientRect();
-            var scale = o.height / overlay.offsetHeight || 1;
-            gap = Math.max(gap, Math.round((o.bottom - b.top) / scale) + 6);
-        }
-        el.style.setProperty('--jf-glass-row', gap + 'px');
-        /* On a wide card the play button moves to the middle of the room above the row */
-        var room = overlay ? overlay.offsetHeight - gap - 32 : 0;
-        el.style.setProperty('--jf-glass-play', overlay && overlay.offsetHeight < 200 ? Math.max(30, Math.round(room / 2)) + 'px' : '50%');
-    }
-
     document.addEventListener('mouseover', function (e) {
         var next = e.target.closest ? e.target.closest('.card') : null;
         if (next === card) return;
@@ -146,7 +130,6 @@
             var play = next.querySelector('.cardOverlayContainer > .cardOverlayFab-primary');
             var row = next.querySelector('.cardOverlayContainer > .cardOverlayButton-br');
             if (!play && !row) return;
-            place(next);
             next.classList.add('jf-glass-card');
             if (play) cardOff.push(window.__jfGlassMount(play, 'play'));
             if (row && row.offsetWidth) cardOff.push(window.__jfGlassMount(row, 'row'));
