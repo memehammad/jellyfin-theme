@@ -1711,13 +1711,54 @@ a.overview-expand.emby-button {
     color: rgb(var(--dark));
 }
 
-.section0 .sectionTitle.sectionTitle-cards.padded-left {
-    font-size: 0 !important;
+/* ROW REFRESH (requires row-refresh.js): small button next to a home page row's title */
+.jf-row-refresh.jf-row-refresh {
+    align-self: center;
+    padding: 4px;
+    margin: 0 0 0 .3em;
+    font-size: 1.25rem;
+    line-height: 1;
+    vertical-align: middle;
+    color: rgb(var(--text));
+    pointer-events: auto;
+    opacity: .6;
+    transition: opacity .25s ease;
 }
 
-.section0 .sectionTitle.sectionTitle-cards.padded-left::before {
-    content: "   Libraries";
-    font-size: 2rem !important;
+.jf-row-refresh .material-icons {
+    font-size: inherit;
+}
+
+/* Larger area for fingers, without moving the icon or the title */
+.layout-mobile .jf-row-refresh.jf-row-refresh {
+    padding: 11px;
+    margin: -7px -7px -7px calc(.3em - 7px);
+}
+
+.jf-row-refresh.is-busy .material-icons {
+    animation: jf-row-refresh-spin .8s linear infinite;
+}
+
+@keyframes jf-row-refresh-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* With a mouse it only shows while the row is hovered. Phones and TVs have no hover, so there it stays. */
+@media (hover: hover) and (pointer: fine) {
+    html:not(.layout-tv):not(.layout-mobile) .verticalSection:not(:hover) .jf-row-refresh:not(:focus-visible):not(.is-busy):not(.is-done) {
+        opacity: 0;
+    }
+}
+
+.jf-row-refresh.jf-row-refresh:hover,
+.jf-row-refresh.jf-row-refresh:focus-visible,
+.jf-row-refresh.is-busy.is-busy,
+.jf-row-refresh.is-done.is-done {
+    opacity: 1;
+}
+
+.jf-row-refresh.is-done.is-done {
+    color: rgb(var(--accent));
 }
 
 .emby-button.show-focus:focus {

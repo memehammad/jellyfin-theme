@@ -7,6 +7,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `theme.css` | Loaded from GitHub Pages, see below |
 | `card-hover-grow.js` | JavaScript Injector plugin, script "hover grow" |
 | `ambient-backdrop.js` | JavaScript Injector plugin, script "ambient backdrop" |
+| `row-refresh.js` | Loaded from GitHub Pages by the JavaScript Injector plugin, script "row refresh", see below |
 | `tv-backdrop.js` | The picture behind title pages in the TV layout (Jellyfin Desktop). Loaded by `glass/glass.js` |
 | `glass/` | Glass for the controls that float over pictures, see below |
 
@@ -18,6 +19,19 @@ Dashboard > Branding > Custom CSS code contains only this:
 
 A change to `theme.css` on `main` goes live by itself for every user after about a minute, on the second
 page reload at the latest. The two scripts do not update themselves: paste them into the plugin again.
+
+## Refresh button on the home page rows
+
+`row-refresh.js` puts a small refresh button next to each row's title. With a mouse it shows while the row is hovered,
+on phones and TVs always. Add this as a new script in the JavaScript Injector plugin; it updates itself like the theme:
+
+```js
+var s = document.createElement('script');
+s.src = 'https://memehammad.github.io/jellyfin-theme/row-refresh.js';
+document.head.appendChild(s);
+```
+
+It is for Jellyfin's own home page. The home screen of KefinTweaks has its own button, and is slower to load.
 
 ## Liquid glass
 
