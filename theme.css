@@ -556,18 +556,28 @@ div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
 .cardOverlayButtonIcon {
     color: rgb(var(--accent)) !important;
     background: rgba(0, 0, 0, 0.45) !important;
-    backdrop-filter: blur(8px) saturate(230%) !important;
-    -webkit-backdrop-filter: blur(8px) saturate(230%) !important;
     border-radius: 50% !important;
     padding: 0em !important;
     transition: transform 0.3s ease, background 0.2s ease !important;
 }
 
+/* Only the card under the mouse gets the blur. Every card has these buttons, just invisible,
+   and about 1,000 blurs on the home page cut scrolling to a third of its speed. */
+.card:hover .cardOverlayButtonIcon,
+.card:focus-within .cardOverlayButtonIcon {
+    backdrop-filter: blur(8px) saturate(230%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(230%) !important;
+}
+
+.card:hover .cardOverlayFab-primary,
+.card:focus-within .cardOverlayFab-primary {
+    backdrop-filter: blur(8px) saturate(380%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(380%) !important;
+}
+
 /* 2. Play button in the middle of a card, same glass background */
 .cardOverlayFab-primary {
     background-color: rgba(0, 0, 0, 0.4) !important;
-    backdrop-filter: blur(8px) saturate(380%) !important;
-    -webkit-backdrop-filter: blur(8px) saturate(380%) !important;
     border-radius: 50% !important;
 
     transition: all 0.3s ease !important;
