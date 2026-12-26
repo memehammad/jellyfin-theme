@@ -1,0 +1,214 @@
+/* Tailwind, for the library's components only: every class counts only inside them, so none can touch Jellyfin's own.
+   They are always dark here. */
+@import "tailwindcss/theme" layer(theme);
+/* In px: Jellyfin and its layouts change the root's font size */
+@theme {
+  --spacing: 4px;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+}
+@custom-variant dark (&);
+@source "./vendor";
+@source "./lab.tsx";
+
+.jf-lab-box {
+  @tailwind utilities;
+}
+
+/* The few things of the reset that the components count on */
+.jf-lab-box :is(button, [role="menu"], [role="menuitem"], span, div, svg, canvas) {
+  box-sizing: border-box;
+}
+.jf-lab-box button {
+  font-family: inherit;
+  border-width: 0;
+  background-color: transparent;
+}
+.jf-lab-box {
+  font-family: inherit;
+  color: #fff;
+}
+
+/* Jellyfin's own, hidden while their picture shows. (Not `display: none`: they still have to answer.) */
+.jf-lab-hidden:is(.dialogContainer, .dialogBackdrop) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.jf-lab-hidden.MuiMenu-root > .MuiPaper-root {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.jf-lab-pressed.jf-lab-pressed.jf-lab-pressed {
+  opacity: 0 !important;
+  transition: none !important;
+}
+
+html.jf-lab > body > .toastContainer {
+  visibility: hidden;
+}
+
+/* Menus */
+.jf-lab-box .jf-lab-trigger {
+  z-index: 1400;
+  color: #fff;
+}
+.jf-lab-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.jf-lab-icon > .material-icons {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  line-height: 20px;
+  margin: 0;
+  color: inherit;
+}
+.jf-lab-icon > svg {
+  width: 20px !important;
+  height: 20px !important;
+  fill: currentColor;
+}
+.jf-lab-trigger .jf-lab-icon > .MuiAvatar-root {
+  width: 100%;
+  height: 100%;
+}
+.jf-lab-box [popover] {
+  border: 0;
+  outline: 0 !important;
+  color: #fff;
+}
+.jf-lab-trigger .jf-lab-icon:has(> .MuiAvatar-root) {
+  width: 100%;
+  height: 100%;
+}
+.jf-lab-trigger .MuiAvatar-root > svg {
+  width: 60%;
+  height: 60%;
+}
+.jf-lab-menu {
+  z-index: 1401;
+  max-width: min(340px, calc(100vw - 24px));
+  font-size: 15px;
+}
+.jf-lab-menu [role="menuitem"] {
+  height: 42px;
+  gap: 12px;
+}
+.jf-lab-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jf-lab-aside {
+  margin-left: auto;
+  padding-left: 16px;
+  opacity: 0.6;
+  font-size: 13px;
+}
+.jf-lab-on {
+  color: rgb(var(--accent));
+}
+.jf-lab-title {
+  padding: 8px 14px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.6;
+}
+
+/* Settings */
+.jf-lab-switch.jf-lab-switch {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: auto;
+  min-height: 32px;
+  padding-left: 0;
+}
+.jf-lab-switch > .checkboxOutline {
+  display: none !important;
+}
+.jf-lab-switch > .checkboxLabel {
+  margin: 0;
+  position: static;
+}
+.jf-lab-slider {
+  margin: 4px 0 10px;
+}
+.jf-lab-hidden-slider {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+}
+
+/* The tab bar on phones */
+.jf-lab-tabbar {
+  position: fixed;
+  z-index: 1099;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  max-width: calc(100vw - 28px);
+  transform: translateX(-50%);
+  --tab-bar-accent: rgb(var(--accent));
+}
+/* The bar is dark glass, whatever lies behind it */
+.jf-lab-tabbar [role="tablist"],
+.jf-lab-tabbar [role="tab"]:not([aria-selected="true"]) {
+  color: #fff !important;
+}
+.jf-lab-tabbar [role="tablist"] {
+  background: rgb(24 24 37 / 0.5);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 6px 24px rgb(0 0 0 / 0.35);
+}
+html.jf-lab-tabs body {
+  --jf-lab-room: calc(96px + env(safe-area-inset-bottom));
+}
+html.jf-lab-tabs .page:not(.hide)::after {
+  content: "";
+  display: block;
+  height: var(--jf-lab-room);
+}
+/* Above the bar that shows what is playing */
+html.jf-lab-tabs body:has(.nowPlayingBar:not(.hide, .nowPlayingBar-hidden)) .jf-lab-tabbar {
+  bottom: calc(92px + env(safe-area-inset-bottom));
+}
+
+/* The watched bar ends in a drop, like the library's slider: it magnifies the end of the bar it lies on */
+html.jf-lab .innerCardFooter:has(.itemProgressBar),
+html.jf-lab .innerCardFooter .itemProgressBar {
+  overflow: visible;
+}
+html.jf-lab .itemProgressBarForeground {
+  background: rgb(var(--accent)) !important;
+}
+html.jf-lab .innerCardFooter .itemProgressBarForeground::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 20px;
+  height: 13px;
+  border-radius: 99px;
+  transform: translate(50%, -50%);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 45%),
+    linear-gradient(90deg, rgb(var(--accent)) 46%, rgb(255 255 255 / 0.28) 62%);
+  box-shadow:
+    inset 0 0 0 0.75px rgb(255 255 255 / 0.75),
+    inset 0 -2px 3px -1px rgb(255 255 255 / 0.7),
+    0 2px 5px rgb(0 0 0 / 0.4);
+}
+.jf-lab-trigger > span:has(.MuiAvatar-root) {
+  width: 100%;
+  height: 100%;
+}
+.jf-lab-switch.jf-lab-switch {
+  margin-bottom: 6px;
+}
