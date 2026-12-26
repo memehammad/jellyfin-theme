@@ -8,6 +8,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `card-hover-grow.js` | JavaScript Injector plugin, script "hover grow" |
 | `ambient-backdrop.js` | JavaScript Injector plugin, script "ambient backdrop" |
 | `row-refresh.js` | Loaded from GitHub Pages by the JavaScript Injector plugin, script "row refresh", see below |
+| `tv-backdrop.js` | The picture behind title pages in the TV layout (Jellyfin Desktop). Loaded by `glass/glass.js` |
 | `glass/` | Glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
