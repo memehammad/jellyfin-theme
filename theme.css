@@ -2843,6 +2843,22 @@ progress {
     margin: 0 auto 0.4em !important;
 }
 
+/* Wide enough: Play and the round buttons in one row */
+@media (min-width: 600px) {
+    .layout-mobile .mainDetailButtons {
+        flex-wrap: nowrap !important;
+    }
+
+    .layout-mobile .btnPlay.detailButton {
+        flex: 0 1 24em !important;
+        margin: 0 !important;
+    }
+
+    .layout-mobile .mainDetailButtons > button:not(.btnPlay) {
+        flex: none;
+    }
+}
+
 .layout-mobile .btnPlay.detailButton::after {
     content: attr(title) !important;
     margin: 0 10px 0 2px !important;
@@ -2900,8 +2916,29 @@ progress {
     margin: 0;
 }
 
-.layout-mobile #childrenContent > .overflowPortraitCard {
+.layout-mobile #childrenContent .overflowPortraitCard.overflowPortraitCard {
     width: 33.3333%;
+    max-width: 160px;
+}
+
+/* Collections: posters in line with the heading and the rest of the page */
+.itemDetailPage .collectionItems .padded-left {
+    padding-left: 0 !important;
+}
+
+.itemDetailPage .collectionItems .padded-right {
+    padding-right: 0 !important;
+}
+
+/* "More" beside a heading, not half a line below it */
+.itemDetailPage .sectionTitleContainer-cards {
+    display: flex;
+    align-items: center;
+}
+
+.itemDetailPage .sectionTitleContainer-cards > .clearLink.emby-button {
+    margin: 0 0 0 1em;
+    padding: 0.4em 1em;
 }
 
 .layout-mobile .detailPagePrimaryContainer .sectionTitle:not(summary) {
@@ -3032,12 +3069,12 @@ progress {
     top: 0 !important;
 }
 
-.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .detailImageContainer .card.card.card,
-.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .detailImageContainer .card.card.card {
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .detailImageContainer .portraitCard.portraitCard.portraitCard,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .detailImageContainer .portraitCard.portraitCard.portraitCard {
     display: block !important;
     position: static !important;
     width: 150px !important;
-    margin: 0;
+    margin: 0 1.5em 1em 0;
     padding: 0;
 }
 
@@ -3046,7 +3083,8 @@ progress {
     display: block;
 }
 
-.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .detailImageContainer .card.card.card.card {
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .detailImageContainer .portraitCard.portraitCard.portraitCard.portraitCard {
+    float: none;
     margin: 0 auto;
 }
 
