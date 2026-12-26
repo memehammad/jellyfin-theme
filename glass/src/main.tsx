@@ -25,8 +25,8 @@ const LOOK: Record<Kind, GlassLayerProps> = {
   row: { surface: 'liquid', tint: 0.15, blur: 2 },
 }
 /** What a button lies on, and what of it is in front of the glass. A title's page has no such box: there it is the page. */
-const PICTURE = '.cardBox, .slide'
-const FRONT = '.cardOverlayButton, .cardOverlayButton-br, .button-container'
+const PICTURE = '.cardBox, .slide, #slides-container'
+const FRONT = '.cardOverlayButton, .cardOverlayButton-br, .button-container, .arrow'
 
 const accent = () => `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '238, 153, 160'})`
 
@@ -48,11 +48,23 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
     if (performance.now() < until) frame = requestAnimationFrame(follow)
   }
   if (grows) follow()
+  let timers: number[] = []
+  const lookFor = (...ms: number[]) => {
+    timers.forEach(clearTimeout)
+    timers = ms.map((t) => window.setTimeout(look, t))
+  }
   // The picture behind a title's page comes in after the page.
-  const timers = own ? [] : [400, 1100, 2000, 3000].map((ms) => window.setTimeout(look, ms))
+  if (!own) lookFor(400, 1100, 2000, 3000)
+  // The banner's arrows stay while the pictures behind them fade from one to the next.
+  const slides = host.closest('.slide') ? null : host.closest('#slides-container')
+  const turned = new MutationObserver((changes) => {
+    if (changes.some((c) => (c.target as Element).matches('.slide.active'))) lookFor(250, 600, 1000, 1600)
+  })
+  if (slides) turned.observe(slides, { subtree: true, attributeFilter: ['class'] })
   return () => {
     cancelAnimationFrame(frame)
     timers.forEach(clearTimeout)
+    turned.disconnect()
     root.unmount()
     delete host.dataset.glassHost
   }
