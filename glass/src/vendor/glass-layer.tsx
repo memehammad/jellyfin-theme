@@ -1468,12 +1468,16 @@ export function GlassLayer({
     target.addEventListener('pointercancel', onUp)
     target.addEventListener('pointerenter', onEnter)
     target.addEventListener('pointerleave', onLeave)
+    let cameIn = false
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
       // Glass this large has its frost worked out beforehand (FROST_PASS in the engine): it says so before it is first drawn.
       const { width, height } = entry.boundingClientRect
       if (clear && view.parts && !view.parts.includes('pass') && width * height * Math.min(window.devicePixelRatio || 1, 2) ** 2 >= 120_000) engine.prepare((view.parts = [...view.parts, 'pass']))
-      dirty()
+      // CHANGED for Jellyfin: glass over a picture of its own keeps its drawing while it is scrolled out of view and back.
+      if (backdrop && cameIn) engine.wake()
+      else dirty()
+      cameIn ||= entry.isIntersecting
     })
     io.observe(host)
     const ro = new ResizeObserver(dirty)
