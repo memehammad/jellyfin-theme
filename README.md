@@ -41,8 +41,8 @@ The lenses swell and lean towards the mouse, give way to a press, and a drop of 
 the mouse in the top bar and in the card's button row.
 
 It is off by default. "Liquid Glass" at the bottom of the user settings menu (click your picture) turns it on, for that browser only.
-It never runs in the TV layout. The bending needs a Chromium browser (Chrome, Edge). Safari and Firefox show
-light frosted glass instead.
+It never runs in the TV layout. The buttons need WebGL2. The bent rim of the top bar needs a Chromium browser
+(Chrome, Edge); Safari and Firefox show light frosted glass there.
 
 On phones and touch screens the banner's buttons are the same glass. The top bar is frosted glass in
 plain CSS there, which stays smooth while scrolling. The buttons on a title's page stay normal, because
@@ -50,10 +50,18 @@ they lie below the picture.
 
 `glass.js` also turns off the Dark Reader extension for Jellyfin, with glass on or off.
 
-The lenses are [quick-liquid](https://github.com/amarnath3003/quickLiquid) (MIT). The browser bends the page behind
-them itself, so scrolling is as fast as without glass. Looks and motion are set in `glass/src/main.ts`. After an
-edit there, run `npm install && npm run build` in `glass/` and commit `engine.js`. A lens goes blind when an element
-around it is partly transparent, or when something inside it uses a blend mode.
+Two libraries, both MIT:
+
+- Buttons: [liquid-glass](https://github.com/bilalgursen/liquid-glass), copied to `glass/src/vendor/`. It draws the
+  glass itself from a copy of what is behind it. Copying the whole page made scrolling slow, so here it copies only the
+  poster or banner behind the button (on a title's page still the whole page). Our edits there are marked
+  `CHANGED for Jellyfin`.
+- Top bar: [quick-liquid](https://github.com/amarnath3003/quickLiquid). The browser bends the page behind it, which
+  suits a bar that everything scrolls under. It goes blind when an element around it is partly transparent, or when
+  something inside it uses a blend mode.
+
+Looks and motion are set in `glass/src/main.tsx`. After an edit there, run `npm install && npm run build` in `glass/`
+and commit `engine.js`.
 
 ## Changing colours
 
