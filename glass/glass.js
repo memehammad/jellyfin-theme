@@ -1,6 +1,6 @@
 /* =====================================================================================================================
-   LIQUID GLASS for Jellyfin (on by default)
-   "Liquid Glass" in the user settings menu turns it off and on. The controls that float over pictures are glass
+   LIQUID GLASS for Jellyfin (off by default)
+   "Liquid Glass" in the user settings menu turns it on and off. The controls that float over pictures are glass
    that bends what is behind it: the top bar, the buttons of the banner and of a title's page, and those of the hovered card.
    Not glass on purpose: badges, and anything on a plain background, where glass shows nothing.
    The lenses move: they swell and lean towards the mouse, give way to a press, and their light follows it. A drop of glass
@@ -128,7 +128,7 @@
     document.head.appendChild(style);
 
     function wanted() {
-        try { return localStorage.getItem(KEY) !== '0'; } catch (e) { return true; }
+        try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
     }
 
     function supported() {
@@ -253,7 +253,7 @@
         row.addEventListener('click', function (e) {
             e.preventDefault();
             e.stopPropagation();
-            try { localStorage.setItem(KEY, wanted() ? '0' : '1'); } catch (err) { /* storage blocked: stays on */ }
+            try { localStorage.setItem(KEY, wanted() ? '0' : '1'); } catch (err) { /* storage blocked: stays off */ }
             label();
             update();
         });
