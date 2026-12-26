@@ -8,11 +8,12 @@ import { AnimationScheduler, LiquidGlassEngine, Spring, type LiquidGlassConfig }
 type Kind = 'bar' | 'main' | 'round' | 'play' | 'row'
 type Off = () => void
 
+const REST_ANGLE = -35
 const CLEAR: Partial<LiquidGlassConfig> = {
-  appearance: 'dark', backdropLuminance: 0.75, quality: 'ultra', dispersionMode: 'exact',
+  appearance: 'dark', backdropLuminance: 0.75, quality: 'high', dispersionMode: 'exact',
   blur: 0.4, saturation: 1.25, tint: '255, 255, 255', tintOpacity: 0.05, borderRadius: 999,
   refractionStrength: 24, bezelWidth: 17, thickness: 26, chromaticAberration: 1,
-  edgeHighlight: 0.6, specularStrength: 0.14, elevation: 0.35, cursorTracking: true, hoverLighting: true,
+  edgeHighlight: 0.6, specularStrength: 0.14, elevation: 0.35, lightAngle: REST_ANGLE,
 }
 
 const LOOK: Record<Kind | 'drop', Partial<LiquidGlassConfig>> = {
@@ -50,9 +51,9 @@ function plate(kind: Kind | 'drop') {
       else host.prepend(el)
       glass ??= new LiquidGlassEngine(el, kind === 'main' ? { ...LOOK.main, tint: accent() } : LOOK[kind])
     },
-    /** The mouse is over the button, not the lens: tell the lens, so that its light follows. */
-    tell(type: string, e: PointerEvent) {
-      el.dispatchEvent(new PointerEvent(type, { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType }))
+    /** Turns the light on the rim. */
+    light(angle: number) {
+      glass?.updateConfig({ lightAngle: angle })
     },
     off() {
       glass?.destroy()
@@ -89,36 +90,41 @@ function springs(values: Record<string, [number, 'bouncy' | 'snappy' | 'liquidSp
 
 /** Swells under the mouse, leans and stretches towards it, gives way to a press and wobbles back. */
 function alive(host: HTMLElement, lens: ReturnType<typeof plate>, swell: number, lean: number): Off {
-  const body = springs({ x: [0, 'bouncy'], y: [0, 'bouncy'], s: [1, 'bouncy'], q: [0, 'bouncy'] }, ({ x, y, s, q }) => {
+  const body = springs({ x: [0, 'bouncy'], y: [0, 'bouncy'], s: [1, 'bouncy'], q: [0, 'bouncy'], a: [REST_ANGLE, 'snappy'] }, ({ x, y, s, q, a }) => {
     const longer = Math.abs(x.value) * 0.012, taller = Math.abs(y.value) * 0.012
     host.style.translate = `${x.value.toFixed(2)}px ${y.value.toFixed(2)}px`
     host.style.scale = `${(s.value + longer - taller + q.value).toFixed(4)} ${(s.value + taller - longer - q.value * 1.6).toFixed(4)}`
+    if (Math.abs(a.value - angle) > 0.5) lens.light(angle = a.value)
   })
+  let angle = REST_ANGLE
+  // Asking for the position makes the browser lay out the page, so not on every move.
+  let r = new DOMRect(), asked = 0
   const on = (type: string, f: (e: PointerEvent) => void) => host.addEventListener(type, f as EventListener, { passive: true, signal: stop.signal })
   const stop = new AbortController()
   host.style.scale = '1'                        // keeps the lens (z-index -1) inside the button
   on('pointerenter', (e) => {
     if (e.pointerType === 'touch') return
-    lens.tell('pointerenter', e)
+    asked = 0
     body.to({ s: swell })
   })
   on('pointermove', (e) => {
     if (e.pointerType === 'touch') return
-    lens.tell('pointermove', e)
-    const r = host.getBoundingClientRect()
+    if (e.timeStamp - asked > 250) {
+      r = host.getBoundingClientRect()
+      asked = e.timeStamp
+    }
+    const to = Math.atan2((e.clientX - r.left) / r.width - 0.5, 0.5 - (e.clientY - r.top) / r.height) * 180 / Math.PI
     body.to({
+      a: angle + ((to - angle) % 360 + 540) % 360 - 180,         // the short way round
       x: clamp(((e.clientX - r.left) / r.width - 0.5) * 2 * lean, lean),
       y: clamp(((e.clientY - r.top) / r.height - 0.5) * 2 * lean, lean),
     })
     lens.el.style.setProperty('--x', `${((e.clientX - r.left) / r.width * 100).toFixed(1)}%`)
     lens.el.style.setProperty('--y', `${((e.clientY - r.top) / r.height * 100).toFixed(1)}%`)
   })
-  const rest = (e: PointerEvent) => {
-    lens.tell('pointerleave', e)
-    body.to({ x: 0, y: 0, s: 1, q: 0 })
-  }
-  on('pointerleave', rest)
-  on('pointercancel', rest)
+  const calm = () => body.to({ x: 0, y: 0, s: 1, q: 0 })
+  on('pointerleave', calm)
+  on('pointercancel', calm)
   on('pointerdown', () => body.to({ q: 0.07 }))
   on('pointerup', () => body.to({ q: 0 }))
   return () => {
