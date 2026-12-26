@@ -12,7 +12,7 @@
 // can never become a WebGL texture. Used by `material="clear"` glass, by GlassBadge and,
 // through `drawAround`, for what every rim mirrors of the page around it.
 //
-// COPY THIS FILE VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
+// CHANGED in two places for Jellyfin, search for CHANGED. MIT — https://github.com/bilalgursen/liquid-glass
 
 type Box = { x: number; y: number; w: number; h: number }
 type Drawable = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement
@@ -909,6 +909,14 @@ export function textBehind(host: Element) {
 }
 let probe: HTMLCanvasElement | undefined
 
+// CHANGED for Jellyfin: its page boxes are one screen tall and the content runs out of them, so such a
+// box counts as far down as its content goes. Its full-screen background is pinned but lies under the
+// page, so it is painted where it stands and not last, on top.
+const PAGE = '#reactRoot > *, main, .page'
+const UNDER = '.backgroundContainer, .backdropContainer'
+const reach = (element: Element, rect: DOMRect) =>
+  element.matches(PAGE) && element.scrollHeight > rect.height ? new DOMRect(rect.x, rect.y, rect.width, element.scrollHeight) : rect
+
 export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: DomSnapshotOptions) {
   const { origin, region, pinnedIn, skip, onStale, cacheKey = document.documentElement.className, found, seen } = options
   const originX = origin.left
@@ -922,7 +930,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
   const rectOf = (element: Element) => {
     const known = seen?.get(element)
     if (known) return known.rect
-    const rect = element.getBoundingClientRect()
+    const rect = reach(element, element.getBoundingClientRect())
     seen?.set(element, { rect })
     return rect
   }
@@ -940,9 +948,12 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
     const opacity = parentOpacity * Number(style.opacity)
     if (opacity < 0.01) return
     if (position === 'fixed' || position === 'sticky') {
-      deferred.push({ element, opacity: parentOpacity })
       found?.pinned.push(element)
-      return
+      if (!element.matches(UNDER)) {
+        deferred.push({ element, opacity: parentOpacity })
+        return
+      }
+      if (found) found.touched = true
     }
     const drawChildren = () => {
       const children: { node: ChildNode; childStyle: CSSStyleDeclaration | null; position: string; rect?: DOMRect; layer: number; z: number }[] = []

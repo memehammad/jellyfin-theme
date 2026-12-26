@@ -24,6 +24,9 @@
         '  border: 0 !important; border-radius: 24px !important; overflow: visible !important;',
         '  background: transparent !important; box-shadow: none !important;',
         '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
+        '}',
+        'html.jf-glass div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root:first-child {',
+        '  top: 9px !important; left: 20px !important;',
         '}'
     ].join('\n');
     document.head.appendChild(style);
