@@ -63,7 +63,7 @@
         '}',
         /* One that goes is swallowed by its neighbour, which slides over it */
         'html.jf-glass .mainDetailButtons > .detailButton.jf-glass-round.jf-glass-round.jf-glass-round {',
-        '  transition: display 0.7s allow-discrete, margin 0.7s var(--jf-spring), transform 0.42s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.16s ease 0.26s !important;',
+        '  transition: display 0.42s allow-discrete, margin 0.42s cubic-bezier(0.3, 0.9, 0.3, 1.1), transform 0.36s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.14s ease 0.2s !important;',
         '}',
         'html.jf-glass .mainDetailButtons > .detailButton.jf-glass-round.jf-glass-round:is(.hide, [style*="display: none"]),',
         'html.jf-glass .mainDetailButtons:has(button[data-played].playstatebutton-played) > .watchlist-icon.jf-glass-round.jf-glass-round.jf-glass-round {',
@@ -89,30 +89,9 @@
         'html.jf-glass .mainDetailButtons > .jf-glass-round.jf-glass-round {',
         '  width: 48px !important; height: 48px !important; min-width: 0 !important; padding: 0 !important; margin: 0 6px !important; border-radius: 999px !important;',
         '}',
-        /* The tube that shows how far something is watched: clear glass with the accent colour standing in it */
-        'html.jf-glass .itemProgressBar.jf-glass-tube.jf-glass-tube {',
-        '  height: 14px; background: transparent !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;',
-        '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; position: relative;',
-        '}',
-        'html.jf-glass .jf-glass-tube > .itemProgressBarForeground {',
-        '  position: absolute; left: 3px; top: 3px; bottom: 3px; height: auto; max-width: calc(100% - 6px); min-width: 8px; border-radius: 99px;',
-        '  background: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.28)), rgba(var(--accent), 0.8) !important;',
-        '  box-shadow: 0 0 10px rgba(var(--accent), 0.6), inset 0 -1px 2px rgba(120, 30, 45, 0.35), inset -3px 0 3px -2px rgba(255, 255, 255, 0.9) !important;',
-        '}',
-        /* Light on the tube: a sharp streak above, a faint one below, and the edge of the glass */
-        'html.jf-glass .jf-glass-tube::after {',
-        '  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;',
-        '  background: linear-gradient(rgba(255, 255, 255, 0) 12%, rgba(255, 255, 255, 0.6) 20%, rgba(255, 255, 255, 0.12) 42%, rgba(255, 255, 255, 0) 52%) 50% 0 / calc(100% - 12px) 100% no-repeat;',
-        '  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34), inset 0 1.5px 1px rgba(255, 255, 255, 0.45), inset 0 -3px 4px -2px rgba(255, 255, 255, 0.3);',
-        '}',
-        /* On the hovered card the tube draws together in the middle and opens into the row of buttons */
-        'html.jf-glass:not(.jf-glass-touch) .card.card:hover .cardScalable .itemProgressBar {',
-        '  clip-path: inset(0 calc(50% - 40px) round 30px) !important; opacity: 0 !important;',
-        '  transition: clip-path 0.22s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.1s ease 0.14s !important;',
-        '}',
-        'html.jf-glass:not(.jf-glass-touch) .card.card.card:hover .cardOverlayButton-br > .cardOverlayButton.cardOverlayButton { animation: none; }',
-        'html.jf-glass:not(.jf-glass-touch) .card.card:hover .cardOverlayContainer > .cardOverlayButton-br { animation: jf-open 0.5s var(--jf-spring) backwards; }',
-        '@keyframes jf-open { from { transform: translateX(-50%) scale(0.7, 0.35); } }',
+        /* How far something is watched: a bead of light at the end of the slim bar */
+        'html.jf-glass .itemProgressBar { height: 6px; background: rgba(20, 20, 30, 0.4) !important; -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), 0 1px 3px rgba(0, 0, 0, 0.35); }',
+        'html.jf-glass .itemProgressBarForeground { min-width: 6px; background: radial-gradient(circle at calc(100% - 3px) 50%, #fff 0 1.5px, rgba(255, 255, 255, 0) 9px), rgb(var(--accent)); }',
         /* Pause and the dots on the banner */
         'html.jf-glass .pause-button.jf-glass-round.jf-glass-round.jf-glass-round { padding: 8px; margin: -8px; box-sizing: content-box; border-radius: 999px !important; }',
         'html.jf-glass .dots-container.jf-glass-row {',
@@ -129,6 +108,14 @@
         '  isolation: isolate; opacity: 1 !important; will-change: auto !important; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
         '}',
         'html.jf-glass .actionSheet.jf-glass-menu.jf-glass-menu[style*="scaleup"] { animation: jf-unfold 0.45s var(--jf-spring) !important; }',
+        'html.jf-glass .actionSheet .actionSheetMenuItem:is(:hover, :focus) { background: rgba(255, 255, 255, 0.14) !important; color: #fff !important; box-shadow: none !important; }',
+        /* Phones: the title page's buttons lie on a plain ground, so they are lit glass without a lens */
+        'html.jf-glass.jf-glass-touch .mainDetailButtons.mainDetailButtons > .detailButton {',
+        '  background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05)) !important; color: #fff !important;',
+        '  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.45), inset 0 -1px 0.5px rgba(255, 255, 255, 0.16), inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), 0 4px 14px rgba(0, 0, 0, 0.3) !important;',
+        '}',
+        'html.jf-glass.jf-glass-touch .mainDetailButtons.mainDetailButtons > .btnPlay.detailButton { background: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%), rgba(var(--accent), 0.62) !important; }',
+        'html.jf-glass.jf-glass-touch .mainDetailButtons.mainDetailButtons > .btnPlay.detailButton :is(.material-icons, span), html.jf-glass.jf-glass-touch .mainDetailButtons.mainDetailButtons > .btnPlay.detailButton::after { color: #fff !important; }',
         '@keyframes jf-unfold { from { transform: scale(0.6, 0.4); } }',
         '@media (prefers-reduced-motion: reduce) { html.jf-glass :is(.actionSheet, .cardOverlayButton-br, .detailButton) { animation: none !important; transition: none !important; } }',
         /* Menus without a lens (phones): lighter frosted glass with a lit edge */
@@ -225,7 +212,6 @@
         root.classList.remove('jf-glass', 'jf-glass-touch');
         clearCard();
         clearButtons();
-        clearTubes();
         menus.forEach(function (off, el) { off(); el.classList.remove('jf-glass-menu'); });
         menus.clear();
         if (unmount) unmount();
@@ -305,24 +291,6 @@
         setTimeout(function () { all.forEach(function (el) { el.dispatchEvent(new Event('glass-measure')); }); }, 900);
     }, true);
 
-    /* The tubes, from the first time they are near the screen. They keep their glass when scrolled away: grinding it
-       again each time made scrolling stutter. */
-    var tubes = new Map();
-    var seen = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-            var el = entry.target;
-            if (!entry.isIntersecting || !host || !el.isConnected || tubes.get(el)) return;
-            seen.unobserve(el);
-            el.classList.add('jf-glass-tube');
-            tubes.set(el, window.__jfGlassMount.button(el, 'tube'));
-        });
-    }, { rootMargin: '200px' });
-
-    function clearTubes() {
-        tubes.forEach(function (off, el) { if (off) off(); seen.unobserve(el); el.classList.remove('jf-glass-tube'); });
-        tubes.clear();
-    }
-
     /* The menus that open over the page */
     var menus = new Map();
 
@@ -338,17 +306,6 @@
     function lookAround() {
         if (!host || !window.__jfGlassMount) return;
         if (!touch()) dressMenus();
-        tubes.forEach(function (off, el) {
-            if (el.isConnected) return;
-            if (off) off();
-            seen.unobserve(el);
-            tubes.delete(el);
-        });
-        document.querySelectorAll('.card .itemProgressBar').forEach(function (el) {
-            if (tubes.has(el)) return;
-            tubes.set(el, null);
-            seen.observe(el);
-        });
     }
 
     var looking = 0;

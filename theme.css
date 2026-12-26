@@ -769,6 +769,12 @@ button.emby-tab-button:nth-child(3) > div:nth-child(1) {
     pointer-events: none;
 }
 
+.layout-desktop .mainDetailButtons.mainDetailButtons > .detailButton:not(.btnPlay):is(.hide, [style*="display: none"]),
+.layout-desktop .mainDetailButtons.mainDetailButtons:has(button[data-played].playstatebutton-played) > .watchlist-icon:not(.btnPlay) {
+    width: 0;
+    margin-left: -10px;
+}
+
 /* Phones have fixed sizes and a gap between the buttons */
 .layout-mobile .mainDetailButtons.mainDetailButtons > .detailButton:not(.btnPlay):is(.hide, [style*="display: none"]),
 .layout-mobile .mainDetailButtons.mainDetailButtons:has(button[data-played].playstatebutton-played) > .watchlist-icon:not(.btnPlay) {
@@ -2128,51 +2134,20 @@ progress {
     background-color: rgb(var(--darkest));
 }
 
+/* How far something is watched: one slim bar. A shade under it keeps it readable on any picture. */
 .itemProgressBar {
-    /* Glass tube: lit upper rim, darker lower rim, the picture blurred behind it */
-    backdrop-filter: blur(6px) saturate(160%);
-    background: linear-gradient(rgba(255, 255, 255, .28), rgba(255, 255, 255, .1)) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .18), 0 1px 4px rgba(0, 0, 0, .35);
-    height: 10px;
-    border-radius: 30px;
+    height: 5px;
+    border-radius: 99px;
     overflow: hidden;
-}
-
-/* On the hovered card the tube runs out to the right, where the buttons rise in its place, and fills up again after */
-.itemProgressBar {
-    clip-path: inset(0 round 30px);
-    transition: clip-path .34s cubic-bezier(.3, .9, .3, 1), opacity .18s ease !important;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .layout-desktop .card:hover .cardScalable .itemProgressBar {
-        clip-path: inset(0 0 0 100% round 30px);
-        opacity: 0;
-        transition: clip-path .34s cubic-bezier(.6, 0, .3, 1), opacity .12s ease .2s !important;
-    }
-
-    .layout-desktop .card:hover .cardOverlayButton-br > .cardOverlayButton {
-        animation: jf-rise .42s var(--jf-spring) backwards;
-    }
-
-    .layout-desktop .card:hover .cardOverlayButton-br > :nth-last-child(2) { animation-delay: .03s; }
-    .layout-desktop .card:hover .cardOverlayButton-br > :nth-last-child(3) { animation-delay: .06s; }
-    .layout-desktop .card:hover .cardOverlayButton-br > :nth-last-child(n + 4) { animation-delay: .09s; }
-}
-
-.layout-mobile .itemProgressBar {
-    height: 8px;
-}
-
-/* It ends before the play button in the corner */
-.layout-mobile .cardScalable:has(> .cardOverlayButton-br) .innerCardFooter:has(.itemProgressBar) {
-    width: calc(100% - 24px - 46px);
-    margin-left: 12px;
+    background: rgba(255, 255, 255, .3) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    transition: width .32s cubic-bezier(.3, .9, .3, 1), opacity .16s ease, transform .32s cubic-bezier(.3, .9, .3, 1) !important;
 }
 
 .itemProgressBarForeground {
-    background: linear-gradient(rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 55%), rgba(var(--accent), .88);
-    border-radius: var(--rounding-circle);
+    min-width: 5px;
+    border-radius: 99px;
+    background: rgb(var(--accent));
 }
 
 .innerCardFooter {
@@ -2180,7 +2155,166 @@ progress {
     margin: 0 auto;
     position: absolute;
     bottom: 12px;
-    box-shadow: 1px 1px 5px rgba(var(--dark), .25);
+    box-shadow: none;
+}
+
+.cardImageContainer:has(> .innerCardFooter .itemProgressBar)::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 56px;
+    border-radius: 0 0 var(--rounding) var(--rounding);
+    background: linear-gradient(transparent, rgba(0, 0, 0, .5));
+    pointer-events: none;
+}
+
+.innerCardFooter:has(.itemProgressBar) {
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    transition: visibility 0s;
+}
+
+.innerCardFooter > .itemProgressBar {
+    width: 100%;
+}
+
+/* The hovered card: the bar draws together into the row of buttons that opens in its place. It must be gone, not only
+   see-through: it lies over the buttons. */
+@media (hover: hover) and (pointer: fine) {
+    .layout-desktop .card:hover .innerCardFooter:has(.itemProgressBar) {
+        visibility: hidden;
+        transition: visibility 0s .2s;
+    }
+
+    .layout-desktop .card:hover .innerCardFooter > .itemProgressBar {
+        width: 104px;
+        opacity: 0;
+        transform: translateY(-6px);
+        transition: width .2s cubic-bezier(.5, 0, .3, 1), opacity .1s ease .1s, transform .2s ease !important;
+    }
+
+    .layout-desktop .card:hover .cardOverlayContainer > .cardOverlayButton-br {
+        animation: jf-open .38s var(--jf-spring) .06s backwards;
+    }
+}
+
+@keyframes jf-open {
+    from { transform: translateX(-50%) scale(.8, .2); }
+}
+
+/* The buttons of the hovered card: one pill, and Play in the middle */
+.layout-desktop .cardOverlayContainer > .cardOverlayButton-br {
+    left: 50%;
+    right: auto;
+    bottom: 10px;
+    transform: translateX(-50%);
+    height: 34px;
+    box-sizing: border-box;
+    padding: 2px;
+    border-radius: 99px;
+    background: rgba(17, 17, 27, .78);
+}
+
+.layout-desktop .cardOverlayButton-br > .cardOverlayButton {
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.layout-desktop .cardOverlayButton-br > .cardOverlayButton:hover {
+    background: rgba(255, 255, 255, .16) !important;
+}
+
+.layout-desktop .cardOverlayButton-br > .cardOverlayButton .cardOverlayButtonIcon.cardOverlayButtonIcon {
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    font-size: 18px;
+    line-height: 30px;
+    color: #fff !important;
+    background: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.layout-desktop .cardOverlayButton-br > :is([data-active="true"], [data-isfavorite="true"], [data-played="true"]) .cardOverlayButtonIcon.cardOverlayButtonIcon.cardOverlayButtonIcon {
+    color: rgb(var(--accent)) !important;
+}
+
+.layout-desktop .cardOverlayContainer > .cardOverlayFab-primary {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0 !important;
+    outline: 0;
+    box-shadow: none;
+    background-color: rgba(17, 17, 27, .78) !important;
+}
+
+.layout-desktop .cardOverlayFab-primary .cardOverlayButtonIcon.cardOverlayButtonIcon {
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    font-size: 28px;
+    line-height: 48px;
+    color: #fff !important;
+    background: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.layout-desktop .cardOverlayFab-primary:hover {
+    background-color: rgb(var(--accent)) !important;
+}
+
+.layout-desktop .cardOverlayFab-primary:hover .cardOverlayButtonIcon.cardOverlayButtonIcon {
+    color: rgb(var(--darkest)) !important;
+}
+
+/* On phones the bar ends before the play button in the corner */
+.layout-mobile .cardScalable:has(> .cardOverlayButton-br) .innerCardFooter:has(.itemProgressBar) {
+    width: calc(100% - 24px - 46px);
+    margin-left: 12px;
+}
+
+/* The buttons of a title's page: round ones of one size, next to Play */
+.layout-desktop .mainDetailButtons {
+    align-items: center;
+    gap: 10px;
+}
+
+.layout-desktop .mainDetailButtons > .detailButton:not(.btnPlay) {
+    width: 46px;
+    height: 46px;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, .1);
+}
+
+.layout-desktop .mainDetailButtons > .detailButton:not(.btnPlay):hover {
+    background: rgba(255, 255, 255, .2) !important;
+}
+
+.layout-desktop .mainDetailButtons > .btnPlay.detailButton {
+    height: 46px;
+    margin: 0 6px 0 0 !important;
+    border-radius: 99px !important;
+}
+
+/* Watched and the heart stand still when "Add to Watchlist" goes: it comes after them */
+.mainDetailButtons > .watchlist-icon { order: 1; }
+.mainDetailButtons > .btnSplitVersions,
+.mainDetailButtons > .btnMoreCommands { order: 2; }
+
+.mainDetailButtons > .detailButton .playstatebutton-icon-played {
+    color: rgb(var(--accent)) !important;
 }
 
 /* Standard Glassmorphism */
@@ -2193,9 +2327,6 @@ progress {
         background-color: rgba(var(--darkest), 0.75) !important;
     }
 
-    #itemDetailPage .itemProgressBar {
-        backdrop-filter: blur(4px);
-    }
 
 }
 

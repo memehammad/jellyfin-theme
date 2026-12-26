@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { createPortal, flushSync } from 'react-dom'
 import { GlassLayer, type GlassLayerProps } from './vendor/glass-layer'
 
-type Kind = 'main' | 'round' | 'play' | 'row' | 'tube'
+type Kind = 'main' | 'round' | 'play' | 'row'
 type Off = () => void
 
 /* ---------- buttons over pictures ---------- */
@@ -23,8 +23,6 @@ const LOOK: Record<Kind, GlassLayerProps> = {
   round: { surface: 'liquid', tint: 0, pull: false },
   play: { surface: 'liquid', tint: 0 },
   row: { surface: 'liquid', tint: 0.15, blur: 2 },
-  // How far something is watched: a tube with the accent colour in it
-  tube: { surface: 'liquid', tint: 0.12, blur: 1.5, pull: false },
 }
 /** What a button lies on, and what of it is in front of the glass. A title's page has no such box: there it is the page. */
 const PICTURE = '.cardBox, .slide, #slides-container'
@@ -60,8 +58,6 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
   }
   // The picture behind a title's page comes in after the page.
   if (!own.backdrop) lookFor(400, 1100, 2000, 3000)
-  // So may a poster.
-  if (kind === 'tube') lookFor(300, 1500)
   // The banner's arrows stay while the pictures behind them fade from one to the next.
   const slides = host.closest('.slide') ? null : host.closest('#slides-container')
   const turned = new MutationObserver((changes) => {
