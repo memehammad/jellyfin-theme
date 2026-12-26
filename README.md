@@ -31,15 +31,18 @@ document.head.appendChild(s);
 
 What is glass, and what is not:
 
-- See-through glass: the round buttons on the banner and on a title's page, the banner's arrows, and the play
-  button of the hovered card. This is the library's `<GlassButton tint={0}>`. The hovered card's button row is
-  softened a little, because it lies over titles printed on posters.
-- Glass in the accent colour: Play on the banner and on a title's page, the main action there.
-- Frosted glass: the top bar and the menus, because text lies behind them. The menus are plain CSS.
+- Clear glass that bends what is behind it, with colour fringes at the rim: the round buttons on the banner and on a
+  title's page, the banner's arrows, and the play button and button row of the hovered card.
+- The same in the accent colour: Play on the banner and on a title's page, the main action there.
+- Frosted glass with a bent rim: the top bar, because text lies behind it. The menus are frosted in plain CSS.
 - Not glass: badges, text, and controls on a plain background, where glass shows nothing.
 
-It is off by default, because it costs a quarter or more of the frame rate on the desktop. "Liquid Glass"
-at the bottom of the user settings menu turns it on, for that browser only. It never runs in the TV layout.
+The lenses swell and lean towards the mouse, give way to a press, and a drop of glass slides to the button under
+the mouse in the top bar and in the card's button row.
+
+It is off by default. "Liquid Glass" at the bottom of the user settings menu turns it on, for that browser only.
+It never runs in the TV layout. The bending needs a Chromium browser (Chrome, Edge). Safari and Firefox show
+light frosted glass instead.
 
 On phones and touch screens the banner's buttons are the same glass. The top bar is frosted glass in
 plain CSS there, which stays smooth while scrolling. The buttons on a title's page stay normal, because
@@ -47,10 +50,10 @@ they lie below the picture.
 
 `glass.js` also turns off the Dark Reader extension for Jellyfin, with glass on or off.
 
-The glass is [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) (MIT), copied
-on 2026-12-26 into `glass/src/vendor`. `dom-snapshot.ts` is changed for Jellyfin's page structure,
-search for `CHANGED`. After an edit in `glass/src`, run `npm install && npm run build` in `glass/`
-and commit `engine.js`.
+The lenses are [quick-liquid](https://github.com/amarnath3003/quickLiquid) (MIT). The browser bends the page behind
+them itself, so scrolling is as fast as without glass. Looks and motion are set in `glass/src/main.ts`. After an
+edit there, run `npm install && npm run build` in `glass/` and commit `engine.js`. A lens goes blind when an element
+around it is partly transparent, or when something inside it uses a blend mode.
 
 ## Changing colours
 

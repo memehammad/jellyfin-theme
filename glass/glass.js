@@ -3,10 +3,13 @@
    Adds a switch to the user settings menu to turn it on. While it is on, the controls that float over pictures are glass
    that bends what is behind it: the top bar, the buttons of the banner and of a title's page, and those of the hovered card.
    Not glass on purpose: badges, and anything on a plain background, where glass shows nothing.
-   Phones and touch screens get the same glass on the banner's buttons. Their top bar is frosted by the browser itself,
-   which costs nothing while scrolling, and a title's buttons stay as they are: they lie below the picture there.
+   The lenses move: they swell and lean towards the mouse, give way to a press, and their light follows it. A drop of glass
+   slides to the button under the mouse in the top bar and in the row on a card.
+   Phones and touch screens get the same lenses on the banner's buttons. Their top bar is plain frosted glass, and a title's
+   buttons stay as they are: they lie below the picture there.
    The choice is stored per browser. The engine (glass/engine.js) is only downloaded while it is on. Not for TVs.
-   Glass by Bilal Gürsen, MIT: https://github.com/bilalgursen/liquid-glass
+   The bending needs Chrome, Edge or another Chromium browser. Safari and Firefox show light frosted glass instead.
+   Lenses by quick-liquid, MIT: https://github.com/amarnath3003/quickLiquid
    ===================================================================================================================== */
 (function () {
     'use strict';
@@ -59,6 +62,7 @@
         'html.jf-glass .mainDetailButtons :is(.jf-glass-round, .jf-glass-main) .detailButton-icon.detailButton-icon.detailButton-icon {',
         '  color: #fff !important; text-shadow: 0 0 3px rgba(0, 0, 0, 0.55), 0 1px 6px rgba(0, 0, 0, 0.45) !important;',
         '}',
+        'html.jf-glass .jf-glass-main.jf-glass-main.jf-glass-main.jf-glass-main, html.jf-glass .jf-glass-main.jf-glass-main.jf-glass-main.jf-glass-main > * { color: #fff !important; }',
         /* What is already on (watchlist, watched, favourite) keeps the accent, as on the cards */
         'html.jf-glass .jf-glass-round:is([data-active="true"], [data-isfavorite="true"], [data-played="true"], .favorited).jf-glass-round.jf-glass-round,',
         'html.jf-glass .mainDetailButtons .jf-glass-round:is([data-active="true"], [data-isfavorite="true"], [data-played="true"]) .detailButton-icon.detailButton-icon.detailButton-icon.detailButton-icon {',
