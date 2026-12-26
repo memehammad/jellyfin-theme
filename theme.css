@@ -3332,6 +3332,10 @@ progress {
     top: 0;
 }
 
+.layout-tv .itemDetailPage .nameContainer > :is(h1, h2, h3, h4) {
+    margin-top: 0.4em !important;
+}
+
 /* Reviews: wide enough to read */
 .layout-tv .tmdb-review-card {
     width: min(26em, 80vw) !important;
