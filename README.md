@@ -40,7 +40,7 @@ What is glass, and what is not:
 The lenses swell and lean towards the mouse, give way to a press, and a drop of glass slides to the button under
 the mouse in the top bar and in the card's button row.
 
-It is on by default. "Liquid Glass" at the bottom of the user settings menu (click your picture) turns it off, for that browser only.
+It is off by default. "Liquid Glass" at the bottom of the user settings menu (click your picture) turns it on, for that browser only.
 It never runs in the TV layout. The bending needs a Chromium browser (Chrome, Edge). Safari and Firefox show
 light frosted glass instead.
 
