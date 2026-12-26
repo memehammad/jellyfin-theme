@@ -3438,7 +3438,18 @@ progress {
 
 .layout-tv .detailSection .detailSectionContent {
     padding-right: 25%;
-    padding-left: 2%;
+}
+
+/* No room kept free for the poster, which the theme does not show here, and no text past the right edge */
+.layout-tv .detailPagePrimaryContent {
+    padding-left: 0 !important;
+}
+
+.layout-tv .detailSectionContent .overview,
+.layout-tv .detailSectionContent .tagline {
+    width: auto;
+    margin-left: 0;
+    margin-right: 0;
 }
 
 .listItemImage-large-tv {
