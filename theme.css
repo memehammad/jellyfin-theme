@@ -875,6 +875,12 @@ div.custom-scroller-container {
     pointer-events: none;
 }
 
+/* The banner's thin progress line (Media Bar Enhanced): 10 small steps a second instead of moving on every frame.
+   The constant movement made the whole home page stutter. */
+.media-bar-progress-fill {
+    animation-timing-function: steps(70) !important;
+}
+
 /* Home/Discover bar from KefinTweaks: the selected label in the accent colour instead of Jellyfin's blue */
 .kefin-home-category-item.is-active .kefin-home-category-btn-label {
     color: rgb(var(--accent)) !important;

@@ -17,7 +17,14 @@
     window.__jfGlass = true;
 
     var KEY = 'jfThemeGlass';
+    var BASE = document.currentScript.src.replace(/[^/]*$/, '');
     var root = document.documentElement;
+
+    /* Tells the Dark Reader extension that this page is already dark. It recoloured the theme, wiped out the lit edges
+       of the glass and slowed scrolling down. */
+    var lock = document.createElement('meta');
+    lock.name = 'darkreader-lock';
+    document.head.appendChild(lock);
 
     var RIM = 'inset 1px 1px 1px -0.5px rgba(255, 255, 255, 0.75), inset -1px -1px 1px -0.5px rgba(255, 255, 255, 0.5), '
         + 'inset 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 0 8px rgba(255, 255, 255, 0.1), 0 2px 10px rgba(0, 0, 0, 0.28)';
@@ -34,7 +41,7 @@
         '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 24px rgba(0, 0, 0, 0.35) !important;',
         '}',
         'html.jf-glass.layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root:first-child {',
-        '  top: 9px !important; left: 20px !important;',
+        '  top: 1px !important; left: 8px !important;',
         '}',
         /* Banner and title page: the round buttons, the arrows, and Play in the accent colour, the main action */
         'html.jf-glass .jf-glass-round.jf-glass-round.jf-glass-round, html.jf-glass .jf-glass-main.jf-glass-main.jf-glass-main {',
@@ -241,4 +248,12 @@
     document.addEventListener('viewshow', soon);
     window.addEventListener('hashchange', soon);
     soon();
+
+    /* Browsers keep these files for 10 minutes. Ask for newer ones once the page is up, so that a change shows on the
+       next reload. Unchanged files are not downloaded again. */
+    setTimeout(function () {
+        ['../theme.css', 'glass.js'].forEach(function (file) {
+            fetch(new URL(file, BASE), { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ });
+        });
+    }, 5000);
 }());
