@@ -136,7 +136,7 @@
     function update() {
         var bar = document.querySelector('#reactRoot header.MuiAppBar-root');
         if (!wanted() || !supported() || failed || !bar) { stop(); return; }
-        if (bar === host) { dressButtons(); return; }
+        if (bar === host) { root.classList.add('jf-glass'); dressButtons(); return; }
         loadEngine().then(function () {
             if (!wanted() || !bar.isConnected || bar === host) return;
             stop();

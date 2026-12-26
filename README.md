@@ -7,7 +7,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `theme.css` | Loaded from GitHub Pages, see below |
 | `card-hover-grow.js` | JavaScript Injector plugin, script "hover grow" |
 | `ambient-backdrop.js` | JavaScript Injector plugin, script "ambient backdrop" |
-| `glass/` | Optional glass for the controls that float over pictures, see below |
+| `glass/` | Glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
 
@@ -18,7 +18,7 @@ Dashboard > Branding > Custom CSS code contains only this:
 A change to `theme.css` on `main` goes live by itself for every user after about 10 to 20 minutes
 and a page reload. The two scripts do not update themselves: paste them into the plugin again.
 
-## Optional: liquid glass
+## Liquid glass
 
 Add this as a new script in the JavaScript Injector plugin. It loads the rest from GitHub Pages, so
 it updates itself like the theme does:
@@ -38,9 +38,12 @@ What is glass, and what is not:
 - Frosted glass: the top bar and the menus, because text lies behind them. The menus are plain CSS.
 - Not glass: badges, text, and controls on a plain background, where glass shows nothing.
 
-It is off until someone turns on "Liquid Glass" at the bottom of their user settings page. The
-choice counts for that browser only. The switch appears in the desktop layout with a mouse, not on
-phones or TVs.
+It is on by default. "Liquid Glass" at the bottom of the user settings menu turns it off, for that
+browser only. It never runs in the TV layout.
+
+On phones and touch screens the banner's buttons are the same glass. The top bar is frosted glass in
+plain CSS there, which stays smooth while scrolling. The buttons on a title's page stay normal, because
+they lie below the picture.
 
 The glass is [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) (MIT), copied
 on 2026-12-26 into `glass/src/vendor`. `dom-snapshot.ts` is changed for Jellyfin's page structure,
