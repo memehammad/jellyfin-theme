@@ -23,6 +23,11 @@
     lock.name = 'darkreader-lock';
     document.head.appendChild(lock);
 
+    /* Not glass, but this file is the one that updates itself: the picture behind a title's page in the TV layout */
+    var tv = document.createElement('script');
+    tv.src = BASE + '../tv-backdrop.js';
+    document.head.appendChild(tv);
+
     var unmount = null;
     var host = null;
     var engine = null;
@@ -272,7 +277,7 @@
     /* Browsers keep these files for 10 minutes. Ask for newer ones once the page is up, so that a change shows on the
        next reload. Unchanged files are not downloaded again. */
     setTimeout(function () {
-        ['../theme.css', 'glass.js'].concat(engine ? 'engine.js' : []).forEach(function (file) {
+        ['../theme.css', '../tv-backdrop.js', 'glass.js'].concat(engine ? 'engine.js' : []).forEach(function (file) {
             fetch(new URL(file, BASE), { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ });
         });
     }, 5000);

@@ -3266,8 +3266,47 @@ progress {
 /* #####################################################################################################################
    TV LAYOUT
    ##################################################################################################################### */
+/* Title page: the picture is clear at the top and fades to dark behind the text further down */
 .layout-tv .backdropImage {
-    filter: blur(16px) saturate(120%) contrast(120%) brightness(40%);
+    filter: none;
+}
+
+.layout-tv .detailPageWrapperContainer {
+    background: linear-gradient(180deg, transparent 45vh, rgba(var(--darkest), .88) 105vh) !important;
+}
+
+.layout-tv .detailPagePrimaryContent {
+    padding-top: 0 !important;
+}
+
+.layout-tv .mainDetailButtons {
+    margin-bottom: 0 !important;
+}
+
+.layout-tv .detailSectionContent .tagline {
+    margin-top: 0.6em;
+}
+
+/* Home: the rows start right below the banner, which ends at 72vh. Rows that are still empty take no space. */
+.layout-tv .homeSectionsContainer.homeSectionsContainer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 72vh !important;
+    margin-top: 0 !important;
+}
+
+.layout-tv .homeSectionsContainer > :empty {
+    display: none;
+}
+
+.layout-tv .slide .button-container {
+    align-items: center !important;
+}
+
+/* The selected tab: dark label on the accent colour, as its icon */
+.layout-tv .emby-tab-button-active:not(.kefin-home-category-btn) .emby-button-foreground {
+    color: rgb(var(--darkest)) !important;
 }
 
 /* Sizes follow the window width, so the layout also holds at other zoom levels and in small windows.
