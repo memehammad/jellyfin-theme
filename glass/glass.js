@@ -168,7 +168,10 @@
             host = bar;
             root.classList.add('jf-glass');
             root.classList.toggle('jf-glass-touch', touch());
-            unmount = touch() ? null : window.__jfGlassMount.mount(bar, 'bar');
+            if (!touch()) {
+                unmount = window.__jfGlassMount.mount(bar, 'bar');
+                window.__jfGlassMount.warm();
+            }
             dressButtons();
         }, function () { failed = true; });
     }

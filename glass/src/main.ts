@@ -185,19 +185,37 @@ function mount(host: HTMLElement, kind: Kind): Off {
   return () => offs.forEach((off) => off())
 }
 
-/** The hovered card: one pair of lenses, ground ahead of time, that moves from card to card. So it is there at once. */
+/** The hovered card: one pair of lenses that moves from card to card. In between they wait outside the screen, already
+ *  ground, so that they are there at once. */
 const pair = { play: plate('play'), row: plate('row') }
+const rest: Record<keyof typeof pair, HTMLElement> = { play: bench(48, 48), row: bench(116, 32) }
+function bench(width: number, height: number) {
+  const el = document.createElement('div')
+  el.setAttribute('aria-hidden', 'true')
+  el.style.cssText = `position:fixed;left:-999px;top:0;width:${width}px;height:${height}px`
+  return el
+}
+
+function warm() {
+  for (const kind of ['play', 'row'] as const) {
+    if (rest[kind].isConnected) continue
+    document.body.append(rest[kind])
+    pair[kind].into(rest[kind])
+  }
+}
+
 function card(play: HTMLElement | null, row: HTMLElement | null): Off {
   const offs: Off[] = []
-  if (play) {
-    pair.play.into(play)
-    offs.push(alive(play, pair.play, ...MOTION.play!), () => pair.play.el.remove())
+  const wear = (host: HTMLElement, kind: keyof typeof pair) => {
+    pair[kind].into(host)
+    offs.push(alive(host, pair[kind], ...MOTION[kind]!), () => pair[kind].into(rest[kind]))
   }
+  if (play) wear(play, 'play')
   if (row) {
-    pair.row.into(row)
-    offs.push(alive(row, pair.row, ...MOTION.row!), dropIn(row, ITEMS.row!), () => pair.row.el.remove())
+    wear(row, 'row')
+    offs.push(dropIn(row, ITEMS.row!))
   }
   return () => offs.forEach((off) => off())
 }
 
-;(window as unknown as { __jfGlassMount: unknown }).__jfGlassMount = { mount, card }
+;(window as unknown as { __jfGlassMount: unknown }).__jfGlassMount = { mount, card, warm }
