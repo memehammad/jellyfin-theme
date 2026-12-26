@@ -199,9 +199,9 @@
     }, { passive: true });
     document.documentElement.addEventListener('mouseleave', clearCard);
 
-    /* The switch on the user settings page */
+    /* The switch on the user settings menu, not on the pages below it */
     function addSwitch() {
-        var section = document.querySelector('.userPreferencesPage:not(.hide) .verticalSection');
+        var section = document.querySelector('#myPreferencesMenuPage:not(.hide) .verticalSection');
         if (!section || section.querySelector('.jfGlassSwitch') || !supported()) return;
         var row = document.createElement('a');
         row.className = 'emby-button listItem-border jfGlassSwitch';

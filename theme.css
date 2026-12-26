@@ -1338,6 +1338,17 @@ h1.itemName {
     column-gap: 60px;
 }
 
+/* These two start right under the top bar, which covered the first line */
+.page#userProfilePage,
+.page#displayPreferencesPage {
+    padding-top: 1.2em !important;
+}
+
+/* The profile page uses the same class for the password fields: those stay below each other */
+.page:not(.itemDetailPage) .detailSection {
+    display: block;
+}
+
 .layout-desktop .detailPagePrimaryContainer,
 .layout-desktop .detailPageContent {
     padding-left: 5%;
