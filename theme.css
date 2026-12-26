@@ -1338,6 +1338,17 @@ h1.itemName {
     column-gap: 60px;
 }
 
+/* These two start right under the top bar, which covered the first line */
+.page#userProfilePage,
+.page#displayPreferencesPage {
+    padding-top: 1.2em !important;
+}
+
+/* The profile page uses the same class for the password fields: those stay below each other */
+.page:not(.itemDetailPage) .detailSection {
+    display: block;
+}
+
 .layout-desktop .detailPagePrimaryContainer,
 .layout-desktop .detailPageContent {
     padding-left: 5%;
@@ -1853,10 +1864,12 @@ div[data-role="controlgroup"] a[data-role="button"]:last-child {
     box-shadow: -1px 1px 5px 1px rgba(var(--darkest), .5);
 }
 
+/* Number of versions: at the bottom, the rating is at the top */
 .mediaSourceIndicator {
     left: 0;
-    top: 0;
-    border-radius: var(--rounding) 0px !important;
+    top: auto;
+    bottom: 0;
+    border-radius: 0 var(--rounding) !important;
     box-shadow: -1px 1px 5px 1px rgba(var(--darkest), .5);
     background: rgba(0,0,0,0.5);
 }
@@ -2723,128 +2736,417 @@ progress {
     background-position: 70%;
 }
 
-/* Phones: full-width play button, centred logo */
-@media only screen and (max-width: 768px) {
-    .layout-mobile .itemBackdrop {
-        position: relative !important;
-        background-size: cover !important;
-        height: 50vh !important;
-        margin-top: 0 !important;
-        -webkit-mask-image: linear-gradient(180deg, rgb(var(--dark-apparent)) 10%, rgba(var(--dark-apparent), 0) 90%) !important;
-        mask-image: linear-gradient(180deg, rgb(var(--dark-apparent)) 10%, rgba(var(--dark-apparent), 0) 90%) !important;
-    }
+/* Title pages in the mobile layout: phones both ways up, and tablets.
+   --pic is the height of the picture. The logo stands at its lower end, right above the text. */
+.layout-mobile {
+    --pic: 50vh;
+}
 
-    .layout-mobile .infoWrapper {
-        padding-left: 0% !important;
-        padding-top: 0% !important;
-    }
-
+@media (orientation: landscape) {
     .layout-mobile {
-        position: relative !important;
+        --pic: 80vh;
     }
+}
 
-    /* The logo replaces the title. Episodes and seasons still show their own name,
-       and items without a logo show their title. */
-    .layout-mobile .nameContainer {
-        height: auto;
-        margin: 0;
-        padding: 0 1em 0.5em !important;
-    }
+.layout-mobile .itemBackdrop {
+    position: relative !important;
+    background-size: cover !important;
+    height: var(--pic) !important;
+    margin-top: 0 !important;
+    -webkit-mask-image: linear-gradient(180deg, rgb(var(--dark-apparent)) 10%, rgba(var(--dark-apparent), 0) 90%) !important;
+    mask-image: linear-gradient(180deg, rgb(var(--dark-apparent)) 10%, rgba(var(--dark-apparent), 0) 90%) !important;
+}
 
-    .layout-mobile .nameContainer > * {
-        margin: 0 !important;
-        height: auto;
-        text-align: center;
-    }
+.layout-mobile .detailPagePrimaryContainer {
+    font-size: 115% !important;
+}
 
-    .layout-mobile .nameContainer > h1 {
-        display: none;
-    }
+.layout-mobile .infoWrapper {
+    padding: 0 !important;
+}
 
-    .layout-mobile .detailLogo.hide + .detailPageWrapperContainer .nameContainer > h1 {
-        display: block;
-    }
+.layout-mobile {
+    position: relative !important;
+}
 
-    .layout-mobile .nameContainer .itemName.parentNameLast > bdi {
-        top: 0;
-    }
+/* The logo replaces the title. Episodes and seasons still show their own name,
+   and items without a logo show their title. */
+.layout-mobile .nameContainer {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    margin: 0;
+    padding: 0 1em 0.5em !important;
+}
 
+.layout-mobile .nameContainer > * {
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto;
+    text-align: center;
+}
+
+.layout-mobile .nameContainer > h1 {
+    display: none;
+}
+
+.layout-mobile .detailLogo.hide + .detailPageWrapperContainer .nameContainer > h1 {
+    display: block;
+}
+
+.layout-mobile .nameContainer .itemName.parentNameLast > bdi {
+    top: 0;
+}
+
+.layout-mobile .detailLogo {
+    display: block !important;
+    height: 11em;
+    width: 25em !important;
+    max-width: 88vw !important;
+    margin: 0 !important;
+    position: absolute !important;
+    left: 50% !important;
+    top: max(56px, calc(var(--pic) - 17em)) !important;
+    transform: translateX(-50%) !important;
+}
+
+.layout-mobile .detailLogo.hide {
+    display: none !important;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
     .layout-mobile .detailLogo {
-        display: block !important;
-        height: 11em;
-        width: 25em !important;
-        position: absolute !important;
-        left: 50% !important;
-        top: 0vh !important;
-        transform: translateX(-50%) translateY(100%) !important;
+        height: 8em;
+        top: max(56px, calc(var(--pic) - 14em)) !important;
     }
+}
 
+/* Year, length, rating: evenly spaced lines, whatever the plugins add */
+.layout-mobile .itemMiscInfo {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em 1em;
+    padding: 0 1em;
+}
+
+.layout-mobile .itemMiscInfo > .mediaInfoItem {
+    margin: 0 !important;
+}
+
+.layout-mobile .mainDetailButtons {
+    margin-top: 0 !important;
+    padding: 0 1em !important;
+    justify-content: center !important;
+    gap: 0.6em;
+    flex-wrap: wrap !important;
+}
+
+.layout-mobile .btnPlay.detailButton {
+    position: static;
+    flex-direction: row !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 30em !important;
+    border-radius: 2em !important;
+    background-color: #fff !important;
+    color: #000 !important;
+    margin: 0 auto 0.4em !important;
+}
+
+/* Wide enough: Play and the round buttons in one row */
+@media (min-width: 600px) {
     .layout-mobile .mainDetailButtons {
-        margin-top: 0em !important;
-        padding-left: 0 !important;
-        justify-content: space-evenly !important;
-        flex-wrap: wrap !important;
-    }
-
-    /* Keep the round buttons in one row */
-    .layout-mobile .mainDetailButtons .detailButton:not(.btnPlay) {
-        padding: 0.4em 0 !important;
-    }
-
-    .layout-mobile .btnPlay {
-        border-radius: 2em !important;
-        width: 90% !important;
-        background-color: #fff !important;
-        color: #000 !important;
-        margin-bottom: 1em !important;
-    }
-
-    .layout-mobile .libraryPage .btnPlay {
-        margin-right: 0 !important;
-    }
-
-    .layout-mobile .btnPlay::after {
-        content: attr(title) !important;
-        margin: 0 10px 0 2px !important;
-        color: #000 !important;
+        flex-wrap: nowrap !important;
     }
 
     .layout-mobile .btnPlay.detailButton {
-        flex-direction: row !important;
+        flex: 0 1 24em !important;
+        margin: 0 !important;
     }
 
-    .layout-mobile .btnReplay::after,
-    .layout-mobile .btnShuffle::after {
-        content: attr(title) !important;
-        color: #fff !important;
-        font-weight: 400 !important;
+    .layout-mobile .mainDetailButtons > button:not(.btnPlay) {
+        flex: none;
     }
+}
 
-    .layout-mobile .btnMoreCommands::after,
-    .layout-mobile .btnPlayTrailer::after,
-    .layout-mobile .btnPlaystate::after,
-    .layout-mobile .btnUserRating::after {
-        content: "" !important;
-        color: #fff !important;
-        font-weight: 400 !important;
-    }
+.layout-mobile .btnPlay.detailButton::after {
+    content: attr(title) !important;
+    margin: 0 10px 0 2px !important;
+    color: #000 !important;
+}
 
-    .layout-mobile .btnMoreCommands .detailButton-icon,
-    .layout-mobile .btnPlayTrailer .detailButton-icon,
-    .layout-mobile .btnPlaystate .detailButton-icon,
-    .layout-mobile .btnReplay .detailButton-icon,
-    .layout-mobile .btnShuffle .detailButton-icon,
-    .layout-mobile .btnUserRating .detailButton-icon,
-    .layout-mobile .watchlist-icon .detailButton-icon {
-        background-color: #ffffff21;
-        border-radius: 50%;
-        padding: 0.2em;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        width: 1.5em;
-        height: 1.5em;
-    }
+/* Every other button is the same round one, also those that plugins add */
+.layout-mobile .mainDetailButtons > button:not(.btnPlay) {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 3em !important;
+    height: 3em !important;
+    min-width: 0;
+    font-size: inherit !important;
+    border-radius: 50% !important;
+    background-color: #ffffff21 !important;
+}
+
+.layout-mobile .mainDetailButtons > button:not(.btnPlay)::after {
+    content: none !important;
+}
+
+.layout-mobile .mainDetailButtons > button:not(.btnPlay) .material-icons {
+    width: auto;
+    height: auto;
+    font-size: 1.6em !important;
+}
+
+/* Reading text */
+.layout-mobile .detailSectionContent .overview,
+.layout-mobile .detailSectionContent .detail-clamp-text,
+.layout-mobile .detailSectionContent .tagline {
+    width: auto;
+    font-size: 16px !important;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.layout-mobile .overview-controls {
+    height: 28px;
+}
+
+.layout-mobile .overview-expand.emby-button {
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+    height: 28px;
+    font-size: 0;
+}
+
+.layout-mobile .overview-expand.emby-button::after {
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    font-size: 28px;
+    margin: 0;
+}
+
+.layout-mobile #childrenContent .overflowPortraitCard.overflowPortraitCard {
+    width: 33.3333%;
+    max-width: 160px;
+}
+
+/* "More with ..." on people pages (Jellyfin Enhanced): three posters in a row, nothing overlaps or is cut off */
+.layout-mobile .jellyseerr-discovery-section .overflowPortraitCard.overflowPortraitCard {
+    width: 33.3333%;
+    max-width: 160px;
+}
+
+.layout-mobile .jellyseerr-discovery-bar {
+    flex-wrap: wrap;
+}
+
+.layout-mobile .jellyseerr-discovery-bar > button,
+.layout-mobile .jellyseerr-discovery-filter > button {
+    padding: 0 0.8em !important;
+    margin-inline: 0 !important;
+}
+
+.jellyseerr-card .cardText-first > .emby-button {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.layout-mobile .jellyseerr-card .jellyseerr-icon-on-card {
+    display: none;
+}
+
+.layout-mobile .jellyseerr-card .jellyseerr-meta {
+    gap: 0.6em;
+    justify-content: center;
+    font-size: 12px;
+}
+
+/* Collections: posters in line with the heading and the rest of the page */
+.itemDetailPage .collectionItems .padded-left {
+    padding-left: 0 !important;
+}
+
+.layout-mobile .collectionItems .padded-right {
+    padding-right: 0 !important;
+}
+
+/* "More" beside a heading, not half a line below it */
+.itemDetailPage .sectionTitleContainer-cards {
+    display: flex;
+    align-items: center;
+}
+
+.itemDetailPage .sectionTitleContainer-cards > .clearLink.emby-button {
+    margin: 0 0 0 1em;
+    padding: 0.4em 1em;
+}
+
+.layout-mobile .detailPagePrimaryContainer .sectionTitle:not(summary) {
+    font-size: 20px;
+}
+
+/* Episodes: picture and title side by side, the text below */
+.layout-mobile #childrenContent .listItem {
+    margin: 0 !important;
+    padding: 0.8em 0 !important;
+}
+
+.layout-mobile .listItem-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: auto;
+}
+
+.layout-mobile .listItem-content .listItemImage-large.listItemImage-large.listItemImage-large {
+    flex: none;
+    width: 136px;
+    height: 77px;
+    margin: 0;
+}
+
+.layout-mobile .listItem-content .listItemBody {
+    position: static;
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+}
+
+.layout-mobile .listItem-bottomoverview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+    margin: 0.5em 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.overview p,
+.listItem-bottomoverview p,
+.listItem-overview p {
+    margin: 0;
+}
+
+.overview p + p {
+    margin-top: 0.6em;
+}
+
+/* Reviews: name and date must not run under the score */
+.layout-mobile .tmdb-review-header {
+    align-items: flex-start !important;
+    gap: 10px;
+}
+
+.layout-mobile .tmdb-review-rating {
+    position: static !important;
+    flex: none;
+}
+
+.layout-mobile .tmdb-review-date {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 4px;
+    margin-left: 0 !important;
+}
+
+/* #####################################################################################################################
+   TITLE PAGES IN EVERY LAYOUT
+   ##################################################################################################################### */
+/* No frame around nothing */
+.itemDetailsGroup:not(:has(> :not(:empty))) {
+    display: none !important;
+}
+
+/* The arrow of a list must not lie on its text */
+.trackSelections .emby-select {
+    padding-right: 2.2em !important;
+    text-overflow: ellipsis;
+}
+
+.itemDetailsGroup .button-link {
+    display: inline;
+}
+
+/* "Go to ..." line from Jellyfin Enhanced: the full width, not one narrow column */
+.detailSection > .jellyseerr-join-jump {
+    grid-column: 1 / 5;
+}
+
+/* The rounded icon font has no outlined "info" */
+.material-icons.info_outline::before {
+    content: "\e88e";
+}
+
+/* People and many collections have neither a logo nor a picture behind them: no empty space for one,
+   and their own picture instead, which the theme leaves out elsewhere */
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .itemBackdrop,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .itemBackdrop {
+    height: 72px !important;
+}
+
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .detailPageWrapperContainer,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .detailPageWrapperContainer {
+    top: 0;
+}
+
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .nameContainer,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .nameContainer {
+    height: auto !important;
+}
+
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .nameContainer > .itemName,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .nameContainer > .itemName {
+    height: auto;
+    margin: 0.5em 0 0 !important;
+    padding: 0;
+}
+
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .nameContainer > .itemName > bdi,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .nameContainer > .itemName > bdi {
+    top: 0 !important;
+}
+
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .detailImageContainer .portraitCard.portraitCard.portraitCard,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .detailImageContainer .portraitCard.portraitCard.portraitCard {
+    display: block !important;
+    position: static !important;
+    width: 150px !important;
+    margin: 0 1.5em 1em 0;
+    padding: 0;
+}
+
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .detailImageContainer .card .cardBox,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .detailImageContainer .card .cardBox {
+    display: block;
+}
+
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .detailImageContainer .portraitCard.portraitCard.portraitCard.portraitCard {
+    float: none;
+    margin: 0 auto;
+}
+
+/* Reading text on the desktop: normal weight, and episode texts end with "..." instead of mid-line */
+.layout-desktop .detailSectionContent .overview,
+.layout-desktop .detailSectionContent .detail-clamp-text,
+.layout-desktop .detailSectionContent .tagline {
+    max-width: 62em;
+    font-size: 100% !important;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.layout-desktop .listItem-overview.listItemBodyText {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    height: auto !important;
+    overflow: hidden;
 }
 
 /* #####################################################################################################################
@@ -2913,67 +3215,9 @@ progress {
     }
 }
 
-@media (min-width: 40em) and (orientation: landscape) {
-    .layout-mobile .itemBackdrop {
-        height: 80vh;
-        background-position: 0%;
-        mask-image: linear-gradient(to right, transparent, black), linear-gradient(to top, transparent, black);
-        -webkit-mask-image: linear-gradient(to right, transparent, black), linear-gradient(to top, transparent, black);
-        mask-composite: intersect;
-    }
-    .layout-mobile .btnPlay.detailButton {
-        position: absolute;
-        left: 2em;
-    }
-    .layout-mobile .mainDetailButtons {
-        justify-content: left;
-    }
-    .layout-mobile [dir=ltr] .mainDetailButtons {
-        padding-left: 10em;
-    }
-    .layout-mobile .itemName.parentNameLast {
-        margin: -5em 0px 0em;
-        height: 7em;
-    }
-    .layout-mobile h1.parentName {
-        margin: -6em 0px 0em !important;
-        padding-bottom: 3em;
-        height: 6em;
-    }
-    .layout-mobile #itemDetailPage .parentName .button-link {
-        height: 7em;
-        width: 70%;
-    }
-    .layout-mobile .itemName.parentNameLast.withOriginalTitle {
-        margin: -5em 0 0;
-    }
-    .layout-mobile .detailLogo {
-        display: block;
-        width: 71vh;
-        left: 2%;
-        top: 76vh!important;
-        height: 24vw;
-    }
-    .layout-mobile [dir="ltr"] .infoWrapper {
-        padding-top: 0em !important;
-    }
-    .layout-mobile .detailPageWrapperContainer {
-        top: -39vh;
-    }
-}
-
 @media (max-width: 68.75em) {
     .detailLogo {
         display: inherit;
-    }
-}
-
-@media (max-width: 32em) and (orientation:portrait) {
-    .layout-mobile [dir=ltr] .mainDetailButtons {
-        margin-bottom: 0;
-    }
-    .layout-mobile .detailImageContainer .card {
-        display: none;
     }
 }
 
@@ -3194,7 +3438,18 @@ progress {
 
 .layout-tv .detailSection .detailSectionContent {
     padding-right: 25%;
-    padding-left: 2%;
+}
+
+/* No room kept free for the poster, which the theme does not show here, and no text past the right edge */
+.layout-tv .detailPagePrimaryContent {
+    padding-left: 0 !important;
+}
+
+.layout-tv .detailSectionContent .overview,
+.layout-tv .detailSectionContent .tagline {
+    width: auto;
+    margin-left: 0;
+    margin-right: 0;
 }
 
 .listItemImage-large-tv {
