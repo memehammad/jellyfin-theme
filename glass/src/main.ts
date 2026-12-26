@@ -31,6 +31,14 @@ const LOOK: Record<Kind | 'drop', Partial<LiquidGlassConfig>> = {
   drop: { ...CLEAR, blur: 0, saturation: 1.4, magnification: 1.25, tintOpacity: 0.16, edgeHighlight: 0.5, refractionStrength: 10, bezelWidth: 12, elevation: 0.2 },
 }
 
+// Only Chromium can bend a backdrop. Elsewhere the lenses are lightly frosted instead.
+const BENDS = 'chrome' in window || 'userAgentData' in navigator
+const look = (kind: Kind | 'drop'): Partial<LiquidGlassConfig> => ({
+  ...LOOK[kind],
+  ...(kind === 'main' && { tint: accent() }),
+  ...(!BENDS && { refractionMode: 'css', blur: Math.max(4, LOOK[kind].blur!) }),
+})
+
 const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '238, 153, 160'
 const clamp = (v: number, max: number) => Math.max(-max, Math.min(max, v))
 
@@ -49,7 +57,7 @@ function plate(kind: Kind | 'drop') {
       const below = kind === 'drop' && host.querySelector(':scope > .jf-plate')
       if (below) below.after(el)
       else host.prepend(el)
-      glass ??= new LiquidGlassEngine(el, kind === 'main' ? { ...LOOK.main, tint: accent() } : LOOK[kind])
+      glass ??= new LiquidGlassEngine(el, look(kind))
     },
     /** Turns the light on the rim. */
     light(angle: number) {
