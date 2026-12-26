@@ -7,7 +7,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `theme.css` | Loaded from GitHub Pages, see below |
 | `card-hover-grow.js` | JavaScript Injector plugin, script "hover grow" |
 | `ambient-backdrop.js` | JavaScript Injector plugin, script "ambient backdrop" |
-| `glass/` | Optional glass for the top bar and the hovered card, see below |
+| `glass/` | Optional glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
 
@@ -29,7 +29,13 @@ s.src = 'https://memehammad.github.io/jellyfin-theme/glass/glass.js';
 document.head.appendChild(s);
 ```
 
-It puts glass on the top bar and on the play button and button row of the hovered card.
+What is glass, and what is not:
+
+- See-through glass: the banner's round buttons and arrows, and the play button of the hovered card. This is
+  the library's `<GlassButton tint={0}>`. The hovered card's button row is softened a little, because it lies
+  over titles printed on posters.
+- Frosted glass: the top bar and the menus, because text lies behind them. The menus are plain CSS.
+- Not glass: the main Play buttons, badges, text, and controls on a plain background, where glass shows nothing.
 
 It is off until someone turns on "Liquid Glass" at the bottom of their user settings page. The
 choice counts for that browser only. The switch appears in the desktop layout with a mouse, not on
