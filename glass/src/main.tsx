@@ -1,18 +1,20 @@
-// The places that get liquid glass in Jellyfin: the top bar, the banner's round buttons and arrows, and on the
-// hovered card the play button and the button row. Built into ../engine.js, which ../glass.js loads only while the switch is on.
+// The places that get liquid glass in Jellyfin: the top bar, the buttons of the banner and of a title's page,
+// and on the hovered card the play button and the button row. Built into ../engine.js, which ../glass.js loads only while the switch is on.
 import { createRoot } from 'react-dom/client'
 import { createPortal } from 'react-dom'
 import { GlassLayer, type GlassLayerProps } from './vendor/glass-layer'
 
-type Kind = 'bar' | 'banner' | 'play' | 'row'
+type Kind = 'bar' | 'main' | 'round' | 'play' | 'row'
 type Mount = (host: HTMLElement, kind: Kind) => () => void
 
 // The buttons are the library's see-through button, `<GlassButton tint={0}>` ("Clear" in its docs): nothing is
 // blurred or tinted, only bent at the rim. The row lies over titles printed on posters, so it softens them a little.
+// The main Play button is the same glass in the theme's accent (`--glass-tint` in ../glass.js).
 // The bar is the library's default frosted glass, because page text scrolls under it.
 const LOOK: Record<Kind, GlassLayerProps> = {
   bar: { surface: 'hybrid', swell: false, pull: false },
-  banner: { surface: 'liquid', tint: 0, pull: false },
+  main: { surface: 'liquid', tint: 0.41, pull: false },
+  round: { surface: 'liquid', tint: 0, pull: false },
   play: { surface: 'liquid', tint: 0 },
   row: { surface: 'liquid', tint: 0.15, blur: 2 },
 }
@@ -27,7 +29,7 @@ const mount: Mount = (host, kind) => {
   const look = () => host.dispatchEvent(new Event('glass-measure'))
   let stop: () => void
 
-  if (kind === 'bar' || kind === 'banner') {
+  if (kind === 'bar' || kind === 'main' || kind === 'round') {
     // The library looks again when the page scrolls. The banner on the home page changes by itself.
     let timers: number[] = []
     const lookSoon = () => {
