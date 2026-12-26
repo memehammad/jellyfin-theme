@@ -1,9 +1,11 @@
 /* =====================================================================================================================
-   LIQUID GLASS for Jellyfin (optional, off by default)
-   Adds a switch to the user settings page. While it is on, the controls that float over pictures are glass
+   LIQUID GLASS for Jellyfin (on by default)
+   Adds a switch to the user settings menu to turn it off. While it is on, the controls that float over pictures are glass
    that bends what is behind it: the top bar, the buttons of the banner and of a title's page, and those of the hovered card.
    Not glass on purpose: badges, and anything on a plain background, where glass shows nothing.
-   The choice is stored per browser. The engine (glass/engine.js) is only downloaded when the switch is on.
+   Phones and touch screens get the same glass on the banner's buttons. Their top bar is frosted by the browser itself,
+   which costs nothing while scrolling, and a title's buttons stay as they are: they lie below the picture there.
+   The choice is stored per browser. The engine (glass/engine.js) is only downloaded while it is on. Not for TVs.
    Glass by Bilal Gürsen, MIT: https://github.com/bilalgursen/liquid-glass
    ===================================================================================================================== */
 (function () {
@@ -29,6 +31,12 @@
         '}',
         'html.jf-glass div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root:first-child {',
         '  top: 9px !important; left: 20px !important;',
+        '}',
+        /* Phones and touch screens: the bar as frosted glass with a lit edge */
+        'html.jf-glass.jf-glass-touch div#reactRoot header.MuiAppBar-root.MuiAppBar-root {',
+        '  background: rgba(24, 24, 37, 0.42) !important;',
+        '  -webkit-backdrop-filter: blur(14px) saturate(1.6) !important; backdrop-filter: blur(14px) saturate(1.6) !important;',
+        '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 24px rgba(0, 0, 0, 0.35) !important;',
         '}',
         /* Banner and title page: the round buttons, the arrows, and Play in the accent colour, the main action */
         'html.jf-glass .jf-glass-round.jf-glass-round.jf-glass-round, html.jf-glass .jf-glass-main.jf-glass-main.jf-glass-main {',
@@ -90,14 +98,17 @@
     document.head.appendChild(style);
 
     function wanted() {
-        try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
+        try { return localStorage.getItem(KEY) !== '0'; } catch (e) { return true; }
     }
 
-    /* Desktop layout with a mouse only: phones and TVs are too slow for it. */
     function supported() {
-        return root.classList.contains('layout-desktop')
-            && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+        return (root.classList.contains('layout-desktop') || root.classList.contains('layout-mobile'))
             && !!window.WebGL2RenderingContext;
+    }
+
+    function touch() {
+        return root.classList.contains('layout-mobile')
+            || !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     }
 
     function loadEngine() {
@@ -114,7 +125,7 @@
     }
 
     function stop() {
-        root.classList.remove('jf-glass');
+        root.classList.remove('jf-glass', 'jf-glass-touch');
         clearCard();
         clearButtons();
         if (unmount) unmount();
@@ -131,13 +142,15 @@
             stop();
             host = bar;
             root.classList.add('jf-glass');
-            unmount = window.__jfGlassMount(bar, 'bar');
+            root.classList.toggle('jf-glass-touch', touch());
+            unmount = touch() ? null : window.__jfGlassMount(bar, 'bar');
             dressButtons();
         }, function () { failed = true; });
     }
 
     /* The buttons of the slide that is showing in the banner, its arrows, and the buttons on a title's page */
-    var BUTTONS = '.slide.active .button-container > button, #slides-container .arrow, .itemDetailPage:not(.hide) .mainDetailButtons > .detailButton';
+    var BANNER = '.slide.active .button-container > button, #slides-container .arrow';
+    var TITLE = '.itemDetailPage:not(.hide) .mainDetailButtons > .detailButton';
     var glazed = new Map();
 
     function clearButtons() {
@@ -148,7 +161,7 @@
     function dressButtons() {
         if (!host || !window.__jfGlassMount) return;
         var now = Array.prototype.filter.call(
-            document.querySelectorAll(BUTTONS),
+            document.querySelectorAll(root.classList.contains('layout-mobile') ? BANNER : BANNER + ', ' + TITLE),
             function (el) { return el.offsetWidth; });
         glazed.forEach(function (off, el) {
             if (now.indexOf(el) >= 0) return;
@@ -185,7 +198,7 @@
         var next = e.target.closest ? e.target.closest('.card') : null;
         if (next === card) return;
         clearCard();
-        if (!next || !host || !window.__jfGlassMount) return;
+        if (!next || !host || touch() || !window.__jfGlassMount) return;
         card = next;
         cardTimer = setTimeout(function () {                    /* not for cards the mouse only passes */
             if (!next.isConnected) return;
@@ -218,7 +231,7 @@
         row.addEventListener('click', function (e) {
             e.preventDefault();
             e.stopPropagation();
-            try { localStorage.setItem(KEY, wanted() ? '0' : '1'); } catch (err) { /* storage blocked: stays off */ }
+            try { localStorage.setItem(KEY, wanted() ? '0' : '1'); } catch (err) { /* storage blocked: stays on */ }
             label();
             update();
         });
