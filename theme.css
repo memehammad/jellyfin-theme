@@ -2961,12 +2961,12 @@ progress {
 
 /* The menu runs into the icons on the right before Jellyfin folds it away (below 900px) */
 @media (min-width: 900px) and (max-width: 1099px) {
-    .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root .MuiButton-root {
+    .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root .MuiButton-root:not([href*="home"]) {
         padding-left: 7px !important;
         padding-right: 7px !important;
     }
 
-    .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root .MuiButton-startIcon {
+    .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root .MuiButton-root:not([href*="home"]) .MuiButton-startIcon {
         display: none !important;
     }
 }
