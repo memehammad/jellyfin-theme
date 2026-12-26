@@ -3304,6 +3304,46 @@ progress {
     align-items: center !important;
 }
 
+/* The banner's arrows: in the middle of its visible part, clear of KefinTweaks' bar on the left */
+.layout-tv #slides-container .arrow {
+    top: 36vh !important;
+}
+
+/* The marked row title: some room around the text */
+.layout-tv .sectionTitleTextButton.show-focus:focus {
+    padding: 0 !important;
+    box-shadow: 0 0 0 0.35em rgba(var(--accent), .75) !important;
+}
+
+/* Title pages: the same space above every title, so that seasons and episodes also show their picture.
+   None where there is no picture, for example for people. */
+.layout-tv .itemDetailPage .nameContainer {
+    height: auto !important;
+    min-height: 44vh;
+    max-height: none;
+    justify-content: flex-end;
+}
+
+.layout-tv body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage .nameContainer {
+    min-height: 0;
+}
+
+.layout-tv .itemDetailPage .nameContainer .itemName.infoText.parentNameLast > bdi {
+    top: 0;
+}
+
+/* Reviews: wide enough to read */
+.layout-tv .tmdb-review-card {
+    width: min(26em, 80vw) !important;
+    max-width: none !important;
+    flex: none !important;
+}
+
+/* The tab icons belong to the home page's tabs. Libraries have other tabs in the same places. */
+.layout-tv:not(.hb-home) .emby-tab-button::before {
+    display: none;
+}
+
 /* The selected tab: dark label on the accent colour, as its icon */
 .layout-tv .emby-tab-button-active:not(.kefin-home-category-btn) .emby-button-foreground {
     color: rgb(var(--darkest)) !important;
