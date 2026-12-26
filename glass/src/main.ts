@@ -21,7 +21,7 @@ const LOOK: Record<Kind | 'drop', Partial<LiquidGlassConfig>> = {
   main: { ...CLEAR, magnification: 1.1, tintOpacity: 0.4, edgeHighlight: 0.35, specularStrength: 0.08 },
   play: { ...CLEAR, magnification: 1.2 },
   // Over titles printed on posters
-  row: { ...CLEAR, blur: 1.2, refractionStrength: 18, bezelWidth: 14, edgeHighlight: 0.3, specularStrength: 0.05, tint: '20, 20, 32', tintOpacity: 0.2 },
+  row: { ...CLEAR, chromaticAberration: 0.5, blur: 1.2, refractionStrength: 18, bezelWidth: 14, edgeHighlight: 0.3, specularStrength: 0.05, tint: '20, 20, 32', tintOpacity: 0.2 },
   // Page text scrolls under it
   bar: {
     ...CLEAR, quality: 'high', borderRadius: 24, blur: 5, saturation: 1.9, tint: '24, 24, 37', tintOpacity: 0.38,
