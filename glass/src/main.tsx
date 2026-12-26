@@ -29,6 +29,8 @@ const LOOK: Record<Kind, GlassLayerProps> = {
 /** What a button lies on, and what of it is in front of the glass. A title's page has no such box: there it is the page. */
 const PICTURE = '.cardBox, .slide, #slides-container'
 const FRONT = '.cardOverlayButton, .cardOverlayButton-br, .button-container, .arrow, .innerCardFooter, .pause-button, .dots-container, .media-bar-progress-bar'
+/** What may lie over the page when its glass looks again */
+const OVER = '.dialogContainer, .dialogBackdrop, .MuiPopover-root, header'
 
 const accent = () => `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '238, 153, 160'})`
 
@@ -37,7 +39,7 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
   // The elements belong to Jellyfin, so the glass is added with a portal: a root on them would empty them.
   const root = createRoot(document.createElement('div'))
   host.dataset.glassHost = ''
-  const own = host.closest(PICTURE) ? { backdrop: PICTURE, except: FRONT } : undefined
+  const own: Pick<GlassLayerProps, 'backdrop' | 'except'> = host.closest(PICTURE) ? { backdrop: PICTURE, except: FRONT } : { except: OVER }
   const optics = kind === 'main' ? { tintColor: accent() } : undefined
   // (At once, and not when React finds time: the mouse is on the card already.)
   flushSync(() => root.render(createPortal(<GlassLayer material="clear" optics={optics} {...own} {...LOOK[kind]} />, host)))
@@ -57,7 +59,7 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
     timers = ms.map((t) => window.setTimeout(look, t))
   }
   // The picture behind a title's page comes in after the page.
-  if (!own) lookFor(400, 1100, 2000, 3000)
+  if (!own.backdrop) lookFor(400, 1100, 2000, 3000)
   // So may a poster.
   if (kind === 'tube') lookFor(300, 1200, 3000)
   // The banner's arrows stay while the pictures behind them fade from one to the next.

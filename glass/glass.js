@@ -63,7 +63,7 @@
         '}',
         /* One that goes is swallowed by its neighbour, which slides over it */
         'html.jf-glass .mainDetailButtons > .detailButton.jf-glass-round.jf-glass-round.jf-glass-round {',
-        '  transition: display 0.5s allow-discrete, margin 0.5s var(--jf-spring), transform 0.42s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.16s ease 0.26s !important;',
+        '  transition: display 0.7s allow-discrete, margin 0.7s var(--jf-spring), transform 0.42s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.16s ease 0.26s !important;',
         '}',
         'html.jf-glass .mainDetailButtons > .detailButton.jf-glass-round.jf-glass-round:is(.hide, [style*="display: none"]),',
         'html.jf-glass .mainDetailButtons:has(button[data-played].playstatebutton-played) > .watchlist-icon.jf-glass-round.jf-glass-round.jf-glass-round {',
@@ -121,12 +121,12 @@
         'html.jf-glass .dots-container.jf-glass-row > .dot { transition: width 0.5s var(--jf-spring), background-color 0.3s !important; }',
         'html.jf-glass .dots-container.jf-glass-row > .dot.active { width: 20px !important; transform: none !important; border-radius: 99px !important; }',
         'html.jf-glass .dots-container.jf-glass-row ~ .media-bar-progress-bar, html.jf-glass .media-bar-progress-bar:has(~ .jf-glass-row) {',
-        '  height: 3px !important; border-radius: 99px; overflow: hidden; pointer-events: none;',
+        '  height: 3px !important; clip-path: inset(0 14px round 99px); pointer-events: none;',
         '}',
         /* Menus: a frosted lens that unfolds. It must never be partly transparent, that would blind it. */
         'html.jf-glass :is(.actionSheet, .MuiMenu-paper).jf-glass-menu.jf-glass-menu.jf-glass-menu {',
         '  background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
-        '  isolation: isolate; opacity: 1 !important; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
+        '  isolation: isolate; opacity: 1 !important; will-change: auto !important; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
         '}',
         'html.jf-glass .actionSheet.jf-glass-menu.jf-glass-menu[style*="scaleup"] { animation: jf-unfold 0.45s var(--jf-spring) !important; }',
         '@keyframes jf-unfold { from { transform: scale(0.6, 0.4); } }',
@@ -328,8 +328,18 @@
     /* The menus that open over the page */
     var menus = new Map();
 
+    function dressMenus() {
+        document.querySelectorAll('.dialogContainer > .actionSheet, .MuiMenu-paper').forEach(function (el) {
+            /* One that scrolls as a whole would carry its lens away */
+            if (menus.has(el) || el.matches('.MuiMenu-paper') && el.scrollHeight > el.clientHeight + 1) return;
+            el.classList.add('jf-glass-menu');
+            menus.set(el, window.__jfGlassMount.menu(el));
+        });
+    }
+
     function lookAround() {
         if (!host || !window.__jfGlassMount) return;
+        if (!touch()) dressMenus();
         tubes.forEach(function (off, el) {
             if (el.isConnected) return;
             if (off) off();
@@ -347,16 +357,7 @@
     new MutationObserver(function (changes) {
         if (!host) return;
         menus.forEach(function (off, el) { if (!el.isConnected) { off(); menus.delete(el); } });
-        if (!touch()) changes.forEach(function (c) {
-            c.addedNodes.forEach(function (node) {
-                if (node.nodeType !== 1 || c.target !== document.body && !c.target.matches('.dialogContainer')) return;
-                var el = node.matches('.actionSheet') ? node : node.querySelector('.actionSheet, .MuiMenu-paper');
-                /* One that scrolls as a whole would carry its lens away */
-                if (!el || menus.has(el) || el.matches('.MuiMenu-paper') && el.scrollHeight > el.clientHeight + 1) return;
-                el.classList.add('jf-glass-menu');
-                menus.set(el, window.__jfGlassMount.menu(el));
-            });
-        });
+        if (!touch() && changes.some(function (c) { return c.addedNodes.length && (c.target === document.body || c.target.matches('.dialogContainer')); })) dressMenus();
         if (!looking) looking = setTimeout(function () { looking = 0; lookAround(); }, 300);
     }).observe(document.body, { subtree: true, childList: true });
 
