@@ -1,0 +1,8 @@
+{
+  "name": "jellyfin-theme-glass",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/header.tsx --bundle --minify --jsx=automatic --define:process.env.NODE_ENV='\"production\"' --outfile=engine.js"
+  },
+  "devDependencies": {"react":"19.3.1","react-dom":"19.3.1","esbuild":"0.28.2"}
+}
