@@ -909,13 +909,17 @@ export function textBehind(host: Element) {
 }
 let probe: HTMLCanvasElement | undefined
 
-// CHANGED for Jellyfin: its page boxes are one screen tall and the content runs out of them, so such a
-// box counts as far down as its content goes. Its full-screen background is pinned but lies under the
-// page, so it is painted where it stands and not last, on top.
-const PAGE = '#reactRoot > *, main, .page'
+// CHANGED for Jellyfin: the boxes around its page are one screen or nothing at all tall, and the content
+// runs out of them. Each of them counts as far down as the page's content goes. Its full-screen
+// background is pinned but lies under the page, so it is painted where it stands and not last, on top.
 const UNDER = '.backgroundContainer, .backdropContainer'
-const reach = (element: Element, rect: DOMRect) =>
-  element.matches(PAGE) && element.scrollHeight > rect.height ? new DOMRect(rect.x, rect.y, rect.width, element.scrollHeight) : rect
+let shown: { page: Element; box: DOMRect } | undefined
+const findPage = () => {
+  const page = document.querySelector('.page:not(.hide)')
+  const rect = page?.getBoundingClientRect()
+  shown = page && rect ? { page, box: new DOMRect(rect.x, rect.y, rect.width, Math.max(rect.height, page.scrollHeight)) } : undefined
+}
+const reach = (element: Element, rect: DOMRect) => (shown && element.contains(shown.page) && rect.bottom < shown.box.bottom ? shown.box : rect)
 
 export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: DomSnapshotOptions) {
   const { origin, region, pinnedIn, skip, onStale, cacheKey = document.documentElement.className, found, seen } = options
@@ -927,6 +931,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
   const lang = localeOf(document.documentElement.lang)
   const range = document.createRange()
   face = undefined
+  findPage()
   const rectOf = (element: Element) => {
     const known = seen?.get(element)
     if (known) return known.rect
