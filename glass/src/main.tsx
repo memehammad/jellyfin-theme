@@ -7,7 +7,7 @@
 // Under the top bar the page scrolls. It is a lens from quick-liquid, where the browser bends what lies behind by itself.
 import { AnimationScheduler, LiquidGlassEngine, Spring, type LiquidGlassConfig } from 'quick-liquid'
 import { createRoot } from 'react-dom/client'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { GlassLayer, type GlassLayerProps } from './vendor/glass-layer'
 
 type Kind = 'main' | 'round' | 'play' | 'row'
@@ -37,7 +37,8 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
   host.dataset.glassHost = ''
   const own = host.closest(PICTURE) ? { backdrop: PICTURE, except: FRONT } : undefined
   const optics = kind === 'main' ? { tintColor: accent() } : undefined
-  root.render(createPortal(<GlassLayer material="clear" optics={optics} {...own} {...LOOK[kind]} />, host))
+  // (At once, and not when React finds time: the mouse is on the card already.)
+  flushSync(() => root.render(createPortal(<GlassLayer material="clear" optics={optics} {...own} {...LOOK[kind]} />, host)))
 
   // The library's own signal for "look at this glass and what is behind it again".
   const look = () => host.dispatchEvent(new Event('glass-measure'))

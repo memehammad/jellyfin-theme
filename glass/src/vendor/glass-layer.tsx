@@ -816,7 +816,8 @@ export function GlassLayer({
       canvas,
       ctx,
       dirty: true,
-      visible: false,
+      // CHANGED for Jellyfin: glass on a card appears under the mouse, so it is drawn before the browser confirms that it is in view.
+      visible: !!backdrop,
       // What this glass is, for the light of a press (see GLOW in engine.ts): one that swells is a
       // button and takes the flash of a press; one that holds still (a card) is a surface.
       button: swell,
