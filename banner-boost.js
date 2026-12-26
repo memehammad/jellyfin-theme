@@ -20,7 +20,7 @@
 
     /* The parts of the plugin's own functions that identify its two sign-in checks */
     var SIGN_IN_CHECKS = /Starting slideshow initialization|Stopping slideshow/;
-    var VIEWS = 0; // the first question
+    var VIEWS = 0, TITLES = 2; // positions in the list below
     var QUESTIONS = [
         /\/Users\/[^/?]+\/Views(\?|$)/i,
         /\/Items\?IncludeItemTypes=CollectionFolder&/i,
@@ -63,7 +63,8 @@
     function store(key, question, response) {
         if (!response.ok) return;
         response.clone().text().then(function (body) {
-            if (!Array.isArray(JSON.parse(body).Items)) return;
+            var items = JSON.parse(body).Items;
+            if (!Array.isArray(items) || (question === TITLES && !items.length)) return;
             /* Only one answer per question, so changed settings or another user leave nothing behind */
             Object.keys(localStorage).forEach(function (other) {
                 if (other.indexOf(PREFIX + question + ':') === 0) localStorage.removeItem(other);

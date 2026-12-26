@@ -9,6 +9,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `ambient-backdrop.js` | JavaScript Injector plugin, script "ambient backdrop" |
 | `row-refresh.js` | Loaded from GitHub Pages by the JavaScript Injector plugin, script "row refresh", see below |
 | `tv-backdrop.js` | The picture behind title pages in the TV layout (Jellyfin Desktop). Loaded by `glass/glass.js` |
+| `banner-boost.js` | JavaScript Injector plugin, script "banner boost", pasted in, see below |
 | `glass/` | Glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
@@ -18,7 +19,7 @@ Dashboard > Branding > Custom CSS code contains only this:
 ```
 
 A change to `theme.css` on `main` goes live by itself for every user after about a minute, on the second
-page reload at the latest. The two scripts do not update themselves: paste them into the plugin again.
+page reload at the latest. The scripts pasted into the plugin do not update themselves: paste them again.
 
 ## Refresh button on the home page rows
 
@@ -32,6 +33,15 @@ document.head.appendChild(s);
 ```
 
 It is for Jellyfin's own home page. The home screen of KefinTweaks has its own button, and is slower to load.
+
+## Faster banner
+
+`banner-boost.js` makes the banner of Media Bar Enhanced appear about 0.4 s earlier. It starts the plugin as soon as the
+user is signed in, and answers its first three requests from the previous visit while it fetches new ones for the next.
+The list of random titles is therefore one visit old: a title watched in between can still show up once.
+
+Paste the whole file as a new script into the JavaScript Injector plugin. Loading it from GitHub Pages is too late: it has
+to run before the plugin starts. So it does not update itself.
 
 ## Liquid glass
 
