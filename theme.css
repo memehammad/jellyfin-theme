@@ -2936,6 +2936,42 @@ progress {
 }
 
 /* #####################################################################################################################
+   NARROW DESKTOP WINDOWS (also: a zoomed-in browser)
+   ##################################################################################################################### */
+/* Below 1000px Jellyfin loads no backdrop on the details page. Without it, the space kept free for
+   the picture is one large empty area, so logo and title move up. */
+@media (max-width: 999px) {
+    .layout-desktop .itemBackdrop:not([style*="url"]) {
+        height: 0 !important;
+    }
+
+    .layout-desktop .itemBackdrop:not([style*="url"]) ~ .detailPageWrapperContainer .nameContainer {
+        height: 26vh !important;
+        min-height: 0 !important;
+        max-height: none;
+    }
+
+    .layout-desktop .itemBackdrop:not([style*="url"]) ~ .detailLogo {
+        top: 24vh !important;
+        height: 17vh;
+        margin: 0 5% !important;
+        background-position: left bottom;
+    }
+}
+
+/* The menu runs into the icons on the right before Jellyfin folds it away (below 900px) */
+@media (min-width: 900px) and (max-width: 1099px) {
+    .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root .MuiButton-root {
+        padding-left: 7px !important;
+        padding-right: 7px !important;
+    }
+
+    .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root .MuiButton-startIcon {
+        display: none !important;
+    }
+}
+
+/* #####################################################################################################################
    TV LAYOUT
    ##################################################################################################################### */
 .layout-tv .backdropImage {
