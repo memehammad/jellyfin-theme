@@ -1,0 +1,60 @@
+// The three places that get liquid glass in Jellyfin: the top bar, and on the hovered card the play
+// button and the button row. Built into ../engine.js, which ../glass.js loads only while the switch is on.
+import { createRoot } from 'react-dom/client'
+import { createPortal } from 'react-dom'
+import { GlassLayer, type GlassLayerProps } from './vendor/glass-layer'
+
+type Kind = 'bar' | 'play' | 'row'
+type Mount = (host: HTMLElement, kind: Kind) => () => void
+
+// Exactly what the library's GlassButton and GlassButtonGroup use (`surface: 'hybrid'`, nothing tuned).
+// Its glass goes on Jellyfin's own buttons, as `asChild` does there. The bar only holds still.
+const LOOK: Record<Kind, GlassLayerProps> = {
+  bar: { swell: false, pull: false },
+  play: {},
+  row: {},
+}
+
+const mount: Mount = (host, kind) => {
+  // The elements belong to Jellyfin, so the glass is added with a portal: a root on them would empty them.
+  const root = createRoot(document.createElement('div'))
+  host.dataset.glassHost = ''
+  root.render(createPortal(<GlassLayer material="clear" surface="hybrid" {...LOOK[kind]} />, host))
+
+  // The library's own signal for "look at this glass and the page behind it again".
+  const look = () => host.dispatchEvent(new Event('glass-measure'))
+  let stop: () => void
+
+  if (kind === 'bar') {
+    // The bar looks again when the page scrolls. The banner on the home page changes by itself.
+    let timers: number[] = []
+    const onSlide = new MutationObserver((changes) => {
+      if (scrollY > innerHeight || !changes.some((c) => (c.target as Element).matches('.slide.active'))) return
+      timers.forEach(clearTimeout)
+      timers = [150, 400, 700, 1100, 1800].map((ms) => window.setTimeout(look, ms))
+    })
+    onSlide.observe(document.body, { subtree: true, attributeFilter: ['class'] })
+    stop = () => {
+      onSlide.disconnect()
+      timers.forEach(clearTimeout)
+    }
+  } else {
+    // The card is still growing under the glass.
+    const until = performance.now() + 700
+    let frame = 0
+    const follow = () => {
+      look()
+      if (performance.now() < until) frame = requestAnimationFrame(follow)
+    }
+    follow()
+    stop = () => cancelAnimationFrame(frame)
+  }
+
+  return () => {
+    stop()
+    root.unmount()
+    delete host.dataset.glassHost
+  }
+}
+
+;(window as unknown as { __jfGlassMount: Mount }).__jfGlassMount = mount

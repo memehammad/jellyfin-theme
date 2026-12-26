@@ -7,6 +7,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `theme.css` | Loaded from GitHub Pages, see below |
 | `card-hover-grow.js` | JavaScript Injector plugin, script "hover grow" |
 | `ambient-backdrop.js` | JavaScript Injector plugin, script "ambient backdrop" |
+| `glass/` | Optional glass for the top bar and the hovered card, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
 
@@ -16,6 +17,28 @@ Dashboard > Branding > Custom CSS code contains only this:
 
 A change to `theme.css` on `main` goes live by itself for every user after about 10 to 20 minutes
 and a page reload. The two scripts do not update themselves: paste them into the plugin again.
+
+## Optional: liquid glass
+
+Add this as a new script in the JavaScript Injector plugin. It loads the rest from GitHub Pages, so
+it updates itself like the theme does:
+
+```js
+var s = document.createElement('script');
+s.src = 'https://memehammad.github.io/jellyfin-theme/glass/glass.js';
+document.head.appendChild(s);
+```
+
+It puts glass on the top bar and on the play button and button row of the hovered card.
+
+It is off until someone turns on "Liquid Glass" at the bottom of their user settings page. The
+choice counts for that browser only. The switch appears in the desktop layout with a mouse, not on
+phones or TVs.
+
+The glass is [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) (MIT), copied
+on 2026-12-26 into `glass/src/vendor`. `dom-snapshot.ts` is changed for Jellyfin's page structure,
+search for `CHANGED`. After an edit in `glass/src`, run `npm install && npm run build` in `glass/`
+and commit `engine.js`.
 
 ## Changing colours
 

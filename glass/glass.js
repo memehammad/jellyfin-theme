@@ -1,6 +1,7 @@
 /* =====================================================================================================================
-   LIQUID GLASS HEADER for Jellyfin (optional, off by default)
-   Adds a switch to the user settings page. While it is on, the top bar floats and bends what scrolls behind it.
+   LIQUID GLASS for Jellyfin (optional, off by default)
+   Adds a switch to the user settings page. While it is on, the top bar and the buttons of the
+   hovered card are glass that bends what is behind it.
    The choice is stored per browser. The engine (glass/engine.js) is only downloaded when the switch is on.
    Glass by Bilal Gürsen, MIT: https://github.com/bilalgursen/liquid-glass
    ===================================================================================================================== */
@@ -9,7 +10,7 @@
     if (window.__jfGlass) return;
     window.__jfGlass = true;
 
-    var KEY = 'jfThemeGlassHeader';
+    var KEY = 'jfThemeGlass';
     var BASE = document.currentScript.src.replace(/[^/]*$/, '');
     var root = document.documentElement;
     var unmount = null;
@@ -24,6 +25,38 @@
         '  border: 0 !important; border-radius: 24px !important; overflow: visible !important;',
         '  background: transparent !important; box-shadow: none !important;',
         '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
+        '}',
+        'html.jf-glass div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root:first-child {',
+        '  top: 9px !important; left: 20px !important;',
+        '}',
+        /* Hovered card. Sizes are those of the library's small button group (32px, items 28px) and large button (48px). */
+        '.card.card.jf-glass-card .cardOverlayContainer { background: rgba(0, 0, 0, 0.2) !important; }',
+        '.card.card.jf-glass-card .cardOverlayFab-primary {',
+        '  width: 48px !important; height: 48px !important; padding: 0 !important; overflow: visible !important;',
+        '  top: 50% !important; border-radius: 999px !important; transition: none !important;',
+        '}',
+        '.card.card.jf-glass-card .cardOverlayFab-primary:hover { transform: translate(-50%, -50%) !important; }',
+        '.card.card.jf-glass-card .cardOverlayButton-br {',
+        '  z-index: 2; box-sizing: border-box; height: 32px; padding: 2px; border-radius: 999px;',
+        '  left: 50% !important; right: auto !important; bottom: 10px !important; transform: translateX(-50%);',
+        '}',
+        '.card.card.jf-glass-card .cardOverlayButton-br .cardOverlayButton {',
+        '  width: 28px !important; height: 28px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important;',
+        '  background: transparent !important; border-radius: 999px !important;',
+        '}',
+        '.card.card.jf-glass-card .cardOverlayButton-br .cardOverlayButton:hover { background: rgba(127, 127, 127, 0.3) !important; }',
+        '.card.card.jf-glass-card .cardOverlayContainer .cardOverlayButton .cardOverlayButtonIcon {',
+        '  width: 28px !important; height: 28px !important; font-size: 18px !important; line-height: 28px !important;',
+        '  background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
+        '}',
+        '.card.card.jf-glass-card .cardOverlayContainer .cardOverlayFab-primary .cardOverlayButtonIcon {',
+        '  width: 48px !important; height: 48px !important; font-size: 28px !important; line-height: 48px !important; margin: 0 !important;',
+        '}',
+        /* Icons are black or white after what is behind the glass, as in the library. Watched and favourite keep the accent. */
+        '.card.card.jf-glass-card [data-glass-tone] .cardOverlayButtonIcon.cardOverlayButtonIcon { color: #fff !important; }',
+        '.card.card.jf-glass-card [data-glass-tone="light"] .cardOverlayButtonIcon.cardOverlayButtonIcon { color: #171717 !important; }',
+        '.card.card.jf-glass-card [data-glass-tone] :is([data-active="true"], [data-isfavorite="true"], [data-played="true"]) .cardOverlayButtonIcon.cardOverlayButtonIcon {',
+        '  color: rgb(var(--accent)) !important;',
         '}'
     ].join('\n');
     document.head.appendChild(style);
@@ -54,6 +87,7 @@
 
     function stop() {
         root.classList.remove('jf-glass');
+        clearCard();
         if (unmount) unmount();
         unmount = null;
         host = null;
@@ -68,9 +102,40 @@
             stop();
             host = bar;
             root.classList.add('jf-glass');
-            unmount = window.__jfGlassMount(bar);
+            unmount = window.__jfGlassMount(bar, 'bar');
         }, function () { failed = true; });
     }
+
+    /* The hovered card: only one at a time has glass, and it goes when the mouse leaves */
+    var card = null;
+    var cardOff = [];
+    var cardTimer = 0;
+
+    function clearCard() {
+        clearTimeout(cardTimer);
+        cardOff.forEach(function (off) { off(); });
+        cardOff = [];
+        if (card) card.classList.remove('jf-glass-card');
+        card = null;
+    }
+
+    document.addEventListener('mouseover', function (e) {
+        var next = e.target.closest ? e.target.closest('.card') : null;
+        if (next === card) return;
+        clearCard();
+        if (!next || !host || !window.__jfGlassMount) return;
+        card = next;
+        cardTimer = setTimeout(function () {                    /* not for cards the mouse only passes */
+            if (!next.isConnected) return;
+            var play = next.querySelector('.cardOverlayContainer > .cardOverlayFab-primary');
+            var row = next.querySelector('.cardOverlayContainer > .cardOverlayButton-br');
+            if (!play && !row) return;
+            next.classList.add('jf-glass-card');
+            if (play) cardOff.push(window.__jfGlassMount(play, 'play'));
+            if (row && row.offsetWidth) cardOff.push(window.__jfGlassMount(row, 'row'));
+        }, 80);
+    }, { passive: true });
+    document.documentElement.addEventListener('mouseleave', clearCard);
 
     /* The switch on the user settings page */
     function addSwitch() {
