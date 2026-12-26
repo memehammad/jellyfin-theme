@@ -7,19 +7,19 @@ import { GlassLayer, type GlassLayerProps } from './vendor/glass-layer'
 type Kind = 'bar' | 'play' | 'row'
 type Mount = (host: HTMLElement, kind: Kind) => () => void
 
-// Exactly what the library's GlassButton and GlassButtonGroup use (`surface: 'hybrid'`, nothing tuned).
-// Its glass goes on Jellyfin's own buttons, as `asChild` does there. The bar only holds still.
+// The buttons are the library's see-through button, `<GlassButton tint={0}>` ("Clear" in its docs): nothing is
+// blurred or tinted, only bent at the rim. The bar is its default frosted glass, because page text scrolls under it.
 const LOOK: Record<Kind, GlassLayerProps> = {
-  bar: { swell: false, pull: false },
-  play: {},
-  row: {},
+  bar: { surface: 'hybrid', swell: false, pull: false },
+  play: { surface: 'liquid', tint: 0 },
+  row: { surface: 'liquid', tint: 0 },
 }
 
 const mount: Mount = (host, kind) => {
   // The elements belong to Jellyfin, so the glass is added with a portal: a root on them would empty them.
   const root = createRoot(document.createElement('div'))
   host.dataset.glassHost = ''
-  root.render(createPortal(<GlassLayer material="clear" surface="hybrid" {...LOOK[kind]} />, host))
+  root.render(createPortal(<GlassLayer material="clear" {...LOOK[kind]} />, host))
 
   // The library's own signal for "look at this glass and the page behind it again".
   const look = () => host.dispatchEvent(new Event('glass-measure'))

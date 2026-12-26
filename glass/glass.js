@@ -53,8 +53,8 @@
         '  width: 48px !important; height: 48px !important; font-size: 28px !important; line-height: 48px !important; margin: 0 !important;',
         '}',
         /* Icons are black or white after what is behind the glass, as in the library. Watched and favourite keep the accent. */
-        '.card.card.jf-glass-card [data-glass-tone] .cardOverlayButtonIcon.cardOverlayButtonIcon { color: #fff !important; }',
-        '.card.card.jf-glass-card [data-glass-tone="light"] .cardOverlayButtonIcon.cardOverlayButtonIcon { color: #171717 !important; }',
+        '.card.card.jf-glass-card [data-glass-tone] .cardOverlayButtonIcon.cardOverlayButtonIcon { color: #fff !important; text-shadow: 0 0 3px rgba(0, 0, 0, 0.55), 0 1px 6px rgba(0, 0, 0, 0.45) !important; }',
+        '.card.card.jf-glass-card [data-glass-tone="light"] .cardOverlayButtonIcon.cardOverlayButtonIcon { color: #171717 !important; text-shadow: none !important; }',
         '.card.card.jf-glass-card [data-glass-tone] :is([data-active="true"], [data-isfavorite="true"], [data-played="true"]) .cardOverlayButtonIcon.cardOverlayButtonIcon {',
         '  color: rgb(var(--accent)) !important;',
         '}'
