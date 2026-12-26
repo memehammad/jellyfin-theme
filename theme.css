@@ -769,6 +769,16 @@ button.emby-tab-button:nth-child(3) > div:nth-child(1) {
     pointer-events: none;
 }
 
+/* Phones have fixed sizes and a gap between the buttons */
+.layout-mobile .mainDetailButtons.mainDetailButtons > .detailButton:not(.btnPlay):is(.hide, [style*="display: none"]),
+.layout-mobile .mainDetailButtons.mainDetailButtons:has(button[data-played].playstatebutton-played) > .watchlist-icon:not(.btnPlay) {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    margin-left: -0.6em !important;
+}
+
 @starting-style {
     .mainDetailButtons > .detailButton,
     .cardOverlayButton-br > .cardOverlayButton {
@@ -2152,6 +2162,12 @@ progress {
 
 .layout-mobile .itemProgressBar {
     height: 8px;
+}
+
+/* It ends before the play button in the corner */
+.layout-mobile .cardScalable:has(> .cardOverlayButton-br) .innerCardFooter:has(.itemProgressBar) {
+    width: calc(100% - 24px - 46px);
+    margin-left: 12px;
 }
 
 .itemProgressBarForeground {
