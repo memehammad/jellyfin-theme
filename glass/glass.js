@@ -94,6 +94,9 @@
         /* How far something is watched: a bead of light at the end of the slim bar */
         'html.jf-glass .itemProgressBar, html.jf-glass .card .itemLinearProgress.itemLinearProgress.itemLinearProgress { height: 6px; background: rgba(20, 20, 30, 0.4) !important; -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), 0 1px 3px rgba(0, 0, 0, 0.35); }',
         'html.jf-glass .itemProgressBarForeground, html.jf-glass .card .itemLinearProgress > .MuiLinearProgress-bar.MuiLinearProgress-bar.MuiLinearProgress-bar { min-width: 6px; background: radial-gradient(circle at calc(100% - 3px) 50%, #fff 0 1px, rgba(255, 255, 255, 0) 7px), rgb(var(--accent)); }',
+        /* (Short bars on phones: there the light at the end would be all there is to see) */
+        'html.jf-glass.jf-glass-touch .card .itemLinearProgress > .MuiLinearProgress-bar.MuiLinearProgress-bar.MuiLinearProgress-bar { background: rgb(var(--accent)); }',
+        'html.jf-glass .MuiMenu-paper.jf-glass-menu.jf-glass-menu { border: 0 !important; border-radius: 20px !important; }',
         /* Pause and the dots on the banner */
         'html.jf-glass .pause-button.jf-glass-round.jf-glass-round.jf-glass-round { padding: 8px; margin: -8px; box-sizing: content-box; border-radius: 999px !important; }',
         'html.jf-glass .dots-container.jf-glass-row {',
@@ -138,6 +141,7 @@
         CARD + '> .cardOverlayButton-br {',
         '  z-index: 2; box-sizing: border-box; height: 32px; padding: 2px; border-radius: 999px;',
         '  left: 50% !important; right: auto !important; bottom: 10px !important; transform: translateX(-50%); box-shadow: none !important;',
+        '  background: transparent !important;',
         '}',
         CARD + '> .cardOverlayButton-br .cardOverlayButton {',
         '  width: 28px !important; height: 28px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important;',

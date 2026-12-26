@@ -16,12 +16,12 @@ type Off = () => void
 /* ---------- buttons over pictures ---------- */
 
 // The library's see-through button, `<GlassButton tint={0}>` ("Clear" in its docs): nothing is blurred or tinted, only
-// bent at the rim. The row lies over titles printed on posters, so it softens them a little. The main Play button is the
+// bent at the rim. The row and Play lie over titles printed on posters, so they soften them a little. The main Play button is the
 // same glass in the theme's accent.
 const LOOK: Record<Kind, GlassLayerProps> = {
   main: { surface: 'liquid', tint: 0.4, pull: false },
   round: { surface: 'liquid', tint: 0, pull: false },
-  play: { surface: 'liquid', tint: 0 },
+  play: { surface: 'liquid', tint: 0.12, blur: 1.2 },
   row: { surface: 'liquid', tint: 0.15, blur: 2 },
 }
 /** What a button lies on, and what of it is in front of the glass. A title's page has no such box: there it is the page. */

@@ -2280,6 +2280,26 @@ progress {
     color: rgb(var(--darkest)) !important;
 }
 
+/* A filled heart looks bigger than a thin check of the same size */
+:is(.detailButton-icon, .cardOverlayButtonIcon).favorite::before {
+    display: inline-block;
+    transform: scale(.88);
+}
+
+.cardOverlayButton > svg[data-testid="FavoriteIcon"] > path {
+    transform: scale(.88);
+    transform-origin: 50% 52%;
+}
+
+/* The library's name, a button that opens its views */
+header .MuiToolbar-root .MuiButton-text {
+    border-radius: 99px;
+}
+
+header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
+    background: none !important;
+}
+
 /* The library pages draw the same bar and buttons with other elements */
 .card .itemLinearProgress.itemLinearProgress {
     position: absolute;

@@ -9,6 +9,7 @@ import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import css from './lab.out.css'
 import './main'
+import { getGlassEngine } from './vendor/engine'
 import { RangeSlider } from './vendor/controls/RangeSlider'
 import { Switch } from './vendor/controls/Switch'
 import { GlassDropdownMenu, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuSeparator, GlassDropdownMenuTrigger } from './vendor/glass-dropdown-menu'
@@ -53,10 +54,12 @@ type Spot = { left: number; top: number; width: number; height: number; radius: 
 const LONGEST = 16
 
 let last: { el: HTMLElement | null; x: number; y: number } = { el: null, x: innerWidth / 2, y: innerHeight / 2 }
-const remember = (e: MouseEvent) => {
+const remember = (e: MouseEvent | KeyboardEvent) => {
+  if (e instanceof KeyboardEvent && e.key !== 'Enter' && e.key !== ' ') return
   const el = (e.target as Element | null)?.closest?.<HTMLElement>('button, a, select, [role="button"]') ?? null
   if (el?.closest('.jf-lab-box')) return
-  last = { el: e.type === 'contextmenu' ? null : el, x: e.clientX, y: e.clientY }
+  if (e instanceof KeyboardEvent) last = { ...last, el }
+  else last = { el: e.type === 'contextmenu' ? null : el, x: e.clientX, y: e.clientY }
 }
 
 function spot(): Spot {
@@ -71,13 +74,58 @@ const NECK = { Root: GlassDropdownMenu, Trigger: GlassDropdownMenuTrigger, Conte
 /** A list too tall for that lies beside it, and the button's own glass grows into it. */
 const GROW = { Root: GlassMenu, Trigger: GlassMenuTrigger, Content: GlassMenuContent, Item: GlassMenuItem, Line: GlassMenuSeparator }
 
-function MenuView({ menu, box, at, look, done, bind }: { menu: Menu; box: HTMLElement; at: Spot; look: ReactNode; done: () => void; bind: (close: () => void) => void }) {
+const KEPT = ['font', 'width', 'height', 'color', 'margin', 'padding', 'display', 'align-items', 'justify-content', 'background-color', 'border-radius', 'white-space', 'fill', 'overflow']
+/** What stands on the button, as it is there: the menu's glass takes its place while it is open. */
+function picture(from: HTMLElement) {
+  const copy = document.createElement('span')
+  const take = (a: Element, b: HTMLElement | SVGElement) => {
+    const style = getComputedStyle(a)
+    for (const name of KEPT) b.style.setProperty(name, style.getPropertyValue(name), 'important')
+    ;[...a.childNodes].forEach((node) => {
+      if (node instanceof Element && node.matches('canvas, .jf-plate, .MuiTouchRipple-root, [data-glass-layer]')) return
+      const twin = node.cloneNode() as HTMLElement
+      if (node instanceof Element) take(node, twin)
+      b.append(twin)
+    })
+  }
+  take(from, copy)
+  copy.style.setProperty('background', 'none', 'important')
+  copy.style.setProperty('margin', '0', 'important')
+  return copy.outerHTML
+}
+
+function MenuView({ menu, box, from, at, look, done, bind }: { menu: Menu; box: HTMLElement; from: HTMLElement | null; at: Spot; look: ReactNode; done: () => void; bind: (close: () => void) => void }) {
   const [open, setOpen] = useState(false)
   const chose = useRef(false)
   useEffect(() => {
     bind(() => setOpen(false))
     setOpen(true)
   }, [])
+  useEffect(() => {
+    if (!open) return
+    let tries = 0
+    let frame = 0
+    const focus = () => {
+      const list = box.querySelector<HTMLElement>('[role="menu"]')
+      list?.focus({ preventScroll: true })
+      if (!box.contains(document.activeElement) && tries++ < 60) frame = requestAnimationFrame(focus)
+    }
+    focus()
+    // It belongs to a button that would scroll away under it.
+    const scrolled = (e: Event) => {
+      if (e.target instanceof Element && box.contains(e.target)) return
+      // (A card that settles after the mouse has left it moves a little too.)
+      const now = from?.getBoundingClientRect()
+      if (now && Math.hypot(now.left - at.left, now.top - at.top) < 40) return
+      menu.leave()
+      setOpen(false)
+    }
+    addEventListener('scroll', scrolled, true)
+    return () => {
+      cancelAnimationFrame(frame)
+      removeEventListener('scroll', scrolled, true)
+    }
+  }, [open])
   const height = menu.entries.reduce((sum, entry) => sum + (entry ? 42 : 9), menu.title ? 46 : 12)
   const beside = height + 24 > Math.max(at.top, innerHeight - at.top - at.height)
   const { Root, Trigger, Content, Item, Line } = beside ? GROW : NECK
@@ -131,23 +179,21 @@ function MenuView({ menu, box, at, look, done, bind }: { menu: Menu; box: HTMLEl
 function show(menu: Menu, parent: Element) {
   const from = last.el
   const at = spot()
-  const icon = from?.querySelector('svg, .material-icons, .MuiAvatar-root')
   const box = place(parent)
   let close = () => {}
+  // The keys are this menu's. Jellyfin's own, hidden behind it, would take them, and the focus, for itself. (Escape is
+  // for both.)
+  box.el.addEventListener('focusin', (e) => e.stopPropagation())
+  box.el.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation() })
   from?.classList.add('jf-lab-pressed')
   flushSync(() =>
     box.root.render(
       <MenuView
         menu={menu}
         box={box.el}
+        from={from}
         at={at}
-        look={
-          at.width < 90 && icon ? (
-            <span className="jf-lab-icon" dangerouslySetInnerHTML={{ __html: icon.outerHTML }} />
-          ) : (
-            from && <span style={{ font: getComputedStyle(from).font }}>{from.textContent?.trim()}</span>
-          )
-        }
+        look={from && at.width === from.getBoundingClientRect().width ? <span className="jf-lab-look" dangerouslySetInnerHTML={{ __html: picture(from) }} /> : null}
         bind={(f) => (close = f)}
         done={() => {
           from?.classList.remove('jf-lab-pressed')
@@ -161,7 +207,11 @@ function show(menu: Menu, parent: Element) {
 
 const iconOf = (el: Element) => {
   const icon = el.querySelector<HTMLElement>('svg, .material-icons')
-  return icon && icon.style.visibility !== 'hidden' ? icon.outerHTML : ''
+  if (!icon || icon.style.visibility === 'hidden') return ''
+  // (Without the classes that make room for it in Jellyfin's own list)
+  const copy = icon.cloneNode(true) as Element
+  copy.classList.remove('actionsheetMenuItemIcon', 'listItemIcon', 'listItemIcon-transparent')
+  return copy.outerHTML
 }
 
 /** Jellyfin's action sheet: More, right click, sort. */
@@ -418,10 +468,16 @@ function start() {
   on = true
   document.head.append(sheet)
   html.classList.add('jf-lab')
+  // Made ready while nothing moves, so that the first menu does not wait for its glass.
+  const engine = getGlassEngine()
+  engine?.prepare(['frame', 'pass'], true)
+  engine?.prepare(['frame', 'blob'], true)
+  engine?.prepare(['frame', 'bend', 'pass'], true)
   toaster = place(document.body)
   toaster.root.render(<GlassToaster gather={false} side={touch() ? 'top' : 'bottom'} align={touch() ? 'center' : 'end'} offset={touch() ? 76 : 20} labels={{ less: 'Show less', clear: 'Clear' }} />)
   addEventListener('pointerdown', remember, true)
   addEventListener('contextmenu', remember, true)
+  addEventListener('keydown', remember, true)
   watch.observe(document.body, { subtree: true, childList: true, attributeFilter: ['aria-hidden', 'class'] })
   addEventListener('hashchange', turned)
   document.addEventListener('viewshow', turned)
@@ -435,6 +491,7 @@ function stop() {
   watch.disconnect()
   removeEventListener('pointerdown', remember, true)
   removeEventListener('contextmenu', remember, true)
+  removeEventListener('keydown', remember, true)
   removeEventListener('hashchange', turned)
   document.removeEventListener('viewshow', turned)
   open.forEach((close) => close())

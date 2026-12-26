@@ -60,6 +60,13 @@ html.jf-lab > body > .toastContainer {
   place-items: center;
   flex: none;
 }
+.jf-lab-icon > * {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.jf-lab-look {
+  display: contents;
+}
 .jf-lab-icon > .material-icons {
   font-size: 20px;
   width: 20px;
@@ -73,22 +80,10 @@ html.jf-lab > body > .toastContainer {
   height: 20px !important;
   fill: currentColor;
 }
-.jf-lab-trigger .jf-lab-icon > .MuiAvatar-root {
-  width: 100%;
-  height: 100%;
-}
 .jf-lab-box [popover] {
   border: 0;
   outline: 0 !important;
   color: #fff;
-}
-.jf-lab-trigger .jf-lab-icon:has(> .MuiAvatar-root) {
-  width: 100%;
-  height: 100%;
-}
-.jf-lab-trigger .MuiAvatar-root > svg {
-  width: 60%;
-  height: 60%;
 }
 .jf-lab-menu {
   z-index: 1401;
@@ -152,7 +147,8 @@ html.jf-lab > body > .toastContainer {
   z-index: 1099;
   left: 50%;
   bottom: calc(14px + env(safe-area-inset-bottom));
-  max-width: calc(100vw - 28px);
+  width: calc(100vw - 24px) !important;
+  max-width: 460px !important;
   transform: translateX(-50%);
   --tab-bar-accent: rgb(var(--accent));
 }
@@ -205,10 +201,34 @@ html.jf-lab .innerCardFooter .itemProgressBarForeground::after {
     inset 0 -2px 3px -1px rgb(255 255 255 / 0.7),
     0 2px 5px rgb(0 0 0 / 0.4);
 }
-.jf-lab-trigger > span:has(.MuiAvatar-root) {
-  width: 100%;
-  height: 100%;
-}
 .jf-lab-switch.jf-lab-switch {
   margin-bottom: 6px;
+}
+/* The library pages' bar cannot let a drop stand out of it, so there it is drawn anew. (Chromium reads the number.) */
+@supports (width: calc(attr(aria-valuenow type(<number>), 0) * 1%)) {
+  html.jf-lab .card .itemLinearProgress.itemLinearProgress.itemLinearProgress {
+    --seen: calc(attr(aria-valuenow type(<number>), 0) * 1%);
+    overflow: visible;
+    background: linear-gradient(rgb(var(--accent)), rgb(var(--accent))) 0 / var(--seen) 100% no-repeat, rgb(20 20 30 / 0.4) !important;
+  }
+  html.jf-lab .card .itemLinearProgress > .MuiLinearProgress-bar {
+    display: none;
+  }
+  html.jf-lab .card .itemLinearProgress::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: var(--seen);
+    width: 20px;
+    height: 13px;
+    border-radius: 99px;
+    transform: translate(-50%, -50%);
+    background:
+      linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 45%),
+      linear-gradient(90deg, rgb(var(--accent)) 46%, rgb(255 255 255 / 0.28) 62%);
+    box-shadow:
+      inset 0 0 0 0.75px rgb(255 255 255 / 0.75),
+      inset 0 -2px 3px -1px rgb(255 255 255 / 0.7),
+      0 2px 5px rgb(0 0 0 / 0.4);
+  }
 }
