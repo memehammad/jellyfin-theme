@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
+
 /* #####################################################################################################################
    CARD HOVER GROW v3  (requires card-hover-grow.js)
    Hovered card grows, neighbours slide aside, no clipping, rounded corners, no shaking.
@@ -49,8 +51,8 @@
     transition: transform var(--hc-time) var(--hc-ease) !important;
 }
 
-/* 3. Rounded corners that survive scaling (skipped while the info panel is open, so it is never cut off) */
-.hc-row.hc-row.hc-row > .card.card:not(.nf-expanded):not(.nf-panel-open) .cardScalable {
+/* 3. Rounded corners that survive scaling */
+.hc-row.hc-row.hc-row > .card.card .cardScalable {
     clip-path: inset(0 round var(--rounding)) !important;
 }
 
@@ -81,6 +83,7 @@
 .hc-row.hc-row.hc-row.hc-has-active > .card.card.hc-active:first-child ~ .card.card {
     transform: translateX(calc(var(--hc-shift) * 2)) !important;
 }
+
 /* #####################################################################################################################
    AMBIENT HOME BACKDROP v2  (requires ambient-backdrop.js)
    Colour follows the last hovered card; falls back to theme accent / mauve / blue.
@@ -142,8 +145,9 @@ html.hb-home .backgroundContainer.withBackdrop .hb-ambient {
 .hb-layer.hb-on {
     opacity: 1;
 }
+
 /* #####################################################################################################################
-   KEFIN DESKTOP DRAWER SPECIFICITY OVERRIDE
+   KEFINTWEAKS DESKTOP DRAWER
    ##################################################################################################################### */
 
 /* 1. Target the exact Kefin desktop drawer selector */
@@ -165,7 +169,6 @@ html.hb-home .backgroundContainer.withBackdrop .hb-ambient {
     background: transparent !important;
     background-color: transparent !important;
 }
-
 
 /* #####################################################################################################################
    MUI SIDEBAR DRAWER (Root Portal & Background Override)
@@ -256,9 +259,6 @@ div.MuiDrawer-paper {
     backdrop-filter: blur(4px) !important;
 }
 
-
-
-
 /* #####################################################################################################################
    MUI DROPDOWN POPOVER MENU (Library / Header Menus)
    ##################################################################################################################### */
@@ -333,7 +333,6 @@ div.MuiDrawer-paper {
     background-color: rgba(var(--accent), 0.9) !important;
 }
 
-
 /* #####################################################################################################################
    MUI TEXT & TAB NAVIGATION BUTTONS
    ##################################################################################################################### */
@@ -345,9 +344,21 @@ div#reactRoot .MuiAppBar-root .MuiButton-root {
     font-weight: 600 !important;
     text-transform: none !important;
     border-radius: var(--rounding-circle) !important;
-    padding: 6px 16px !important;
-    margin: 0 4px !important;
+    padding: 6px 12px !important;
+    margin: 0 2px !important;
+    white-space: nowrap;
     transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease !important;
+}
+
+/* Filled buttons (Play all, Shuffle) have the accent behind them */
+div#reactRoot .MuiAppBar-root .MuiButton-contained {
+    color: rgb(var(--darkest)) !important;
+}
+
+/* Phones: narrower, so the whole library toolbar fits */
+.layout-mobile div#reactRoot .MuiAppBar-root .MuiButton-root {
+    min-width: 0;
+    padding: 6px 10px !important;
 }
 
 /* 2. Start Icon Styling (Material Symbols / Icons inside MUI Buttons) */
@@ -379,6 +390,7 @@ div#reactRoot .MuiAppBar-root .MuiButton-root[aria-current="page"] .MuiButton-st
 div#reactRoot .MuiAppBar-root .MuiButton-root.Mui-selected .MuiButton-startIcon {
     color: rgb(var(--darkest)) !important;
 }
+
 /* #####################################################################################################################
    MUI APP BAR / HEADER OVERLAY (Jellyfin React TopBar)
    ##################################################################################################################### */
@@ -432,38 +444,6 @@ div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
     background-color: rgba(var(--accent), 0.4) !important;
 }
 
-/* #####################################################################################################################
-   SLIDER BUBBLE FIX (Blue -> Accent)
-   ##################################################################################################################### */
-
-/* Standard Zustand des Reglers (Das blaue Ding) */
-.mdl-slider::-webkit-slider-thumb,
-.mdl-slider::-moz-range-thumb,
-.mdl-slider::-ms-thumb {
-    background: rgb(var(--accent)) !important;
-    border: none !important; /* Entfernt den blauen MDL-Rahmen */
-}
-
-/* Aktiv/Zustand beim Klicken (oft blau beim Festhalten) */
-.mdl-slider:active::-webkit-slider-thumb,
-.mdl-slider:active::-moz-range-thumb,
-.mdl-slider:active::-ms-thumb {
-    background: rgb(var(--accent)) !important;
-    border: none !important;
-}
-
-/* Focus Zustand (oft blauer Ring) */
-.mdl-slider:focus::-webkit-slider-thumb,
-.mdl-slider:focus::-moz-range-thumb,
-.mdl-slider:focus::-ms-thumb {
-    background: rgb(var(--accent)) !important;
-    border: none !important;
-}
-
-
-/* Inter Font Family */
-@import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
-
 @font-face {
     font-family: "Material Icons Round";
     font-style: normal;
@@ -481,13 +461,11 @@ div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
     --accent-off: 69, 71, 90;
     --dark: 30, 30, 46;
     --darkest: 24, 24, 37;
-    --darkerGradientPointAlpha: rgba(17, 17, 27, 0.85);
     --basealpha: rgba(36, 39, 58, 0.88);
     --darkerGradientPoint: #111827;
     --dark-highlight: 108, 112, 134;
     --dark-apparent: 24, 24, 37;
     --text: 219, 226, 240;
-    --lighterGradientPointAlpha: rgba(238, 153, 160, 0.85);
     --white: 243, 242, 243;
     --white-off: 207, 221, 233;
     --jade-green: 0, 172, 111;
@@ -514,12 +492,29 @@ div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
     );
 
     --cardHoverEffect: none;
-    --backgroundGradient: linear-gradient(0deg, var(--darkerGradientPoint) 35%, var(--lighterGradientPoint));
-    --cardBackgroundGradient: linear-gradient(0deg, var(--darkerGradientPoint), 25%, var(--lighterGradientPoint));
-    --headerColorGradient: linear-gradient(180deg, rgba(30, 40, 54, .95) 30%, 55%, transparent 90%);
-    --headerColorGradientAlt: linear-gradient(180deg, rgba(30, 40, 54, 1), 70%, transparent);
-    --headerBlurMask: linear-gradient(180deg, white 50%, 85%, transparent);
-    --stylish-login: url("https://cdn.jsdelivr.net/gh/stpnwf/ZestyTheme@latest/images/login-wallpapers/stylish-coral.png");
+}
+
+/* Jellyfin 12 draws its new header, library toolbars and settings from this palette.
+   Without it those parts stay in the stock blue and grey. */
+:root[data-theme] {
+    --jf-palette-primary-main: rgb(var(--accent));
+    --jf-palette-primary-light: rgb(244, 184, 189);
+    --jf-palette-primary-dark: rgb(214, 128, 136);
+    --jf-palette-primary-contrastText: rgb(var(--darkest));
+    --jf-palette-primary-mainChannel: 238 153 160;
+    --jf-palette-primary-lightChannel: 244 184 189;
+    --jf-palette-primary-darkChannel: 214 128 136;
+    --jf-palette-primary-contrastTextChannel: 24 24 37;
+    --jf-palette-secondary-main: rgb(var(--accent));
+    --jf-palette-secondary-light: rgb(244, 184, 189);
+    --jf-palette-secondary-dark: rgb(214, 128, 136);
+    --jf-palette-secondary-contrastText: rgb(var(--darkest));
+    --jf-palette-secondary-mainChannel: 238 153 160;
+    --jf-palette-background-default: rgb(var(--darkest));
+    --jf-palette-background-defaultChannel: 24 24 37;
+    --jf-palette-background-paper: rgb(var(--dark));
+    --jf-palette-background-paperChannel: 30 30 46;
+    --jf-palette-AppBar-defaultBg: rgb(var(--darkest));
 }
 
 /* #####################################################################################################################
@@ -533,7 +528,7 @@ div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
     line-height: 1;
     text-transform: none;
     letter-spacing: normal;
-    word-wrap: normal;
+    overflow-wrap: normal;
     white-space: nowrap;
     direction: ltr;
     vertical-align: middle;
@@ -544,18 +539,11 @@ div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
     font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 48;
 }
 
-
-
-
-
-
-
-
 /* #####################################################################################################################
    MODERN CARD ICONS (Glassmorphism & Halo Effect)
    ##################################################################################################################### */
 
-/* 1. Hover-Icons (Watchlist, etc.) als moderne "Pills" mit Glass-Hintergrund */
+/* 1. Hover icons (watchlist etc.) as glass pills */
 .cardOverlayButtonIcon {
     color: rgb(var(--accent)) !important;
     background: rgba(0, 0, 0, 0.45) !important;
@@ -566,10 +554,7 @@ div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
     transition: transform 0.3s ease, background 0.2s ease !important;
 }
 
-
-
-/* 2. Haupt-Play-Button in der Kartenmitte anpassen */
-/* Dein Theme hat ihn aktuell komplett transparent gemacht. Wir geben ihm den gleichen Glashintergrund */
+/* 2. Play button in the middle of a card, same glass background */
 .cardOverlayFab-primary {
     background-color: rgba(0, 0, 0, 0.4) !important;
     backdrop-filter: blur(8px) saturate(380%) !important;
@@ -582,21 +567,15 @@ div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
 .cardOverlayFab-primary:hover {
     background-color: rgba(var(--accent), 0.9) !important;
     color: rgb(var(--darkest)) !important;
-    transform: translate(-50%, -50%) scale(1.2) !important; /* Überschreibt die alte Transform-Regel sauber */
 }
 
 .button-flat {
     border-radius: 8px !important;
 }
 
-
 /* #####################################################################################################################
    BASIC LAYOUT & GLOBAL ELEMENTS
    ##################################################################################################################### */
-.homeLibraryText,
-.emby-button-foreground {
-    color: rgb(var(--text)) !important;
-}
 
 .itemBackdrop {
     display: block !important;
@@ -647,32 +626,38 @@ div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
     color: rgba(var(--honey-yellow), 0.8);
 }
 
-/* Scrollbars */
-::-webkit-scrollbar {
+/* Scrollbars. Desktop only: phones draw their own, and card rows must stay without one there. */
+html.layout-desktop::-webkit-scrollbar,
+.layout-desktop ::-webkit-scrollbar {
     width: 16px !important;
     height: 16px !important;
 }
 
-::-webkit-scrollbar-track {
+html.layout-desktop::-webkit-scrollbar-track,
+.layout-desktop ::-webkit-scrollbar-track {
     background: #1e1e2e !important;
     border-radius: 10px !important;
 }
 
-::-webkit-scrollbar-thumb {
+html.layout-desktop::-webkit-scrollbar-thumb,
+.layout-desktop ::-webkit-scrollbar-thumb {
     background: rgba(var(--accent), 0.8) !important;
     border-radius: 10px !important;
     border: 3px solid #1e1e2e !important;
 }
 
-::-webkit-scrollbar-thumb:hover {
+html.layout-desktop::-webkit-scrollbar-thumb:hover,
+.layout-desktop ::-webkit-scrollbar-thumb:hover {
     background: #585b70 !important;
 }
 
-::-webkit-scrollbar-thumb:active {
+html.layout-desktop::-webkit-scrollbar-thumb:active,
+.layout-desktop ::-webkit-scrollbar-thumb:active {
     background: #6c7086 !important;
 }
 
-* {
+html.layout-desktop,
+.layout-desktop * {
     scrollbar-width: auto !important;
     scrollbar-color: rgba(var(--accent), 0.8) #0000 !important;
 }
@@ -726,25 +711,14 @@ button.emby-tab-button:nth-child(3) > div:nth-child(1) {
 }
 
 .emby-tab-button[data-index="0"]::before { content: "home"; }
+
 .emby-tab-button[data-index="1"]::before { content: "favorite"; }
+
 .emby-tab-button[data-index="2"]::before { content: "contract"; }
+
 .emby-tab-button[data-index="3"]::before { content: "bookmark"; }
+
 .emby-tab-button[data-index="4"]::before { content: "volunteer_activism"; }
-
-body.is-shows-page .emby-tab-button[data-index="0"]::before { content: "auto_awesome_motion"; }
-body.is-shows-page .emby-tab-button[data-index="1"]::before { content: "for_you"; }
-body.is-shows-page .emby-tab-button[data-index="2"]::before { content: "event"; }
-body.is-shows-page .emby-tab-button[data-index="3"]::before { content: "style"; }
-body.is-shows-page .emby-tab-button[data-index="4"],
-body.is-shows-page .emby-tab-button[data-index="5"] {
-    display: none !important;
-}
-
-body.is-movies-page .emby-tab-button[data-index="0"]::before { content: "movie"; }
-body.is-movies-page .emby-tab-button[data-index="1"]::before { content: "for_you"; }
-body.is-movies-page .emby-tab-button[data-index="2"]::before { content: "star"; }
-body.is-movies-page .emby-tab-button[data-index="3"]::before { content: "cards_star"; }
-body.is-movies-page .emby-tab-button[data-index="4"]::before { content: "style"; }
 
 /* #####################################################################################################################
    CARDS & HOVER EFFECTS
@@ -768,7 +742,6 @@ body.is-movies-page .emby-tab-button[data-index="4"]::before { content: "style";
 
 .cardImageContainer {
     transition: transform 0.375s;
-    border-radius: var(--rounding);
 }
 
 .card-hoverable:hover .cardImageContainer {
@@ -834,7 +807,6 @@ div.custom-scroller-container {
 }
 
 .card.show-animation:focus > .cardBox {
-    -webkit-transform: scale(1.1);
     transform: scale(1.1);
 }
 
@@ -861,12 +833,6 @@ div.custom-scroller-container {
 
 .slide .button-container .btnPlay {
     margin-right: 0em !important;
-}
-
-@media (min-width: 40em) and (orientation: landscape) {
-    .layout-mobile .detailLogo {
-        top: 45vh !important;
-    }
 }
 
 @media only screen and (max-width: 767px) and (orientation: portrait) {
@@ -901,13 +867,11 @@ div.custom-scroller-container {
     }
 }
 
-.editorsChoiceItemBanner,
-.splide > div {
+.editorsChoiceItemBanner {
     border-radius: 15px !important;
 }
 
-.btnPlay:hover,
-.detailbutton:hover {
+.btnPlay:hover {
     filter: drop-shadow(0px 0px 0px #000) !important;
     transform: scale(1.12);
 }
@@ -935,7 +899,7 @@ div.itemMiscInfo {
 }
 
 .backgroundContainer.withBackdrop {
-    opacity: 10.9;
+    opacity: 1;
     background: linear-gradient(0deg, var(--darkerGradientPoint), 45%, rgba(17, 24, 39, .25));
 }
 
@@ -981,6 +945,11 @@ div.itemMiscInfo {
     margin-top: 8vh!important;
     top: 60vh!important;
     z-index: 6;
+}
+
+/* Phones: Media Bar Enhanced already sets the distance itself */
+.layout-mobile .homeSectionsContainer {
+    margin-top: 0 !important;
 }
 
 #loginPage {
@@ -1033,6 +1002,10 @@ div.itemMiscInfo {
 .programGuideSection:not(.hide) {
     order: -1;
     margin-top: 2em;
+}
+
+.itemDetailsGroup .button-link {
+    text-align: start;
 }
 
 .trackSelections {
@@ -1160,10 +1133,6 @@ h1.itemName {
     margin-left: 0vw;
 }
 
-.layout-mobile .itemMiscInfo {
-    justify-content: center;
-}
-
 .layout-mobile .detailPagePrimaryContent {
     padding-top: 0vw;
 }
@@ -1230,7 +1199,7 @@ h1.itemName {
 
 .skip-button:hover {
     background-color: rgba(var(--accent), 0.9);
-    border-color: rgba(var(--accent), 1);
+    border-color: rgb(var(--accent));
     cursor: pointer;
     color: rgba(var(--darkest), .9);
     transform: scale(1.05);
@@ -1242,7 +1211,7 @@ h1.itemName {
 }
 
 .itemExternalLinks {
-    color: var(--text) !important;
+    color: rgb(var(--text)) !important;
     padding-bottom: 10px;
 }
 
@@ -1308,8 +1277,6 @@ h1.itemName {
 .layout-tv .backgroundContainer,
 .layout-desktop .backgroundContainer {
     background-size: cover !important;
-    position: fixed;
-    opacity: 100%;
 }
 
 .layout-tv .backgroundContainer,
@@ -1330,6 +1297,7 @@ h1.itemName {
 
 .detailSection {
     display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)); /* long content must not widen the page */
     column-gap: 60px;
 }
 
@@ -1354,17 +1322,9 @@ h1.itemName {
     padding-bottom: 0em !important;
 }
 
-overview-expand.emby-button {
-    padding: 0;
-    margin-top: 1.4em;
-    margin-bottom: 1.4em;
-    color: transparent;
-}
-
 .overview-expand.emby-button:after {
     content: "\e313";
     font-family: "Material Icons";
-    background: var(--selectorBackgroundColor);
     border-radius: 50%;
     width: 1.5em;
     height: 1.5em;
@@ -1374,10 +1334,6 @@ overview-expand.emby-button {
     color: white;
     font-size: 35px;
     margin-top: -3em;
-}
-
-overview.detail-clamp-text ~ .overview-controls .overview-expand:after {
-    transform: rotateZ(0deg);
 }
 
 .overview:not(.detail-clamp-text) ~ .overview-controls .overview-expand:after {
@@ -1441,7 +1397,7 @@ overview.detail-clamp-text ~ .overview-controls .overview-expand:after {
 }
 
 .layout-desktop .btnPlay:hover {
-    background-color: rgba(var(--accent));
+    background-color: rgb(var(--accent));
     color: rgb(var(--darkest)) !important;
 }
 
@@ -1452,7 +1408,7 @@ overview.detail-clamp-text ~ .overview-controls .overview-expand:after {
 .layout-desktop .detailPagePrimaryContainer .mainDetailButtons .btnPlay::after {
     content: attr(title);
     margin: 1px 11px 0 2px;
-    color: rgba(var(--darkest));
+    color: rgb(var(--darkest));
 }
 
 .layout-desktop .detailPagePrimaryContainer .mainDetailButtons {
@@ -1460,7 +1416,7 @@ overview.detail-clamp-text ~ .overview-controls .overview-expand:after {
 }
 
 .layout-desktop .material-icons.detailButton-icon.play_arrow {
-    color: rgba(var(--darkest));
+    color: rgb(var(--darkest));
 }
 
 .layout-desktop .btnPlay.detailButton {
@@ -1477,7 +1433,7 @@ overview.detail-clamp-text ~ .overview-controls .overview-expand:after {
     font-family: "Noto Sans", sans-serif;
     font-weight: 600;
     border: 1px solid var(--accentrgba);
-    color: var(--text);
+    color: rgb(var(--text));
 }
 
 .mediaInfoOfficialRating:hover {
@@ -1486,10 +1442,10 @@ overview.detail-clamp-text ~ .overview-controls .overview-expand:after {
 }
 
 .layout-mobile .mediaInfoOfficialRating {
-    border: 1px solid rgba(var(--white), 1);
+    border: 1px solid rgb(var(--white));
     border-radius: 7px;
     background-color: rgba(var(--white), 0.13);
-    color: rgba(var(--white), 1);
+    color: rgb(var(--white));
     font-size: 109%;
 }
 
@@ -1556,7 +1512,6 @@ a.overview-expand.emby-button {
 .navMenuOption:hover,
 .navMenuOption-selected {
     border-radius: var(--rounding-alt) !important;
-    width: 85% !important;
     margin: auto !important;
     text-align: center !important;
     height: 45px !important;
@@ -1577,24 +1532,17 @@ a.overview-expand.emby-button {
 .navMenuOption:hover:not(.navMenuOption-selected) {
     backdrop-filter: blur(4px);
     background-color: rgba(var(--accent), 0.85);
-    color: rgba(var(--darkest));
+    color: rgb(var(--darkest));
 }
 
 .navMenuOption-selected {
-    background: rgba(var(--accent), 0.7) !important;
-    color: rgba(var(--darkest)) !important;
+    color: rgb(var(--darkest)) !important;
     backdrop-filter: blur(50px) !important;
 }
 
-.raised:hover,
-.fab:hover,
-a[data-role="button"]:hover {
-    background: rgba(var(--accent), 0.95) !important;
-}
-
 #myPreferencesMenuPage .listItem:hover {
-    color: rgba(var(--darkest)) !important;
-    background: rgba(var(--accent),0.8) !important;
+    color: rgb(var(--darkest)) !important;
+    background: rgba(var(--accent), 0.8) !important;
 }
 
 [dir="ltr"] #myPreferencesMenuPage .listItemIcon {
@@ -1608,62 +1556,13 @@ a[data-role="button"]:hover {
 
 .listItem:hover:not(.listItem-button) {
     transition: 0.2s;
-    background: rgba(var(--dark));
+    background: rgb(var(--dark));
     margin: 0.6em;
 }
 
 .paperList:not(.listItem-button) {
     padding: 0.6em;
     border-radius: var(--rounding-large);
-}
-
-.serverInfo.paperList {
-    padding-top: 1.5em;
-    padding-bottom: 1.5em;
-    padding-left: 1.65em;
-}
-
-.css-4yt2of {
-    background-color: rgb(var(--darkest));
-    color: rgb(var(--accent));
-}
-
-.css-37qkju,
-.css-54jp7k {
-    color: inherit;
-}
-
-.css-139vfv2 {
-    background-color: rgba(var(--darkest),1);
-    color: rgb(var(--white));
-    background-image: linear-gradient(rgba(var(--accent), 0.1), rgba(var(--accent), 0.1));
-}
-
-#server-subheader,
-#devices-subheader,
-#livetv-subheader,
-#advanced-subheader {
-    color: rgba(var(--accent),0.7);
-}
-
-.css-17c09up,
-.css-1ip8vbj {
-    border-radius: var(--rounding);
-    margin: 0.35em;
-}
-
-.css-17c09up.Mui-selected,
-.css-1ip8vbj.Mui-selected {
-    background-color: rgba(var(--accent), 1) !important;
-    color: rgb(var(--darkest)) !important;
-}
-
-.css-17c09up:hover,
-.css-17c09up.Mui-selected:hover,
-.css-1ip8vbj:hover,
-.css-1ip8vbj.Mui-selected:hover {
-    background-color: rgba(var(--accent), 0.85) !important;
-    color: rgb(var(--darkest)) !important;
 }
 
 .listItemIcon:not(.listItemIcon-transparent) {
@@ -1674,137 +1573,6 @@ a[data-role="button"]:hover {
     border-radius: var(--rounding);
 }
 
-.css-fknfom {
-    background-image: linear-gradient(rgba(var(--accent), 0.08), rgba(var(--accent), 0.08));
-    color: rgb(var(--accent));
-    background-color: rgba(var(--darkest),.8);
-    backdrop-filter: blur(7px);
-}
-
-.css-nc0a08 {
-    min-height: 64px;
-}
-
-.css-192q3pc {
-    background-color: rgb(var(--accent-off));
-    color: rgb(var(--dark));
-}
-
-.css-1ilo2kq,
-.css-8xlzg4 {
-    border-radius: var(--rounding-large);
-    background-image: linear-gradient(rgba(var(--accent), 0.08), rgba(var(--accent), 0.08));
-    color: rgb(var(--accent));
-    background-color: rgba(var(--darkest),.9);
-    backdrop-filter: blur(7px);
-}
-
-.css-r8u8y9 {
-    margin: 16px;
-    padding: 0px;
-}
-
-.css-122sjhb {
-    border-radius: var(--rounding-alt);
-    padding: 12px 16px;
-}
-
-.css-122sjhb:hover {
-    background-color: rgba(var(--accent), 0.75);
-    color: rgb(var(--darkest));
-}
-
-.css-195jjve {
-    background-color: rgba(var(--accent), 1);
-}
-
-.css-1jmiiw3 {
-    border-color: rgba(var(--accent),.25);
-    border-radius: var(--rounding);
-    color: rgb(var(--accent));
-}
-
-.css-1jmiiw3 .MuiDataGrid-withBorderColor {
-    border-color: rgba(var(--accent),.25);
-}
-
-.css-18gtl5v {
-    color: inherit;
-}
-
-.css-8vq3cg.Mui-selected {
-    color: rgb(var(--accent));
-    background-color: rgba(var(--accent), 0.2);
-}
-
-.css-8vq3cg {
-    border-radius: var(--rounding-alt);
-    border: 1px solid rgba(var(--accent), 0.12);
-    color: rgb(var(--accent));
-}
-
-.css-5y4e7x.Mui-selected:hover {
-    background-color: rgba(var(--accent), 0.2);
-}
-
-.css-5y4e7x.Mui-selected {
-    background-color: rgba(var(--accent), 0.4);
-}
-
-.css-ntyfco,
-.css-6ci2yv,
-.css-xfvph6 {
-    color: rgb(var(--accent));
-}
-
-.css-1xiho4e {
-    color: rgb(var(--darkest));
-    background-color: rgb(var(--cherry-red));
-}
-
-.css-8xlzg4 {
-    box-shadow: rgba(0, 0, 0, 0.2) 0px 3px 5px 2px, rgba(0, 0, 0, 0.14) 0px 1px 1px 1px, rgba(0, 0, 0, 0.12) 0px 5px 3px 0px;
-}
-
-.css-5n0m2r {
-    padding: 0px 0px;
-}
-
-.css-1fv02xh {
-    color: rgb(var(--darkest));
-    background-color: rgb(var(--accent));
-    border-radius: var(--rounding-alt);
-}
-
-.css-77wcaa .MuiAlert-icon {
-    color: rgb(var(--accent));
-}
-
-.css-77wcaa {
-    border-radius: var(--rounding);
-    background-color: rgb(var(--darkest));
-    color: rgba(var(--accent),.75);
-}
-
-.css-1fv02xh:hover {
-    background-color: rgba(var(--accent),.75);
-}
-
-#pluginsPage .inputContainer .emby-input {
-    width: 50%;
-}
-
-#pluginsPage .inputLabel,
-#pluginsPage .inputLabelUnfocused {
-    margin-top: 1em;
-    margin-bottom: 1.6em;
-    margin-left: 1em;
-}
-
-.dashboardDocument .paper-icon-button-light {
-    color: rgb(var(--accent-off));
-}
-
 .secondary.listItemBodyText > span:nth-child(1) {
     color: rgb(var(--cherry-red)) !important;
 }
@@ -1813,42 +1581,8 @@ a[data-role="button"]:hover {
     color: rgb(var(--accent-off)) !important;
 }
 
-.taskProgressOuter {
-    background: rgba(var(--accent),.15);
-}
-
-#divRunningTasks > p {
-    padding-left: 1em;
-}
-
-#divRunningTasks > p:nth-child(odd) > progress:nth-child(2),
-#divRunningTasks > p:nth-child(even) > progress:nth-child(2) {
-    background-color: rgb(var(--dark-highlight)) !important;
-}
-
-#divRunningTasks > p:nth-child(odd) > span:nth-child(3),
-#divRunningTasks > p:nth-child(even) > span:nth-child(3) {
-    color: rgba(var(--accent),1) !important;
-}
-
-.devicesList .cardImage {
-    filter: invert();
-    opacity: 0.65;
-    color: rgb(var(--accent)) !important;
-}
-
-#dashboardPage .sessionNowPlayingInnerContent {
-    color: rgb(var(--accent));
-    padding: 1em;
-}
-
 .darkenContent {
-    background: rgba(var(--darkest),.55);
-}
-
-#dashboardPage .backgroundProgress > div {
-    background-color: transparent;
-    display: none;
+    background: rgba(var(--darkest), .55);
 }
 
 .cardImageIcon {
@@ -1865,21 +1599,17 @@ a[data-role="button"]:hover {
 }
 
 .emby-button.show-focus:focus {
-    background: rgba(var(--accent),0.5) !important;
+    background: rgba(var(--accent), 0.5) !important;
 }
 
 .paper-icon-button-light.show-focus:focus {
-    color: rgba(var(--accent)) !important;
-}
-
-button-flat:hover {
-    color: rgba(var(--accent)) !important;
+    color: rgb(var(--accent)) !important;
 }
 
 .raised:hover,
 .fab:hover,
 a[data-role="button"]:hover {
-    background: rgba(var(--accent),0.5) !important;
+    background: rgba(var(--accent), 0.5) !important;
 }
 
 .subtitleappearance-preview {
@@ -1887,35 +1617,12 @@ a[data-role="button"]:hover {
     border-radius: var(--rounding);
 }
 
-.navMenuOption-selected {
-    color: rgba(var(--accent));
+progress::-moz-progress-bar {
+    background-color: rgba(var(--accent), 0.75);
 }
 
-.mdl-slider-background-lower {
-    background-color: rgba(var(--accent));
-}
-
-progress::-moz-progress-bar,
 progress::-webkit-progress-value {
-    background-color: rgba(var(--accent),0.75);
-}
-
-.taskProgressInner {
-    background: rgba(var(--accent),0.75) !important;
-}
-
-#dashboardPage .playbackProgress > div {
-    background-color: rgba(var(--accent), 0.75) !important;
-}
-
-#dashboardPage .transcodingProgress > div {
-    background-color: rgba(var(--accent), 0.35) !important;
-}
-
-.mdl-slider::-moz-range-thumb,
-.mdl-slider::-ms-thumb,
-.mdl-slider::-webkit-slider-thumb {
-    background: rgb(var(--accent));
+    background-color: rgba(var(--accent), 0.75);
 }
 
 .iconOsdProgressInner {
@@ -1933,9 +1640,8 @@ progress::-webkit-progress-value {
 .inputLabelFocused,
 .textareaLabelFocused,
 .buttonActive,
-.smart-search-btn,
 .button-link {
-    color: rgba(var(--accent)) !important;
+    color: rgb(var(--accent)) !important;
 }
 
 #itemDetailPage .button-link {
@@ -1944,8 +1650,8 @@ progress::-webkit-progress-value {
 
 .navMenuOption:hover,
 .actionSheetMenuItem:hover {
-    background-color: rgba(var(--accent),0.75) !important;
-    color: rgba(var(--darkest), 1) !important;
+    background-color: rgba(var(--accent), 0.75) !important;
+    color: rgb(var(--darkest)) !important;
     border-radius: var(--rounding) !important;
 }
 
@@ -1954,54 +1660,49 @@ progress::-webkit-progress-value {
 }
 
 .checkboxOutline {
-    border: 0.25em solid;
     top: 4px;
 }
 
 .checkboxOutline,
 .multiSelectCheckboxOutline {
-    border-color: rgba(var(--accent)) !important;
+    border-color: rgb(var(--accent)) !important;
 }
 
 #chkSubtitle .checkboxOutline {
-    border-color: rgba(var(--accent)) !important;
+    border-color: rgb(var(--accent)) !important;
     border: 0.25em solid;
     background: none;
 }
 
 .emby-checkbox:checked {
-    background-color: rgba(var(--accent)) !important;
+    background-color: rgb(var(--accent)) !important;
     font-size: 120% !important;
 }
 
 .mdl-radio__focus-circle {
-    background: var(--accent) !important;
+    background: rgb(var(--accent)) !important;
 }
 
 .mdl-radio__circles svg {
-    color: rgba(var(--accent),.7) !important;
+    color: rgba(var(--accent), .7) !important;
 }
 
 .mdl-radio__circles:hover svg {
-    color: rgba(var(--accent),.8) !important;
+    color: rgba(var(--accent), .8) !important;
 }
 
 .mdl-radio.show-focus .mdl-radio__button:focus+.mdl-radio__circles .mdl-radio__outer-circle,
 .mdl-radio.show-focus .mdl-radio__button:focus+.mdl-radio__circles .mdl-radio__inner-circle {
-    color: rgba(var(--accent),1) !important;
+    color: rgb(var(--accent)) !important;
 }
 
 .emby-checkbox:checked + span + .checkboxOutline {
-    border: 0.01em solid rgba(var(--accent)) !important;
-    background-color: rgba(var(--accent)) !important;
+    border: 0.01em solid rgb(var(--accent)) !important;
+    background-color: rgb(var(--accent)) !important;
 }
 
 .upNextDialog-countdownText {
-    color: rgba(var(--accent));
-}
-
-.mdl-spinner__layer-1 {
-    border-color: rgba(var(--accent));
+    color: rgb(var(--accent));
 }
 
 .mdl-switch__input:checked + .mdl-switch__label + .mdl-switch__trackContainer > .mdl-switch__track {
@@ -2009,7 +1710,7 @@ progress::-webkit-progress-value {
 }
 
 .mdl-switch__input:checked + .mdl-switch__label + .mdl-switch__trackContainer > .mdl-switch__thumb {
-    background: rgba(var(--accent));
+    background: rgb(var(--accent));
 }
 
 progress {
@@ -2026,11 +1727,6 @@ progress::-moz-progress-bar {
 
 progress::-webkit-progress-value {
     border-radius: var(--rounding);
-}
-
-.taskProgressOuter,
-.taskProgressInner {
-    border-radius: var(--rounding) !important;
 }
 
 .formDialogHeader {
@@ -2050,17 +1746,14 @@ progress::-webkit-progress-value {
 .missingIndicator,
 .unairedIndicator,
 .detailTable,
-.primaryImageWrapper > img,
 .toast,
 .cardContent,
-.sessionNowPlayingInnerContent,
 .listItem,
 .listItem:hover,
 .cardImage,
 .fab,
 .raised,
 .itemSelectionPanel,
-.cardContent-button,
 .cardContent-shadow,
 .itemDetailImage,
 .cardImageContainer,
@@ -2075,7 +1768,6 @@ progress::-webkit-progress-value {
 .playedIndicator,
 .listItemIcon,
 .listItem-border,
-
 .visualCardBox,
 .emby-select-withcolor,
 .chapterThumbTextContainer,
@@ -2099,7 +1791,6 @@ fieldset {
 }
 
 .osdPoster img {
-    border-radius: var(--rounding);
     border: none;
 }
 
@@ -2113,23 +1804,6 @@ div[data-role="controlgroup"] a[data-role="button"]:last-child {
     border-top-right-radius: var(--rounding);
 }
 
-#dashboardPage .cardContent,
-#dashboardPage .sessionNowPlayingInnerContent {
-    border-radius: var(--rounding) var(--rounding) 0 0 !important;
-}
-
-#divVirtualFolders .cardImageContainer,
-#divVirtualFolders .cardContent,
-#userProfilesPage .cardImage,
-#userProfilesPage .cardContent {
-    border-radius: var(--rounding) var(--rounding) 0 0 !important;
-}
-
-.cardBox:not(.visualCardBox) .cardPadder,
-.cardContent-shadow {
-    box-shadow: 0 .0725em .29em 0 rgba(0,0,0,0);
-}
-
 .cardIndicators,
 .listItemIndicators {
     right: 0;
@@ -2139,30 +1813,21 @@ div[data-role="controlgroup"] a[data-role="button"]:last-child {
 .countIndicator,
 .playedIndicator {
     border-radius: 0px var(--rounding) !important;
-    box-shadow: -1px 1px 5px 1px rgba(var(--darkest),.5);
-}
-
-.countIndicator {
-    background: rgba(var(--accent),1);
-}
-
-.playedIndicator {
-    background: rgba(var(--darkest), 1);
+    box-shadow: -1px 1px 5px 1px rgba(var(--darkest), .5);
 }
 
 .mediaSourceIndicator {
     left: 0;
     top: 0;
     border-radius: var(--rounding) 0px !important;
-    box-shadow: -1px 1px 5px 1px rgba(var(--darkest),.5);
+    box-shadow: -1px 1px 5px 1px rgba(var(--darkest), .5);
     background: rgba(0,0,0,0.5);
 }
 
-
 .countIndicator,
 .playedIndicator {
-    background: rgba(var(--accent), 1) !important;
-    color: rgba(var(--darkest), 1) !important;
+    background: rgb(var(--accent)) !important;
+    color: rgb(var(--darkest)) !important;
     font-weight: bold;
 }
 
@@ -2188,7 +1853,7 @@ div[data-role="controlgroup"] a[data-role="button"]:last-child {
 
 .formDialogHeader,
 .formDialogFooter {
-    background-color: rgba(var(--accent),0.15) !important;
+    background-color: rgba(var(--accent), 0.15) !important;
     backdrop-filter: blur(25px);
 }
 
@@ -2199,23 +1864,15 @@ div[data-role="controlgroup"] a[data-role="button"]:last-child {
 }
 
 .button-flat:hover {
-    background: rgba(var(--accent),0.25);
-}
-
-.dashboardSection h3 {
-    margin-bottom: 0.5em;
-    margin-top: .5em;
-    margin-left: .6em;
-    margin-right: .6em;
+    background: rgba(var(--accent), 0.25);
 }
 
 .paper-icon-button-light:hover,
 .paper-icon-button-light:hover:not(:disabled) {
-    background-color: rgba(var(--accent),0.25) !important;
+    background-color: rgba(var(--accent), 0.25) !important;
 }
 
 .cardOverlayFab-primary:hover {
-    -webkit-transform: scale(1.4);
     transform: scale(1.4);
     transition: .2s;
 }
@@ -2240,16 +1897,19 @@ a[data-role="button"] {
 
 .paperList,
 .visualCardBox {
-    background-color: rgba(var(--darkest), 1);
+    background-color: rgb(var(--darkest));
 }
 
 progress {
     background: rgba(0, 0, 0, 0.5) !important;
 }
 
-.mdl-spinner__layer-1 { border-color: rgba(var(--accent), 1); }
+.mdl-spinner__layer-1 { border-color: rgb(var(--accent)); }
+
 .mdl-spinner__layer-2 { border-color: rgba(var(--accent), .8); }
+
 .mdl-spinner__layer-3 { border-color: rgba(var(--accent), .6); }
+
 .mdl-spinner__layer-4 { border-color: rgba(var(--accent), .5); }
 
 .defaultCardBackground1,
@@ -2257,41 +1917,24 @@ progress {
 .defaultCardBackground3,
 .defaultCardBackground4,
 .defaultCardBackground5 {
-    background-color: rgba(var(--dark-highlight), 1);
-}
-
-@-webkit-keyframes pulse {
-    0% { -webkit-transform:scale(.95); transform:scale(.95); color:rgba(var(--accent),.7); background:rgba(var(--accent),.3); box-shadow:0 0 0 0 rgba(var(--accent),.3) }
-    70% { -webkit-transform:scale(1); transform:scale(1); color:rgba(var(--accent),0); background:rgba(var(--accent),0); box-shadow:0 0 0 60px rgba(var(--accent),0) }
-    to { -webkit-transform:scale(.95); transform:scale(.95); color:rgba(var(--accent),0); background:rgba(var(--accent),0); box-shadow:0 0 0 0 rgba(var(--accent),0) }
+    background-color: rgb(var(--dark-highlight));
 }
 
 @keyframes pulse {
-    0% { -webkit-transform:scale(.95); transform:scale(.95); color:rgba(var(--accent),.7); background:rgba(var(--accent),.3); box-shadow:0 0 0 0 rgba(var(--accent),.3) }
-    70% { -webkit-transform:scale(1); transform:scale(1); color:rgba(var(--accent),0); background:rgba(var(--accent),0); box-shadow:0 0 0 60px rgba(var(--accent),0) }
-    to { -webkit-transform:scale(.95); transform:scale(.95); color:rgba(var(--accent),0); background:rgba(var(--accent),0); box-shadow:0 0 0 0 rgba(var(--accent),0) }
-}
-
-@-webkit-keyframes infinite-pulse {
-    0% { -webkit-transform:scale(.95); transform:scale(.95); color:rgba(var(--accent),.7); background:rgba(var(--accent),.3); box-shadow:0 0 0 0 rgba(var(--accent),.3) }
-    70% { -webkit-transform:scale(1); transform:scale(1); color:rgba(var(--accent),.6); background:rgba(var(--accent),0); box-shadow:0 0 0 60px rgba(var(--accent),0) }
-    to { -webkit-transform:scale(.95); transform:scale(.95); color:rgba(var(--accent),.7); background:rgba(var(--accent),.3); box-shadow:0 0 0 0 rgba(var(--accent),0) }
+    0% { transform:scale(.95); color:rgba(var(--accent), .7); background:rgba(var(--accent), .3); box-shadow:0 0 0 0 rgba(var(--accent), .3) }
+    70% { transform:scale(1); color:rgba(var(--accent), 0); background:rgba(var(--accent), 0); box-shadow:0 0 0 60px rgba(var(--accent), 0) }
+    to { transform:scale(.95); color:rgba(var(--accent), 0); background:rgba(var(--accent), 0); box-shadow:0 0 0 0 rgba(var(--accent), 0) }
 }
 
 @keyframes infinite-pulse {
-    0% { -webkit-transform:scale(.95); transform:scale(.95); color:rgba(var(--accent),.7); background:rgba(var(--accent),.3); box-shadow:0 0 0 0 rgba(var(--accent),.3) }
-    70% { -webkit-transform:scale(1); transform:scale(1); color:rgba(var(--accent),.6); background:rgba(var(--accent),0); box-shadow:0 0 0 60px rgba(var(--accent),0) }
-    to { -webkit-transform:scale(.95); transform:scale(.95); color:rgba(var(--accent),.7); background:rgba(var(--accent),.3); box-shadow:0 0 0 0 rgba(var(--accent),0) }
+    0% { transform:scale(.95); color:rgba(var(--accent), .7); background:rgba(var(--accent), .3); box-shadow:0 0 0 0 rgba(var(--accent), .3) }
+    70% { transform:scale(1); color:rgba(var(--accent), .6); background:rgba(var(--accent), 0); box-shadow:0 0 0 60px rgba(var(--accent), 0) }
+    to { transform:scale(.95); color:rgba(var(--accent), .7); background:rgba(var(--accent), .3); box-shadow:0 0 0 0 rgba(var(--accent), 0) }
 }
 
 .syncPlayIconCircle {
-    color: rgba(var(--accent),1) !important;
+    color: rgb(var(--accent)) !important;
     text-shadow: none !important;
-}
-
-#btnShutdown {
-    background: rgba(var(--cherry-red)) !important;
-    color: rgba(var(--darkest)) !important;
 }
 
 .listItem-border {
@@ -2299,7 +1942,7 @@ progress {
 }
 
 .playstatebutton-icon-played {
-    color: rgba(var(--jade-green), 1) !important;
+    color: rgb(var(--jade-green)) !important;
 }
 
 .dialogBackdropOpened {
@@ -2312,18 +1955,13 @@ progress {
 
 .itemProgressBar {
     backdrop-filter: blur(4px);
-    background: rgba(var(--white-off),.35) !important;
+    background: rgba(var(--white-off), .35) !important;
     height: 10px;
     border-radius: 30px;
 }
 
 .layout-mobile .itemProgressBar {
     height: 8px;
-}
-
-#dashboardPage .itemProgressBar {
-    backdrop-filter: none;
-    background: rgba(var(--dark-highlight),.35) !important;
 }
 
 .itemProgressBarForeground {
@@ -2336,7 +1974,7 @@ progress {
     margin: 0 auto;
     position: absolute;
     bottom: 12px;
-    box-shadow: 1px 1px 5px rgba(var(--dark),.25);
+    box-shadow: 1px 1px 5px rgba(var(--dark), .25);
 }
 
 /* Standard Glassmorphism */
@@ -2349,11 +1987,9 @@ progress {
         background-color: rgba(var(--darkest), 0.75) !important;
     }
 
-    #itemDetailPage .itemProgressBar,
-    #dashboardPage .backgroundProgress > div {
+    #itemDetailPage .itemProgressBar {
         backdrop-filter: blur(4px);
     }
-
 
 }
 
@@ -2370,17 +2006,7 @@ progress {
     font-size: 1.6em !important;
 }
 
-@media all and (min-width: 105.01em) {
-    .listItemImage.listItemImage-large.itemAction.lazy {
-        height: 190px;
-        width: 338px;
-    }
-    .listItem-content {
-        height: 168px;
-    }
-}
-
-@media all and (min-width: 80em) and (max-width: 1005em) {
+@media all and (min-width: 80em) {
     .listItemImage.listItemImage-large.itemAction.lazy {
         height: 127px;
         width: 225px;
@@ -2391,7 +2017,7 @@ progress {
     .layout-desktop .sectionTabs {
         width: auto !important;
         align-self: center !important;
-        margin-top: -4em !important; /* Tab spacing fix moved inside media query */
+        margin-top: -4em !important;
     }
     .secondary.listItem-overview.listItemBodyText {
         height: 5.8em;
@@ -2413,7 +2039,7 @@ progress {
     .layout-desktop .sectionTabs {
         width: auto !important;
         align-self: center !important;
-        margin-top: -4em !important; /* Tab spacing fix moved inside media query */
+        margin-top: -4em !important;
     }
 }
 
@@ -2421,7 +2047,7 @@ progress {
 .unairedIndicator {
     background: #AAAAAA;
     padding: .3em .6em;
-    color: rgba(var(--darkest));
+    color: rgb(var(--darkest));
 }
 
 #loginPage .readOnlyContent,
@@ -2433,7 +2059,7 @@ progress {
     margin-top: 8em;
     margin-left: auto;
     margin-right: auto;
-    background: rgba(var(--dark-highlight),.33);
+    background: rgba(var(--dark-highlight), .33);
     backdrop-filter: blur(2px);
     width: 24em;
     border-radius: 44px;
@@ -2493,7 +2119,6 @@ progress {
 .mdl-slider::-moz-range-thumb {
     border-radius: 50%;
     height: 0.8em;
-    -moz-transition: .2s;
     transition: .2s;
     width: 0.8em;
 }
@@ -2503,7 +2128,6 @@ progress {
     border-radius: 50%;
     height: 0.8em;
     pointer-events: none;
-    -webkit-transition: .2s;
     transition: .2s;
     width: 0.8em;
 }
@@ -2517,7 +2141,6 @@ progress {
 
 .mdl-slider-hoverthumb:hover::-webkit-slider-thumb,
 .mdl-slider.show-focus:focus::-webkit-slider-thumb {
-    -webkit-transform: scale(0.75, 2.3);
     transform: scale(0.75, 2.3);
     border-radius: 70%/17%;
     background-color: white;
@@ -2526,7 +2149,6 @@ progress {
 .mdl-slider-background-flex {
     background: hsla(0,0%,100%,.3);
     border: 0;
-    display: -webkit-flex;
     display: flex;
     height: .8em;
     left: 0;
@@ -2553,16 +2175,15 @@ progress {
     border-radius: 12px;
 }
 
-/* Reverted Input fields to fix dropdowns */
+/* Input fields */
 .emby-input,
 .emby-textarea,
 .emby-select-withcolor {
     border: none !important;
-    background-color: rgba(var(--darkest));
 }
 
 .checkboxOutline {
-    border: 0.22em solid rgba(var(--accent-off)) !important;
+    border: 0.22em solid rgb(var(--accent-off)) !important;
 }
 
 #itemDetailPage .emby-select-withcolor {
@@ -2570,34 +2191,33 @@ progress {
 }
 
 .itemSelectionPanel {
-    border: 0.01em solid rgba(var(--accent)) !important;
-    background-color: rgba(var(--accent),.2) !important;
+    border: 0.01em solid rgb(var(--accent)) !important;
+    background-color: rgba(var(--accent), .2) !important;
     padding: 0.5em;
 }
 
 .itemSelectionCount {
-    color: rgba(var(--darkest)) !important;
+    color: rgb(var(--darkest)) !important;
 }
 
 .emby-textarea {
-    background-color: rgba(var(--darkest)) !important;
-    color: rgba(var(--accent)) !important;
+    background-color: rgb(var(--darkest)) !important;
+    color: rgb(var(--accent)) !important;
 }
 
 .emby-textarea:focus,
 .emby-input:focus,
 .emby-select-withcolor:focus {
-    border-color: rgba(var(--accent),.9) !important;
-    background-color: rgba(var(--darkest)) !important;
+    border-color: rgba(var(--accent), .9) !important;
+    background-color: rgb(var(--darkest)) !important;
 }
 
 .emby-select-withcolor {
-    background-color: rgba(var(--darkest)) !important;
+    background-color: rgb(var(--darkest)) !important;
     color: white;
 }
 
 .emby-input {
-    background-color: rgba(var(--darkest)) !important;
     color: white;
 }
 
@@ -2643,16 +2263,8 @@ progress {
     margin-right: 0.14em;
 }
 
-.layout-mobile .headroom--unpinned {
-    transform: translateY(-50%);
-}
-
 .skinHeader {
     background-color: transparent !important;
-}
-
-.layout-desktop .skinHeader sectionTitle {
-    padding-bottom: 1.5em !important;
 }
 
 .headerRight,
@@ -2702,10 +2314,9 @@ progress {
     transition: 200ms;
 }
 
-#indexPage .smart-search-btn:hover,
 .homeLibraryButton:hover,
 .emby-tab-button:hover {
-    background-color: rgba(var(--accent),.5) !important;
+    background-color: rgba(var(--accent), .5) !important;
     border-radius: var(--rounding-circle) !important;
 }
 
@@ -2727,12 +2338,12 @@ progress {
 }
 
 #homeTab .homeLibraryButton {
-    background: rgba(var(--accent),.9) !important;
+    background: rgba(var(--accent), .9) !important;
 }
 
 #homeTab .homeLibraryButton:hover {
-    background: rgba(var(--accent),.6) !important;
-    color: rgba(var(--darkest),1) !important;
+    background: rgba(var(--accent), .6) !important;
+    color: rgb(var(--darkest)) !important;
     border-radius: var(--rounding) !important;
 }
 
@@ -2765,14 +2376,6 @@ progress {
     width: 8.2em;
 }
 
-.adminDrawerLogo img {
-    content: url(https://cdn.jsdelivr.net/gh/stpnwf/ZestyTheme@latest/images/logo/jellyfin-logo-light.png) !important;
-}
-
-.imgLogoIcon {
-    content: url(https://cdn.jsdelivr.net/gh/stpnwf/ZestyTheme@latest/images/logo/jellyfin-logo-light.png) !important;
-}
-
 .pageTitleWithLogo {
     background-image: url(https://cdn.jsdelivr.net/gh/stpnwf/ZestyTheme@latest/images/logo/jellyfin-logo-light.png) !important;
 }
@@ -2795,15 +2398,15 @@ progress {
 }
 
 .playerStats {
-    background: rgba(var(--dark),0.75);
+    background: rgba(var(--dark), 0.75);
     border-radius: var(--rounding);
-    color: rgba(var(--accent),1);
+    color: rgb(var(--accent));
     backdrop-filter: blur(7px);
     top: 8em;
 }
 
 .playerStats-stat-value {
-    color: rgba(var(--accent),.65);
+    color: rgba(var(--accent), .65);
 }
 
 .playerStats-closeButton {
@@ -2846,7 +2449,7 @@ progress {
 }
 
 .layout-mobile .headerLeft .paper-icon-button-light > .material-icons {
-    filter: drop-shadow(3px 2px 3px rgba(var(--darkest),.35));
+    filter: drop-shadow(3px 2px 3px rgba(var(--darkest), .35));
 }
 
 .layout-mobile .emby-button-foreground {
@@ -2874,7 +2477,6 @@ progress {
 
 .layout-mobile .itemTags,
 .layout-mobile .itemExternalLinks,
-.layout-mobile .writersGroup,
 .layout-mobile .studiosGroup,
 #seriesAirTime {
     display: none;
@@ -2910,7 +2512,6 @@ progress {
 
 .layout-mobile .infoWrapper {
     padding-left: 0;
-    margin-top: 6em;
 }
 
 .layout-mobile .itemMiscInfo,
@@ -2924,11 +2525,6 @@ progress {
 .layout-mobile .mainDetailButtons {
     padding-left: 0;
     margin-top: 1.5em;
-}
-
-.layout-mobile .itemBackdrop {
-    background-size: contain;
-    height: 61.5vw;
 }
 
 .layout-mobile .detailPageWrapperContainer {
@@ -3024,12 +2620,8 @@ progress {
 
 .layout-mobile .headerRight {
     height: 40px !important;
-    filter: drop-shadow(3px 2px 3px rgba(var(--darkest),.35));
+    filter: drop-shadow(3px 2px 3px rgba(var(--darkest), .35));
     margin-right: 0.35em;
-}
-
-#txtCustomCss {
-    padding: 1em !important;
 }
 
 .selectArrow {
@@ -3037,7 +2629,7 @@ progress {
 }
 
 .chapterThumbTextContainer {
-    background-color: rgba(var(--dark),.7) !important;
+    background-color: rgba(var(--dark), .7) !important;
     width: 50%;
     margin: 0 auto;
     position: absolute;
@@ -3058,11 +2650,11 @@ progress {
 }
 
 .chapterThumbText {
-    color: rgba(var(--accent),.8) !important;
+    color: rgba(var(--accent), .8) !important;
 }
 
 .chapterThumbText-dim {
-    color: rgba(var(--accent),.7) !important;
+    color: rgba(var(--accent), .7) !important;
     opacity: 1;
 }
 
@@ -3075,21 +2667,20 @@ progress {
     background-size: cover;
     height: 40vh;
     margin-top: 0;
-    -webkit-mask-image: linear-gradient(to top, rgba(var(--dark-apparent),0) 2%, rgba(var(--dark-apparent),0.08) 11%, rgba(var(--dark-apparent),0.25) 20%, rgba(var(--dark-apparent),0.45) 28%, rgba(var(--dark-apparent),0.6) 33%, rgba(var(--dark-apparent),1) 48%);
-    mask-image: linear-gradient(to top, rgba(var(--dark-apparent),0) 2%, rgba(var(--dark-apparent),0.08) 11%, rgba(var(--dark-apparent),0.25) 20%, rgba(var(--dark-apparent),0.45) 28%, rgba(var(--dark-apparent),0.6) 33%, rgba(var(--dark-apparent),1) 48%);
+    -webkit-mask-image: linear-gradient(to top, rgba(var(--dark-apparent), 0) 2%, rgba(var(--dark-apparent), 0.08) 11%, rgba(var(--dark-apparent), 0.25) 20%, rgba(var(--dark-apparent), 0.45) 28%, rgba(var(--dark-apparent), 0.6) 33%, rgb(var(--dark-apparent)) 48%);
+    mask-image: linear-gradient(to top, rgba(var(--dark-apparent), 0) 2%, rgba(var(--dark-apparent), 0.08) 11%, rgba(var(--dark-apparent), 0.25) 20%, rgba(var(--dark-apparent), 0.45) 28%, rgba(var(--dark-apparent), 0.6) 33%, rgb(var(--dark-apparent)) 48%);
     background-position: 70%;
 }
 
-/* THIS WAS THE MISSING BLOCK THAT MAKES THE PLAY BUTTON FULL WIDTH */
+/* Phones: full-width play button, centred logo */
 @media only screen and (max-width: 768px) {
     .layout-mobile .itemBackdrop {
         position: relative !important;
         background-size: cover !important;
         height: 50vh !important;
         margin-top: 0 !important;
-        -webkit-mask-image: linear-gradient(180deg, rgba(var(--dark-apparent), 1) 10%, rgba(var(--dark-apparent), 0) 90%) !important;
-        mask-image: linear-gradient(180deg, rgba(var(--dark-apparent), 1) 10%, rgba(var(--dark-apparent), 0) 90%) !important;
-        padding-bottom: 0.em !important;
+        -webkit-mask-image: linear-gradient(180deg, rgb(var(--dark-apparent)) 10%, rgba(var(--dark-apparent), 0) 90%) !important;
+        mask-image: linear-gradient(180deg, rgb(var(--dark-apparent)) 10%, rgba(var(--dark-apparent), 0) 90%) !important;
     }
 
     .layout-mobile .infoWrapper {
@@ -3101,8 +2692,30 @@ progress {
         position: relative !important;
     }
 
+    /* The logo replaces the title. Episodes and seasons still show their own name,
+       and items without a logo show their title. */
     .layout-mobile .nameContainer {
+        height: auto;
+        margin: 0;
+        padding: 0 1em 0.5em !important;
+    }
+
+    .layout-mobile .nameContainer > * {
+        margin: 0 !important;
+        height: auto;
+        text-align: center;
+    }
+
+    .layout-mobile .nameContainer > h1 {
         display: none;
+    }
+
+    .layout-mobile .detailLogo.hide + .detailPageWrapperContainer .nameContainer > h1 {
+        display: block;
+    }
+
+    .layout-mobile .nameContainer .itemName.parentNameLast > bdi {
+        top: 0;
     }
 
     .layout-mobile .detailLogo {
@@ -3122,12 +2735,16 @@ progress {
         flex-wrap: wrap !important;
     }
 
+    /* Keep the round buttons in one row */
+    .layout-mobile .mainDetailButtons .detailButton:not(.btnPlay) {
+        padding: 0.4em 0 !important;
+    }
+
     .layout-mobile .btnPlay {
         border-radius: 2em !important;
-        width: 90% !important; /* Changed to 90% as requested */
+        width: 90% !important;
         background-color: #fff !important;
         color: #000 !important;
-        padding: 0.em !important;
         margin-bottom: 1em !important;
     }
 
@@ -3251,8 +2868,6 @@ progress {
         background-position: 0%;
         mask-image: linear-gradient(to right, transparent, black), linear-gradient(to top, transparent, black);
         -webkit-mask-image: linear-gradient(to right, transparent, black), linear-gradient(to top, transparent, black);
-        mask-composite: source-in;
-        -webkit-mask-composite: source-in;
         mask-composite: intersect;
     }
     .layout-mobile .btnPlay.detailButton {
@@ -3324,27 +2939,24 @@ progress {
 
 .layout-tv .card:focus .cardBox.visualCardBox,
 .layout-tv .card:focus .cardBox:not(.visualCardBox) .cardScalable {
-    border-color: rgba(var(--accent),.75) !important;
+    border-color: rgba(var(--accent), .75) !important;
     border-radius: 50px !important;
-    background-color: rgba(var(--accent),0.75);
-    box-shadow: 2px 3px 16px rgba(var(--accent),0.45);
+    background-color: rgba(var(--accent), 0.75);
+    box-shadow: 2px 3px 16px rgba(var(--accent), 0.45);
     backdrop-filter: blur(5px);
 }
 
 .layout-tv .missingIndicator,
 .layout-tv .unairedIndicator,
 .layout-tv .detailTable,
-.layout-tv .primaryImageWrapper > img,
 .layout-tv .toast,
 .layout-tv .cardContent,
-.layout-tv .sessionNowPlayingInnerContent,
 .layout-tv .listItem,
 .layout-tv .listItem:hover,
 .layout-tv .cardImage,
 .layout-tv .fab,
 .layout-tv .raised,
 .layout-tv .itemSelectionPanel,
-.layout-tv .cardContent-button,
 .layout-tv .cardContent-shadow,
 .layout-tv .itemDetailImage,
 .layout-tv .cardImageContainer,
@@ -3381,7 +2993,7 @@ progress {
 .layout-tv .innerCardFooter {
     width: calc(100% - 82px);
     bottom: 36px;
-    box-shadow: 2px 3px 16px rgba(var(--dark),0.45);
+    box-shadow: 2px 3px 16px rgba(var(--dark), 0.45);
 }
 
 .layout-tv .sectionTabs {
@@ -3391,7 +3003,7 @@ progress {
 }
 
 .layout-tv .emby-tabs-slider .emby-button.show-focus:focus {
-    background: rgba(var(--accent),0.5) !important;
+    background: rgba(var(--accent), 0.5) !important;
     color: rgb(var(--dark));
     border-radius: var(--rounding-circle);
 }
@@ -3408,12 +3020,11 @@ progress {
 
 .layout-tv .emby-tab-button.show-focus:focus,
 .layout-tv .emby-button.show-focus:focus {
-    -webkit-transform: none !important;
     transform: none !important;
 }
 
 .layout-tv .emby-button.show-focus:focus {
-    background-color: rgba(var(--accent),.75) !important;
+    background-color: rgba(var(--accent), .75) !important;
     padding: 0.4em 0.8em 0.4em 0.7em;
     border-radius: 16px;
     color: rgb(var(--dark)) !important;
@@ -3479,7 +3090,7 @@ progress {
 .layout-tv .playedIndicator {
     font-size: 130%;
     border-radius: 0px 0px 0px 48px !important;
-    box-shadow: -1px 1px 17px 1px rgba(var(--darkest),.75);
+    box-shadow: -1px 1px 17px 1px rgba(var(--darkest), .75);
 }
 
 .layout-tv .button-flat {
@@ -3506,7 +3117,7 @@ progress {
 }
 
 .layout-tv #childrenContent .listItem:focus {
-    background-color: rgba(var(--dark),.75);
+    background-color: rgba(var(--dark), .75);
     backdrop-filter: blur(12px);
 }
 
@@ -3536,252 +3147,21 @@ progress {
 .itemTags.focuscontainer-x {
     display: none !important;
 }
-/* #####################################################################################################################
-   CONIC RING LOADER & SMOOTH PANEL
-   ##################################################################################################################### */
-
-/* 1. Containment aufheben */
-.mainAnimatedPage:has(.nf-expanded),
-.page:has(.nf-expanded),
-.tabContent:has(.nf-expanded),
-.homeSectionsContainer:has(.nf-expanded),
-.verticalSection:has(.nf-expanded),
-.emby-scroller:has(.nf-expanded),
-.itemsContainer:has(.nf-expanded),
-.card.nf-expanded,
-.card.nf-expanded .cardBox,
-.card.nf-expanded .cardScalable,
-.card.nf-expanded .cardContent {
-    overflow: visible !important;
-    contain: none !important;
-    clip-path: none !important;
-}
-
-.emby-scroller:has(.card.nf-expanded) {
-    z-index: 15 !important;
-    position: relative !important;
-}
 
 .emby-scroller .card {
     transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease !important;
 }
 
-/* 2. Der Conic-Gradient Ring Loader */
-@property --nf-ring-angle {
-    syntax: '<angle>';
-    initial-value: 0deg;
-    inherits: false;
-}
-
-.nf-glass-loader {
-    position: absolute !important;
-    top: 12px !important;
-    right: 12px !important;
-    width: 32px !important;
-    height: 32px !important;
-    z-index: 25 !important;
-    pointer-events: none !important;
-    
-    background: rgba(0, 0, 0, 0.45) !important;
-    backdrop-filter: blur(8px) saturate(230%) !important;
-    -webkit-backdrop-filter: blur(8px) saturate(230%) !important;
-
-    border-radius: 50% !important;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255,255,255,0.3) !important;
-    padding: 4px !important;
-    box-sizing: border-box !important;
-}
-
-.nf-glass-ring {
-    width: 100% !important;
-    height: 100% !important;
-    border-radius: 50% !important;
-    /* Füllt sich flüssig wie ein Radar */
-    background: conic-gradient(rgb(var(--accent)) var(--nf-ring-angle), rgba(255,255,255,0.15) 0deg) !important;
-    -webkit-mask: radial-gradient(circle, transparent 58%, black 60%) !important;
-    mask: radial-gradient(circle, transparent 58%, black 60%) !important;
-    filter: drop-shadow(0 0 4px rgba(var(--accent), 0.8)) !important;
-    animation: nf-fill-ring 1s linear forwards !important;
-}
-
-@keyframes nf-fill-ring {
-    to { --nf-ring-angle: 360deg; }
-}
-
-/* 3. Das schwebende Panel */
-.nf-panel {
-    position: absolute !important;
-    top: 0 !important;
-    left: 50% !important;
-    transform: translateX(-50%) translateY(20px) scale(0.75) !important; 
-    transform-origin: center top !important;
-    
-    width: 380px !important; 
-    min-width: 380px !important; 
-    max-width: 380px !important;
-    height: 400px !important; 
-    
-    z-index: 9999 !important;
-    pointer-events: auto !important;
-    
-    background: rgba(15, 15, 20, 0.98) !important; 
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    border-radius: var(--rounding) !important;
-    box-shadow: 0 25px 60px rgba(0,0,0,0.9), 0 0 15px rgba(0,0,0,0.7) !important;
-    box-sizing: border-box !important;
-    overflow: hidden !important;
-    display: flex !important;
-    flex-direction: column !important;
-    
-    opacity: 0 !important;
-    transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
-    backface-visibility: hidden;
-    -webkit-font-smoothing: antialiased;
-}
-
-.card.nf-panel-open .nf-panel {
-    opacity: 1 !important;
-    transform: translateX(-50%) translateY(0) scale(1) !important;
-}
-
-/* 4. Bild Container */
-.nf-img-container {
-    width: 100% !important;
-    height: 214px !important; 
-    flex-shrink: 0 !important;
-    overflow: hidden !important;
-    position: relative !important;
-    background: #000 !important;
-}
-.nf-img {
-    width: 100% !important;
-    height: 100% !important;
-    background-size: cover !important;
-    background-position: center 20% !important;
-    opacity: 0 !important;
-    transition: opacity 0.5s ease !important;
-    transform: scale(1.05); 
-}
-.nf-panel.nf-img-loaded .nf-img {
-    opacity: 1 !important;
-    transform: scale(1);
-    transition: opacity 0.5s ease, transform 4s ease !important; 
-}
-
-.nf-cloned-overlay {
-    position: absolute !important;
-    top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
-    z-index: 10 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-/* 5. Info-Bereich */
-.nf-info {
-    padding: 1em 1.2em !important;
-    display: flex;
-    flex-direction: column;
-    flex-grow: 1;
-    overflow: hidden;
-    position: relative;
-    z-index: 2;
-}
-.nf-title {
-    font-size: 1.1em !important;
-    font-weight: 700 !important;
-    margin-bottom: 0.5em !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    color: #fff !important;
-}
-.nf-meta {
-    display: flex !important;
-    gap: 1em !important;
-    font-size: 0.8em !important;
-    margin-bottom: 0.8em !important;
-    color: rgba(255,255,255,0.7) !important;
-    align-items: center;
-}
-.nf-badge {
-    border: 1px solid rgba(255,255,255,0.3) !important;
-    padding: 0.1em 0.4em !important;
-    border-radius: 4px !important;
-    color: #fff !important;
-}
-.nf-star { color: rgb(var(--honey-yellow)) !important; font-weight: 600; }
-
-.nf-tomato { 
-    color: rgba(255, 255, 255, 0.7) !important; 
-    font-weight: 600 !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 0.3em !important;
-}
-.nf-tomato-icon { font-size: 0.9em !important; }
-
-.nf-text {
-    white-space: normal !important;
-    word-break: break-word !important;
-    display: -webkit-box !important;
-    -webkit-line-clamp: 5 !important;
-    -webkit-box-orient: vertical !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    font-size: 0.85em !important;
-    line-height: 1.4 !important;
-    color: rgba(255, 255, 255, 0.85) !important;
-}
-
 /* #####################################################################################################################
-   MOBILE DEAKTIVIERUNG (Cinema Dim & Netflix Hover)
+   PLAYER SLIDER (accent instead of blue)
    ##################################################################################################################### */
 
-/* Überschreibt alle Hover-Effekte auf mobilen Geräten */
-body.layout-mobile .emby-scroller.custom-scroller:hover,
-body.layout-mobile .focuscontainer-x.itemsContainer.scrollSlider.animatedScrollX:hover {
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-    overflow: hidden !important; /* Stellt das originale Mobile-Overflow wieder her */
-    z-index: 1 !important;
-}
-
-body.layout-mobile .emby-scroller.custom-scroller:hover .card:not(:hover),
-body.layout-mobile .focuscontainer-x.itemsContainer.scrollSlider.animatedScrollX:hover .card:not(:hover) {
-    opacity: 1 !important;
-    transform: none !important;
-    filter: none !important;
-}
-
-body.layout-mobile .emby-scroller.custom-scroller .card:hover,
-body.layout-mobile .focuscontainer-x.itemsContainer.scrollSlider.animatedScrollX .card:hover {
-    transform: none !important;
-    filter: none !important;
-    box-shadow: none !important;
-}
-
-/* Verhindert, dass das Netflix Panel auf Mobile überhaupt sichtbar wird */
-body.layout-mobile .nf-panel,
-body.layout-mobile .nf-glass-loader {
-    display: none !important;
-}
-
-
-/* #####################################################################################################################
-   OSD SLIDER BLUE FIX (Pseudo Elements & Syntax Fix)
-   ##################################################################################################################### */
-
-/* 1. Der Syntax-Fehler aus dem Original-Code wird hier korrigiert! 
-   (rgba zu rgb geändert, damit die Farbe endlich greift) */
-.mdl-slider-background-lower,
-.mdl-slider__background-lower {
+/* 1. Played part of the track */
+.mdl-slider-background-lower {
     background-color: rgb(var(--accent)) !important;
 }
 
-/* 2. Den echten Input-Tracker und Thumb zwingen, nicht blau zu sein */
+/* 2. The range input itself */
 .osdPositionSlider.mdl-slider.mdl-js-slider.mdl-slider-hoverthumb,
 input[type="range"].mdl-slider {
     -webkit-appearance: none !important;
@@ -3790,30 +3170,19 @@ input[type="range"].mdl-slider {
     color: rgb(var(--accent)) !important;
 }
 
-/* 3. Die Pseudo-Elemente, die das Blau oft zeichnen, explizit einfärben */
+/* 3. The thumb, once per browser engine */
 .osdPositionSlider.mdl-slider::-webkit-slider-thumb,
 input[type="range"].mdl-slider::-webkit-slider-thumb {
     -webkit-appearance: none !important;
     appearance: none !important;
     background: rgb(var(--accent)) !important;
-    background-color: rgb(var(--accent)) !important;
-    border: none !important;
     box-shadow: none !important;
     outline: none !important;
-    border: 2px solid rgba(0, 0, 0, 0.4) !important; /* Dunkler Rand für Kontrast */
-
+    border: 2px solid rgba(0, 0, 0, 0.4) !important; /* dark edge for contrast */
 }
 
 .osdPositionSlider.mdl-slider::-moz-range-thumb,
 input[type="range"].mdl-slider::-moz-range-thumb {
     background: rgb(var(--accent)) !important;
-    background-color: rgb(var(--accent)) !important;
-    border: none !important;
     border: 1px solid rgba(0, 0, 0, 0.2) !important;
-
-}
-
-/* 4. MDL Lower Background Track (oft der blaue Balken links vom Punkt) */
-.mdl-slider.is-upgraded .mdl-slider__background-lower {
-    background-color: rgb(var(--accent)) !important;
 }
