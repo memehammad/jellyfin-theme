@@ -1645,7 +1645,6 @@ a.overview-expand.emby-button {
 
 /* ROW REFRESH (requires row-refresh.js): small button next to a home page row's title */
 .jf-row-refresh.jf-row-refresh {
-    position: relative;
     align-self: center;
     padding: 4px;
     margin: 0 0 0 .3em;
@@ -1662,11 +1661,10 @@ a.overview-expand.emby-button {
     font-size: inherit;
 }
 
-/* Larger area for fingers */
-.jf-row-refresh::before {
-    content: "";
-    position: absolute;
-    inset: -7px;
+/* Larger area for fingers, without moving the icon or the title */
+.layout-mobile .jf-row-refresh.jf-row-refresh {
+    padding: 11px;
+    margin: -7px -7px -7px calc(.3em - 7px);
 }
 
 .jf-row-refresh.is-busy .material-icons {
