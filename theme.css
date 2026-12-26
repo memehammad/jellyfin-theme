@@ -2921,6 +2921,38 @@ progress {
     max-width: 160px;
 }
 
+/* "More with ..." on people pages (Jellyfin Enhanced): three posters in a row, nothing overlaps or is cut off */
+.layout-mobile .jellyseerr-discovery-section .overflowPortraitCard.overflowPortraitCard {
+    width: 33.3333%;
+    max-width: 160px;
+}
+
+.layout-mobile .jellyseerr-discovery-bar {
+    flex-wrap: wrap;
+}
+
+.layout-mobile .jellyseerr-discovery-bar > button,
+.layout-mobile .jellyseerr-discovery-filter > button {
+    padding: 0 0.8em !important;
+    margin-inline: 0 !important;
+}
+
+.jellyseerr-card .cardText-first > .emby-button {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.layout-mobile .jellyseerr-card .jellyseerr-icon-on-card {
+    display: none;
+}
+
+.layout-mobile .jellyseerr-card .jellyseerr-meta {
+    gap: 0.6em;
+    justify-content: center;
+    font-size: 12px;
+}
+
 /* Collections: posters in line with the heading and the rest of the page */
 .itemDetailPage .collectionItems .padded-left {
     padding-left: 0 !important;
