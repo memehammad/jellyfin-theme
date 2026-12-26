@@ -24,7 +24,7 @@ const LOOK: Record<Kind, GlassLayerProps> = {
   play: { surface: 'liquid', tint: 0 },
   row: { surface: 'liquid', tint: 0.15, blur: 2 },
   // How far something is watched: a tube with the accent colour in it
-  tube: { surface: 'liquid', tint: 0, pull: false },
+  tube: { surface: 'liquid', tint: 0.12, blur: 1.5, pull: false },
 }
 /** What a button lies on, and what of it is in front of the glass. A title's page has no such box: there it is the page. */
 const PICTURE = '.cardBox, .slide, #slides-container'

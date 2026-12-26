@@ -91,13 +91,19 @@
         '}',
         /* The tube that shows how far something is watched: clear glass with the accent colour standing in it */
         'html.jf-glass .itemProgressBar.jf-glass-tube.jf-glass-tube {',
-        '  height: 13px; background: transparent !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;',
+        '  height: 14px; background: transparent !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;',
         '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; position: relative;',
         '}',
         'html.jf-glass .jf-glass-tube > .itemProgressBarForeground {',
-        '  position: absolute; left: 2.5px; top: 2.5px; bottom: 2.5px; height: auto; max-width: calc(100% - 5px); min-width: 8px; border-radius: 99px;',
-        '  background: linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.05) 45%, rgba(0, 0, 0, 0.12)), rgba(var(--accent), 0.78) !important;',
-        '  box-shadow: 0 0 9px rgba(var(--accent), 0.55), inset -2px 0 2px -1px rgba(255, 255, 255, 0.75) !important;',
+        '  position: absolute; left: 3px; top: 3px; bottom: 3px; height: auto; max-width: calc(100% - 6px); min-width: 8px; border-radius: 99px;',
+        '  background: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.28)), rgba(var(--accent), 0.8) !important;',
+        '  box-shadow: 0 0 10px rgba(var(--accent), 0.6), inset 0 -1px 2px rgba(120, 30, 45, 0.35), inset -3px 0 3px -2px rgba(255, 255, 255, 0.9) !important;',
+        '}',
+        /* Light on the tube: a sharp streak above, a faint one below, and the edge of the glass */
+        'html.jf-glass .jf-glass-tube::after {',
+        '  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;',
+        '  background: linear-gradient(rgba(255, 255, 255, 0) 12%, rgba(255, 255, 255, 0.6) 20%, rgba(255, 255, 255, 0.12) 42%, rgba(255, 255, 255, 0) 52%) 50% 0 / calc(100% - 12px) 100% no-repeat;',
+        '  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34), inset 0 1.5px 1px rgba(255, 255, 255, 0.45), inset 0 -3px 4px -2px rgba(255, 255, 255, 0.3);',
         '}',
         /* On the hovered card the tube draws together in the middle and opens into the row of buttons */
         'html.jf-glass:not(.jf-glass-touch) .card.card:hover .cardScalable .itemProgressBar {',
@@ -110,10 +116,13 @@
         /* Pause and the dots on the banner */
         'html.jf-glass .pause-button.jf-glass-round.jf-glass-round.jf-glass-round { padding: 8px; margin: -8px; box-sizing: content-box; border-radius: 999px !important; }',
         'html.jf-glass .dots-container.jf-glass-row {',
-        '  position: absolute; background: transparent !important; border-radius: 999px !important; padding: 7px 14px; margin: -7px -14px; overflow: visible !important;',
+        '  position: absolute; background: transparent !important; border-radius: 999px !important; padding: 8px 20px 14px; margin: -8px -20px -14px; overflow: visible !important;',
         '}',
         'html.jf-glass .dots-container.jf-glass-row > .dot { transition: width 0.5s var(--jf-spring), background-color 0.3s !important; }',
         'html.jf-glass .dots-container.jf-glass-row > .dot.active { width: 20px !important; transform: none !important; border-radius: 99px !important; }',
+        'html.jf-glass .dots-container.jf-glass-row ~ .media-bar-progress-bar, html.jf-glass .media-bar-progress-bar:has(~ .jf-glass-row) {',
+        '  height: 3px !important; border-radius: 99px; overflow: hidden; pointer-events: none;',
+        '}',
         /* Menus: a frosted lens that unfolds. It must never be partly transparent, that would blind it. */
         'html.jf-glass :is(.actionSheet, .MuiMenu-paper).jf-glass-menu.jf-glass-menu.jf-glass-menu {',
         '  background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
@@ -171,6 +180,10 @@
         /* The top bar's lenses. No blend mode in them, and no partly transparent parent: it would blind them. */
         '.jf-plate.jf-plate { position: absolute !important; inset: 0; z-index: -1; pointer-events: none; margin: 0; }',
         '.jf-plate .ql-content { display: none; }',
+        /* Some browsers let the lens show past its round ends */
+        '.jf-plate > .ql-lens { clip-path: inset(0 round 999px); }',
+        '.jf-plate-bar > .ql-lens { clip-path: inset(0 round 24px); }',
+        '.jf-plate-menu > .ql-lens { clip-path: inset(0 round 20px); }',
         /* A hairline of light on the edge */
         '.jf-plate::before {',
         '  content: ""; position: absolute; inset: 0; border-radius: inherit;',
