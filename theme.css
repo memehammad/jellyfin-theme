@@ -3343,6 +3343,12 @@ progress {
     flex: none !important;
 }
 
+/* All five tabs fit next to the buttons on the right in a 1920px wide window */
+.layout-tv .headerTabs .emby-tab-button {
+    font-size: min(1em, 1.25vw) !important;
+    padding: 0 1em !important;
+}
+
 /* The tab icons belong to the home page's tabs. Libraries have other tabs in the same places. */
 .layout-tv:not(.hb-home) .emby-tab-button::before {
     display: none;
