@@ -1,7 +1,8 @@
 /* =====================================================================================================================
    LIQUID GLASS for Jellyfin (optional, off by default)
-   Adds a switch to the user settings page. While it is on, the top bar and the buttons of the
-   hovered card are glass that bends what is behind it.
+   Adds a switch to the user settings page. While it is on, the controls that float over pictures are glass
+   that bends what is behind it: the top bar, the buttons of the banner and of a title's page, and those of the hovered card.
+   Not glass on purpose: badges, and anything on a plain background, where glass shows nothing.
    The choice is stored per browser. The engine (glass/engine.js) is only downloaded when the switch is on.
    Glass by Bilal Gürsen, MIT: https://github.com/bilalgursen/liquid-glass
    ===================================================================================================================== */
@@ -29,6 +30,33 @@
         'html.jf-glass div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root:first-child {',
         '  top: 9px !important; left: 20px !important;',
         '}',
+        /* Banner and title page: the round buttons, the arrows, and Play in the accent colour, the main action */
+        'html.jf-glass .jf-glass-round.jf-glass-round.jf-glass-round, html.jf-glass .jf-glass-main.jf-glass-main.jf-glass-main {',
+        '  background: transparent !important; border: 0 !important; box-shadow: none !important; overflow: visible !important;',
+        '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; opacity: 1 !important;',
+        '}',
+        'html.jf-glass .jf-glass-main.jf-glass-main.jf-glass-main { border-radius: 999px !important; }',
+        'html.jf-glass :is(.jf-glass-round, .jf-glass-main), html.jf-glass :is(.jf-glass-round, .jf-glass-main)::before,',
+        'html.jf-glass .detailButton.detailButton.jf-glass-main.jf-glass-main::after,',
+        'html.jf-glass .mainDetailButtons :is(.jf-glass-round, .jf-glass-main) .detailButton-icon.detailButton-icon.detailButton-icon {',
+        '  color: #fff !important; text-shadow: 0 0 3px rgba(0, 0, 0, 0.55), 0 1px 6px rgba(0, 0, 0, 0.45) !important;',
+        '}',
+        /* What is already on (watchlist, watched, favourite) keeps the accent, as on the cards */
+        'html.jf-glass .jf-glass-round:is([data-active="true"], [data-isfavorite="true"], [data-played="true"], .favorited).jf-glass-round.jf-glass-round,',
+        'html.jf-glass .mainDetailButtons .jf-glass-round:is([data-active="true"], [data-isfavorite="true"], [data-played="true"]) .detailButton-icon.detailButton-icon.detailButton-icon.detailButton-icon {',
+        '  color: rgb(var(--accent)) !important;',
+        '}',
+        'html.jf-glass .mainDetailButtons { align-items: center; filter: none; }',
+        'html.jf-glass .mainDetailButtons > .jf-glass-main.jf-glass-main.jf-glass-main { height: 48px !important; min-height: 0 !important; margin: 0 14px 0 0 !important; }',
+        'html.jf-glass .mainDetailButtons > .jf-glass-round.jf-glass-round {',
+        '  width: 48px !important; height: 48px !important; min-width: 0 !important; padding: 0 !important; margin: 0 6px !important; border-radius: 999px !important;',
+        '}',
+        /* Menus: lighter frosted glass with a lit edge */
+        'html.jf-glass .actionSheet.actionSheet {',
+        '  background: rgba(24, 24, 37, 0.5) !important; border: 0 !important; border-radius: 20px !important;',
+        '  -webkit-backdrop-filter: blur(18px) saturate(1.5) !important; backdrop-filter: blur(18px) saturate(1.5) !important;',
+        '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
+        '}',
         /* Hovered card. Sizes are those of the library's small button group (32px, items 28px) and large button (48px). */
         '.card.card.jf-glass-card .cardOverlayContainer { background: rgba(0, 0, 0, 0.2) !important; }',
         '.card.card.jf-glass-card .cardOverlayFab-primary {',
@@ -53,8 +81,8 @@
         '  width: 48px !important; height: 48px !important; font-size: 28px !important; line-height: 48px !important; margin: 0 !important;',
         '}',
         /* Icons are black or white after what is behind the glass, as in the library. Watched and favourite keep the accent. */
-        '.card.card.jf-glass-card [data-glass-tone] .cardOverlayButtonIcon.cardOverlayButtonIcon { color: #fff !important; }',
-        '.card.card.jf-glass-card [data-glass-tone="light"] .cardOverlayButtonIcon.cardOverlayButtonIcon { color: #171717 !important; }',
+        '.card.card.jf-glass-card [data-glass-tone] .cardOverlayButtonIcon.cardOverlayButtonIcon { color: #fff !important; text-shadow: 0 0 3px rgba(0, 0, 0, 0.55), 0 1px 6px rgba(0, 0, 0, 0.45) !important; }',
+        '.card.card.jf-glass-card [data-glass-tone="light"] .cardOverlayButtonIcon.cardOverlayButtonIcon { color: #171717 !important; text-shadow: none !important; }',
         '.card.card.jf-glass-card [data-glass-tone] :is([data-active="true"], [data-isfavorite="true"], [data-played="true"]) .cardOverlayButtonIcon.cardOverlayButtonIcon {',
         '  color: rgb(var(--accent)) !important;',
         '}'
@@ -88,6 +116,7 @@
     function stop() {
         root.classList.remove('jf-glass');
         clearCard();
+        clearButtons();
         if (unmount) unmount();
         unmount = null;
         host = null;
@@ -96,15 +125,48 @@
     function update() {
         var bar = document.querySelector('#reactRoot header.MuiAppBar-root');
         if (!wanted() || !supported() || failed || !bar) { stop(); return; }
-        if (bar === host) return;
+        if (bar === host) { dressButtons(); return; }
         loadEngine().then(function () {
             if (!wanted() || !bar.isConnected || bar === host) return;
             stop();
             host = bar;
             root.classList.add('jf-glass');
             unmount = window.__jfGlassMount(bar, 'bar');
+            dressButtons();
         }, function () { failed = true; });
     }
+
+    /* The buttons of the slide that is showing in the banner, its arrows, and the buttons on a title's page */
+    var BUTTONS = '.slide.active .button-container > button, #slides-container .arrow, .itemDetailPage:not(.hide) .mainDetailButtons > .detailButton';
+    var glazed = new Map();
+
+    function clearButtons() {
+        glazed.forEach(function (off, el) { off(); el.classList.remove('jf-glass-round', 'jf-glass-main'); });
+        glazed.clear();
+    }
+
+    function dressButtons() {
+        if (!host || !window.__jfGlassMount) return;
+        var now = Array.prototype.filter.call(
+            document.querySelectorAll(BUTTONS),
+            function (el) { return el.offsetWidth; });
+        glazed.forEach(function (off, el) {
+            if (now.indexOf(el) >= 0) return;
+            off();
+            el.classList.remove('jf-glass-round', 'jf-glass-main');
+            glazed.delete(el);
+        });
+        now.forEach(function (el) {
+            if (glazed.has(el)) return;
+            var kind = el.classList.contains('btnPlay') ? 'main' : 'round';
+            el.classList.add('jf-glass-' + kind);
+            glazed.set(el, window.__jfGlassMount(el, kind));
+        });
+    }
+
+    new MutationObserver(function (changes) {
+        if (host && changes.some(function (c) { return c.target.matches('.slide, .detailButton, .itemDetailPage'); })) dressButtons();
+    }).observe(document.body, { subtree: true, attributeFilter: ['class'] });
 
     /* The hovered card: only one at a time has glass, and it goes when the mouse leaves */
     var card = null;
