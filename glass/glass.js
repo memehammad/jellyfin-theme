@@ -120,7 +120,7 @@
         '}',
         'html.jf-glass .dots-container.jf-glass-row > .dot { transition: width 0.5s var(--jf-spring), background-color 0.3s !important; }',
         'html.jf-glass .dots-container.jf-glass-row > .dot.active { width: 20px !important; transform: none !important; border-radius: 99px !important; }',
-        'html.jf-glass .dots-container.jf-glass-row ~ .media-bar-progress-bar, html.jf-glass .media-bar-progress-bar:has(~ .jf-glass-row) {',
+        'html.jf-glass .media-bar-progress-bar.progress-bar-dots.progress-bar-dots {',
         '  height: 3px !important; clip-path: inset(0 14px round 99px); pointer-events: none;',
         '}',
         /* Menus: a frosted lens that unfolds. It must never be partly transparent, that would blind it. */
