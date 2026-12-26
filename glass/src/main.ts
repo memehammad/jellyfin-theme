@@ -27,7 +27,7 @@ const LOOK: Record<Kind | 'drop', Partial<LiquidGlassConfig>> = {
     refractionStrength: 30, bezelWidth: 22, edgeHighlight: 0.12, specularStrength: 0,
   },
   // The drop that slides to the button under the mouse
-  drop: { ...CLEAR, blur: 0, magnification: 1.25, tintOpacity: 0.12, refractionStrength: 10, bezelWidth: 12, elevation: 0.2 },
+  drop: { ...CLEAR, blur: 0, saturation: 1.4, magnification: 1.25, tintOpacity: 0.16, edgeHighlight: 0.5, refractionStrength: 10, bezelWidth: 12, elevation: 0.2 },
 }
 
 const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '238, 153, 160'
@@ -44,7 +44,10 @@ function plate(kind: Kind | 'drop') {
     el,
     /** Puts the lens into `host`. The lens is ground only once and then moves along. */
     into(host: HTMLElement) {
-      host.prepend(el)
+      // Lenses only see what is painted before them: the drop comes after the lens it slides on.
+      const below = kind === 'drop' && host.querySelector(':scope > .jf-plate')
+      if (below) below.after(el)
+      else host.prepend(el)
       glass ??= new LiquidGlassEngine(el, kind === 'main' ? { ...LOOK.main, tint: accent() } : LOOK[kind])
     },
     /** The mouse is over the button, not the lens: tell the lens, so that its light follows. */

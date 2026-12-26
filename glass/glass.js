@@ -40,6 +40,8 @@
         'html.jf-glass:not(.jf-glass-touch) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root:first-child {',
         '  top: 9px !important; left: 20px !important;',
         '}',
+        /* The drop of glass marks the button under the mouse, so no second background */
+        'html.jf-glass:not(.jf-glass-touch) header.MuiAppBar-root.MuiAppBar-root :is(.MuiButton-root, .MuiIconButton-root):hover { background: transparent !important; }',
         /* Phones and touch screens: the bar as frosted glass with a lit edge */
         'html.jf-glass.jf-glass-touch div#reactRoot header.MuiAppBar-root.MuiAppBar-root {',
         '  background: rgba(24, 24, 37, 0.42) !important;',
