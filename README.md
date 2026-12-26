@@ -31,11 +31,12 @@ document.head.appendChild(s);
 
 What is glass, and what is not:
 
-- See-through glass: the banner's round buttons and arrows, and the play button of the hovered card. This is
-  the library's `<GlassButton tint={0}>`. The hovered card's button row is softened a little, because it lies
-  over titles printed on posters.
+- See-through glass: the round buttons on the banner and on a title's page, the banner's arrows, and the play
+  button of the hovered card. This is the library's `<GlassButton tint={0}>`. The hovered card's button row is
+  softened a little, because it lies over titles printed on posters.
+- Glass in the accent colour: Play on the banner and on a title's page, the main action there.
 - Frosted glass: the top bar and the menus, because text lies behind them. The menus are plain CSS.
-- Not glass: the main Play buttons, badges, text, and controls on a plain background, where glass shows nothing.
+- Not glass: badges, text, and controls on a plain background, where glass shows nothing.
 
 It is off until someone turns on "Liquid Glass" at the bottom of their user settings page. The
 choice counts for that browser only. The switch appears in the desktop layout with a mouse, not on
