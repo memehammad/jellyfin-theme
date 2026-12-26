@@ -1853,10 +1853,12 @@ div[data-role="controlgroup"] a[data-role="button"]:last-child {
     box-shadow: -1px 1px 5px 1px rgba(var(--darkest), .5);
 }
 
+/* Number of versions: at the bottom, the rating is at the top */
 .mediaSourceIndicator {
     left: 0;
-    top: 0;
-    border-radius: var(--rounding) 0px !important;
+    top: auto;
+    bottom: 0;
+    border-radius: 0 var(--rounding) !important;
     box-shadow: -1px 1px 5px 1px rgba(var(--darkest), .5);
     background: rgba(0,0,0,0.5);
 }
@@ -2879,9 +2881,27 @@ progress {
     line-height: 1.5;
 }
 
+.layout-mobile .overview-controls {
+    height: 28px;
+}
+
+.layout-mobile .overview-expand.emby-button {
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+    height: 28px;
+    font-size: 0;
+}
+
 .layout-mobile .overview-expand.emby-button::after {
-    font-size: 26px;
-    margin-top: -2.2em;
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    font-size: 28px;
+    margin: 0;
+}
+
+.layout-mobile #childrenContent > .overflowPortraitCard {
+    width: 33.3333%;
 }
 
 .layout-mobile .detailPagePrimaryContainer .sectionTitle:not(summary) {
@@ -2926,9 +2946,14 @@ progress {
     line-height: 1.45;
 }
 
+.overview p,
 .listItem-bottomoverview p,
 .listItem-overview p {
     margin: 0;
+}
+
+.overview p + p {
+    margin-top: 0.6em;
 }
 
 /* Reviews: name and date must not run under the score */
@@ -2968,50 +2993,60 @@ progress {
     display: inline;
 }
 
+/* "Go to ..." line from Jellyfin Enhanced: the full width, not one narrow column */
+.detailSection > .jellyseerr-join-jump {
+    grid-column: 1 / 5;
+}
+
 /* The rounded icon font has no outlined "info" */
 .material-icons.info_outline::before {
     content: "\e88e";
 }
 
-/* People, and collections with nothing in them, have no picture behind them: no empty space for one,
-   and the portrait instead, which the theme leaves out elsewhere */
-.itemDetailPage:has(> .detailLogo.hide):has(.btnPlay.hide) {
-    --portrait: 150px;
+/* People and many collections have neither a logo nor a picture behind them: no empty space for one,
+   and their own picture instead, which the theme leaves out elsewhere */
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .itemBackdrop,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .itemBackdrop {
+    height: 72px !important;
 }
 
-.itemDetailPage:has(> .detailLogo.hide):has(.btnPlay.hide) .itemBackdrop {
-    height: 80px !important;
-}
-
-.itemDetailPage:has(> .detailLogo.hide):has(.btnPlay.hide) .detailPageWrapperContainer {
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .detailPageWrapperContainer,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .detailPageWrapperContainer {
     top: 0;
 }
 
-.itemDetailPage:has(> .detailLogo.hide):has(.btnPlay.hide) .nameContainer {
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .nameContainer,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .nameContainer {
     height: auto !important;
 }
 
-.itemDetailPage:has(> .detailLogo.hide):has(.btnPlay.hide) .nameContainer > .itemName {
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .nameContainer > .itemName,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .nameContainer > .itemName {
     height: auto;
-    margin: 0.4em 0 0 !important;
+    margin: 0.5em 0 0 !important;
+    padding: 0;
 }
 
-.itemDetailPage:has(> .detailLogo.hide):has(.btnPlay.hide) .nameContainer > .itemName > bdi {
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .nameContainer > .itemName > bdi,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .nameContainer > .itemName > bdi {
     top: 0 !important;
 }
 
-.itemDetailPage:has(> .detailLogo.hide):has(.btnPlay.hide) .detailImageContainer .card {
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .detailImageContainer .card.card.card,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .detailImageContainer .card.card.card {
     display: block !important;
-    width: var(--portrait) !important;
+    position: static !important;
+    width: 150px !important;
     margin: 0;
     padding: 0;
 }
 
-.itemDetailPage:has(> .detailLogo.hide):has(.btnPlay.hide) .detailImageContainer .cardBox {
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .detailImageContainer .card .cardBox,
+.layout-desktop body:not(:has(.backgroundContainer.withBackdrop)) .itemDetailPage:has(> .detailLogo.hide) .detailImageContainer .card .cardBox {
     display: block;
 }
 
-.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(.btnPlay.hide) .detailImageContainer .card {
+.layout-mobile .itemDetailPage:has(> .detailLogo.hide):has(> .itemBackdrop:not([style*="url"])) .detailImageContainer .card.card.card.card {
     margin: 0 auto;
 }
 
