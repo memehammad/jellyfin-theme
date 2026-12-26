@@ -30,11 +30,16 @@ const mount: Mount = (host, kind) => {
   if (kind === 'bar' || kind === 'banner') {
     // The library looks again when the page scrolls. The banner on the home page changes by itself.
     let timers: number[] = []
-    const onSlide = new MutationObserver((changes) => {
-      if (scrollY > innerHeight || !changes.some((c) => (c.target as Element).matches('.slide.active'))) return
+    const lookSoon = () => {
       timers.forEach(clearTimeout)
       timers = [150, 400, 700, 1100, 1800].map((ms) => window.setTimeout(look, ms))
+    }
+    const onSlide = new MutationObserver((changes) => {
+      if (scrollY > innerHeight || !changes.some((c) => (c.target as Element).matches('.slide.active'))) return
+      lookSoon()
     })
+    // The round buttons are new on every slide, while it is still fading in.
+    lookSoon()
     onSlide.observe(document.body, { subtree: true, attributeFilter: ['class'] })
     stop = () => {
       onSlide.disconnect()
