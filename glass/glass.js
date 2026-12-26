@@ -36,6 +36,9 @@
         '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
         '  color: #fff !important; text-shadow: 0 0 3px rgba(0, 0, 0, 0.55), 0 1px 6px rgba(0, 0, 0, 0.45) !important;',
         '}',
+        'html.jf-glass .slide .button-container > .jf-glass-round:hover { opacity: 1 !important; }',
+        /* Its own layer: beside the glass, Chrome leaves a dark dash on its edge otherwise */
+        'html.jf-glass .slide .button-container > .play-button { will-change: transform; }',
         /* Menus: lighter frosted glass with a lit edge */
         'html.jf-glass .actionSheet.actionSheet {',
         '  background: rgba(24, 24, 37, 0.5) !important; border: 0 !important; border-radius: 20px !important;',
@@ -43,7 +46,8 @@
         '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
         '}',
         /* Hovered card. Sizes are those of the library's small button group (32px, items 28px) and large button (48px). */
-        '.card.card.jf-glass-card .cardOverlayContainer { background: rgba(0, 0, 0, 0.2) !important; }',
+        /* The theme enlarges the picture by 3.5%: the shade grows with it, or a light strip shows below. */
+        '.card.card.jf-glass-card .cardOverlayContainer { background: rgba(0, 0, 0, 0.2) !important; transform: scale(1.035); }',
         '.card.card.jf-glass-card .cardOverlayFab-primary {',
         '  width: 48px !important; height: 48px !important; padding: 0 !important; overflow: visible !important;',
         '  top: 50% !important; border-radius: 999px !important; transition: none !important;',
