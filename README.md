@@ -7,7 +7,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `theme.css` | Loaded from GitHub Pages, see below |
 | `card-hover-grow.js` | JavaScript Injector plugin, script "hover grow" |
 | `ambient-backdrop.js` | JavaScript Injector plugin, script "ambient backdrop" |
-| `glass/` | Optional glass for the controls that float over pictures, see below |
+| `glass/` | Glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
 
@@ -18,7 +18,7 @@ Dashboard > Branding > Custom CSS code contains only this:
 A change to `theme.css` on `main` goes live by itself for every user after about a minute, on the second
 page reload at the latest. The two scripts do not update themselves: paste them into the plugin again.
 
-## Optional: liquid glass
+## Liquid glass
 
 Add this as a new script in the JavaScript Injector plugin. It loads the rest from GitHub Pages, so
 it updates itself like the theme does:
@@ -40,7 +40,7 @@ What is glass, and what is not:
 The lenses swell and lean towards the mouse, give way to a press, and a drop of glass slides to the button under
 the mouse in the top bar and in the card's button row.
 
-It is off by default. "Liquid Glass" at the bottom of the user settings menu turns it on, for that browser only.
+It is on by default. "Liquid Glass" at the bottom of the user settings menu (click your picture) turns it off, for that browser only.
 It never runs in the TV layout. The bending needs a Chromium browser (Chrome, Edge). Safari and Firefox show
 light frosted glass instead.
 
