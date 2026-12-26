@@ -740,6 +740,74 @@ button.emby-tab-button:nth-child(3) > div:nth-child(1) {
 .emby-tab-button[data-index="4"]::before { content: "volunteer_activism"; }
 
 /* #####################################################################################################################
+   BUTTONS THAT COME AND GO
+   Marking something as watched takes "Add to Watchlist" away (KefinTweaks), and other buttons depend on the title.
+   They shrink away and the rest closes the gap, instead of jumping.
+   ##################################################################################################################### */
+:root {
+    --jf-spring: linear(0, .32 7%, .78 16%, 1.05 26%, 1.1 34%, 1.04 47%, .985 62%, 1);
+}
+
+.mainDetailButtons > .detailButton,
+.cardOverlayButton-br > .cardOverlayButton {
+    interpolate-size: allow-keywords;
+    transition: display .36s allow-discrete, width .36s cubic-bezier(.3, .9, .3, 1), min-width .36s, padding .36s cubic-bezier(.3, .9, .3, 1),
+        margin .36s cubic-bezier(.3, .9, .3, 1), opacity .2s ease, transform .36s var(--jf-spring), background-color .2s, color .2s;
+}
+
+.mainDetailButtons > .detailButton:is(.hide, [style*="display: none"]),
+.mainDetailButtons:has(button[data-played].playstatebutton-played) > .watchlist-icon,
+.card:has(button[data-played="true"]) .cardOverlayButton-br > .watchlist-button {
+    width: 0;
+    min-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+    margin-left: 0;
+    margin-right: 0;
+    opacity: 0;
+    transform: scale(.3);
+    pointer-events: none;
+}
+
+@starting-style {
+    .mainDetailButtons > .detailButton,
+    .cardOverlayButton-br > .cardOverlayButton {
+        width: 0;
+        min-width: 0;
+        padding-left: 0;
+        padding-right: 0;
+        opacity: 0;
+        transform: scale(.3);
+    }
+}
+
+/* The icon answers when it is switched on */
+:is(.mainDetailButtons, .cardOverlayButton-br) > :is([data-active="true"], [data-isfavorite="true"], [data-played="true"]) > .material-icons {
+    animation: jf-pop .5s var(--jf-spring);
+}
+
+@keyframes jf-pop {
+    from { transform: scale(.55); }
+}
+
+@keyframes jf-rise {
+    from { transform: translateY(10px) scale(.7); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mainDetailButtons > .detailButton,
+    .cardOverlayButton-br > .cardOverlayButton,
+    .itemProgressBar {
+        transition: none !important;
+    }
+
+    :is(.mainDetailButtons, .cardOverlayButton-br) > *,
+    :is(.mainDetailButtons, .cardOverlayButton-br) > * > .material-icons {
+        animation: none !important;
+    }
+}
+
+/* #####################################################################################################################
    CARDS & HOVER EFFECTS
    ##################################################################################################################### */
 .watchlist-button[data-active="true"] .cardOverlayButtonIcon::before {
@@ -2019,15 +2087,26 @@ progress {
     overflow: hidden;
 }
 
-.innerCardFooter {
-    transition: opacity .2s ease;
+/* On the hovered card the tube runs out to the right, where the buttons rise in its place, and fills up again after */
+.itemProgressBar {
+    clip-path: inset(0 round 30px);
+    transition: clip-path .34s cubic-bezier(.3, .9, .3, 1), opacity .18s ease !important;
 }
 
-/* The buttons take its place on the hovered card */
 @media (hover: hover) and (pointer: fine) {
-    .layout-desktop .card:hover .innerCardFooter:has(.itemProgressBar) {
+    .layout-desktop .card:hover .cardScalable .itemProgressBar {
+        clip-path: inset(0 0 0 100% round 30px);
         opacity: 0;
+        transition: clip-path .34s cubic-bezier(.6, 0, .3, 1), opacity .12s ease .2s !important;
     }
+
+    .layout-desktop .card:hover .cardOverlayButton-br > .cardOverlayButton {
+        animation: jf-rise .42s var(--jf-spring) backwards;
+    }
+
+    .layout-desktop .card:hover .cardOverlayButton-br > :nth-last-child(2) { animation-delay: .03s; }
+    .layout-desktop .card:hover .cardOverlayButton-br > :nth-last-child(3) { animation-delay: .06s; }
+    .layout-desktop .card:hover .cardOverlayButton-br > :nth-last-child(n + 4) { animation-delay: .09s; }
 }
 
 .layout-mobile .itemProgressBar {
