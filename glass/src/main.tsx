@@ -1,0 +1,192 @@
+// The glass. Two kinds, by what lies behind it. Built into ../engine.js, which ../glass.js loads only while the switch is on.
+//
+// Buttons on a banner or a card lie over a picture that moves along with them. They are bilalgursen/liquid-glass (vendor/),
+// which works out bend, light and reflections for every pixel. It is given that picture alone (`backdrop`) and not the page,
+// so it draws once and then only while the mouse is on it. Scrolling costs nothing.
+//
+// Under the top bar the page scrolls. It is a lens from quick-liquid, where the browser bends what lies behind by itself.
+import { AnimationScheduler, LiquidGlassEngine, Spring, type LiquidGlassConfig } from 'quick-liquid'
+import { createRoot } from 'react-dom/client'
+import { createPortal } from 'react-dom'
+import { GlassLayer, type GlassLayerProps } from './vendor/glass-layer'
+
+type Kind = 'main' | 'round' | 'play' | 'row'
+type Off = () => void
+
+/* ---------- buttons over pictures ---------- */
+
+// The library's see-through button, `<GlassButton tint={0}>` ("Clear" in its docs): nothing is blurred or tinted, only
+// bent at the rim. The row lies over titles printed on posters, so it softens them a little. The main Play button is the
+// same glass in the theme's accent.
+const LOOK: Record<Kind, GlassLayerProps> = {
+  main: { surface: 'liquid', tint: 0.4, pull: false },
+  round: { surface: 'liquid', tint: 0, pull: false },
+  play: { surface: 'liquid', tint: 0 },
+  row: { surface: 'liquid', tint: 0.15, blur: 2 },
+}
+/** What a button lies on, and what of it is in front of the glass. A title's page has no such box: there it is the page. */
+const PICTURE = '.cardBox, .slide'
+const FRONT = '.cardOverlayButton, .cardOverlayButton-br, .button-container'
+
+const accent = () => `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '238, 153, 160'})`
+
+/** `grows`: the glass looks again for this long, in ms, because the card under it is still growing. */
+function button(host: HTMLElement, kind: Kind, grows = 0): Off {
+  // The elements belong to Jellyfin, so the glass is added with a portal: a root on them would empty them.
+  const root = createRoot(document.createElement('div'))
+  host.dataset.glassHost = ''
+  const own = host.closest(PICTURE) ? { backdrop: PICTURE, except: FRONT } : undefined
+  const optics = kind === 'main' ? { tintColor: accent() } : undefined
+  root.render(createPortal(<GlassLayer material="clear" optics={optics} {...own} {...LOOK[kind]} />, host))
+
+  // The library's own signal for "look at this glass and what is behind it again".
+  const look = () => host.dispatchEvent(new Event('glass-measure'))
+  const until = performance.now() + grows
+  let frame = 0
+  const follow = () => {
+    look()
+    if (performance.now() < until) frame = requestAnimationFrame(follow)
+  }
+  if (grows) follow()
+  // The picture behind a title's page comes in after the page.
+  const timers = own ? [] : [400, 1100, 2000, 3000].map((ms) => window.setTimeout(look, ms))
+  return () => {
+    cancelAnimationFrame(frame)
+    timers.forEach(clearTimeout)
+    root.unmount()
+    delete host.dataset.glassHost
+  }
+}
+
+function card(play: HTMLElement | null, row: HTMLElement | null): Off {
+  const offs: Off[] = []
+  if (play) offs.push(button(play, 'play', 450))
+  if (row?.offsetWidth) offs.push(button(row, 'row', 450))
+  return () => offs.forEach((off) => off())
+}
+
+/* ---------- the top bar ---------- */
+
+const CLEAR: Partial<LiquidGlassConfig> = {
+  appearance: 'dark', backdropLuminance: 0.75, quality: 'high', dispersionMode: 'exact', chromaticAberration: 1, thickness: 26,
+}
+const LENS: Record<'bar' | 'drop', Partial<LiquidGlassConfig>> = {
+  bar: {
+    ...CLEAR, chromaticAberration: 0.25, borderRadius: 24, blur: 9, saturation: 1.6, tint: '24, 24, 37', tintOpacity: 0.32,
+    refractionStrength: 30, bezelWidth: 22, edgeHighlight: 0.12, specularStrength: 0, elevation: 0.35,
+  },
+  // The drop that slides to the entry under the mouse
+  drop: {
+    ...CLEAR, borderRadius: 999, blur: 0, saturation: 1.4, magnification: 1.25, tint: '255, 255, 255', tintOpacity: 0.16,
+    refractionStrength: 10, bezelWidth: 12, edgeHighlight: 0.5, specularStrength: 0.14, elevation: 0.2,
+  },
+}
+
+// Only Chromium can bend a backdrop. Elsewhere the lenses are lightly frosted instead.
+const BENDS = 'chrome' in window || 'userAgentData' in navigator
+const lens = (kind: 'bar' | 'drop'): Partial<LiquidGlassConfig> => ({
+  ...LENS[kind],
+  ...(!BENDS && { refractionMode: 'css', blur: Math.max(4, LENS[kind].blur!) }),
+})
+
+/** A lens in its own element, so that what Jellyfin put into the button stays untouched. */
+function plate(kind: 'bar' | 'drop') {
+  const el = document.createElement('span')
+  el.className = 'jf-plate jf-plate-' + kind
+  el.setAttribute('aria-hidden', 'true')
+  el.innerHTML = '<span class="ql-content"></span>'
+  let glass: LiquidGlassEngine | null = null
+  return {
+    el,
+    /** Puts the lens into `host`. The lens is ground only once and then moves along. */
+    into(host: HTMLElement) {
+      // Lenses only see what is painted before them: the drop comes after the lens it slides on.
+      const below = kind === 'drop' && host.querySelector(':scope > .jf-plate')
+      if (below) below.after(el)
+      else host.prepend(el)
+      glass ??= new LiquidGlassEngine(el, lens(kind))
+    },
+    off() {
+      glass?.destroy()
+      glass = null
+      el.remove()
+    },
+  }
+}
+
+/** Springs that call `draw` until they rest. */
+function springs(values: Record<string, [number, 'bouncy' | 'snappy' | 'liquidSplit']>, draw: (s: Record<string, Spring>) => void) {
+  const all: Record<string, Spring> = {}
+  for (const k in values) all[k] = new Spring(...values[k])
+  const loop = AnimationScheduler.shared()
+  let id: number | null = null
+  return {
+    all,
+    to(targets: Record<string, number>) {
+      for (const k in targets) all[k].setTarget(targets[k])
+      id ??= loop.schedule((now) => {
+        let moving = false
+        for (const k in all) moving = all[k].tick(now) || moving
+        draw(all)
+        if (!moving) id = null
+        return moving
+      })
+    },
+    stop() {
+      if (id !== null) loop.cancel(id)
+      id = null
+    },
+  }
+}
+
+/** One drop of glass per group. It slides to the button under the mouse and stretches on the way. */
+function dropIn(host: HTMLElement, items: string): Off {
+  const drop = plate('drop')
+  const stop = new AbortController()
+  let shown = false
+  let width = 28
+  const move = springs({ x: [0, 'liquidSplit'], w: [28, 'snappy'], s: [0, 'bouncy'] }, ({ x, w, s }) => {
+    const run = Math.min(0.35, Math.abs(x.velocity) / 2600)
+    // Growing by scale, because a new width means grinding a new lens.
+    const wide = w.value / width
+    drop.el.style.transform = `translateX(${(x.value + (w.value - width) / 2).toFixed(2)}px) scale(${(s.value * wide * (1 + run)).toFixed(4)}, ${(s.value * (1 - run * 0.6)).toFixed(4)})`
+  })
+  host.addEventListener('pointerover', (e) => {
+    const item = (e.target as Element).closest<HTMLElement>(items)
+    if (e.pointerType === 'touch' || !item || !host.contains(item)) return
+    const a = host.getBoundingClientRect(), b = item.getBoundingClientRect()
+    const grown = a.width / host.offsetWidth || 1
+    const x = (b.left - a.left) / grown, w = b.width / grown, h = b.height / grown
+    width = w
+    drop.el.style.width = `${w}px`
+    if (!shown) {
+      shown = true
+      move.all.x.setValue(x)
+      move.all.w.setValue(w)
+      drop.el.style.cssText = `height:${h}px;top:${(b.top - a.top) / grown}px;width:${w}px;left:0;right:auto;bottom:auto;transform:scale(0)`
+      drop.into(host)
+    }
+    move.to({ x, w, s: 1 })
+  }, { passive: true, signal: stop.signal })
+  host.addEventListener('pointerleave', () => {
+    shown = false
+    move.to({ s: 0 })
+  }, { passive: true, signal: stop.signal })
+  return () => {
+    stop.abort()
+    move.stop()
+    drop.off()
+  }
+}
+
+function bar(host: HTMLElement): Off {
+  const glass = plate('bar')
+  glass.into(host)
+  const drop = dropIn(host, 'a.MuiButton-root, button.MuiButton-root, .MuiIconButton-root')
+  return () => {
+    drop()
+    glass.off()
+  }
+}
+
+;(window as unknown as { __jfGlassMount: unknown }).__jfGlassMount = { bar, button, card }

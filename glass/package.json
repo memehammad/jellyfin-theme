@@ -2,10 +2,12 @@
   "name": "jellyfin-theme-glass",
   "private": true,
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --minify --legal-comments=inline --banner:js=\"/* Contains quick-liquid, MIT, https://github.com/amarnath3003/quickLiquid */\" --outfile=engine.js"
+    "build": "esbuild src/main.tsx --bundle --minify --jsx=automatic --define:process.env.NODE_ENV='\"production\"' --legal-comments=inline --banner:js=\"/* Contains liquid-glass (https://github.com/bilalgursen/liquid-glass), quick-liquid (https://github.com/amarnath3003/quickLiquid) and React, all MIT */\" --outfile=engine.js"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "quick-liquid": "0.2.0"
+    "quick-liquid": "0.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }

@@ -3,13 +3,11 @@
    "Liquid Glass" in the user settings menu turns it on and off. The controls that float over pictures are glass
    that bends what is behind it: the top bar, the buttons of the banner and of a title's page, and those of the hovered card.
    Not glass on purpose: badges, and anything on a plain background, where glass shows nothing.
-   The lenses move: they swell and lean towards the mouse, give way to a press, and their light follows it. A drop of glass
-   slides to the button under the mouse in the top bar and in the row on a card.
-   Phones and touch screens get the same lenses on the banner's buttons. Their top bar is plain frosted glass, and a title's
+   Phones and touch screens get the same glass on the banner's buttons. Their top bar is plain frosted glass, and a title's
    buttons stay as they are: they lie below the picture there.
    The choice is stored per browser. The engine (glass/engine.js) is only downloaded while it is on. Not for TVs.
-   The bending needs Chrome, Edge or another Chromium browser. Safari and Firefox show light frosted glass instead.
-   Lenses by quick-liquid, MIT: https://github.com/amarnath3003/quickLiquid
+   Buttons by Bilal Gürsen, MIT: https://github.com/bilalgursen/liquid-glass
+   Top bar by quick-liquid, MIT: https://github.com/amarnath3003/quickLiquid
    ===================================================================================================================== */
 (function () {
     'use strict';
@@ -80,8 +78,7 @@
         '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
         '}',
         /* Cards: always styled like this, so nothing changes shape while the mouse is on one. Only the card under the mouse
-           has lenses: hundreds of invisible ones would slow the page down. The controls must not fade in, because a lens
-           sees nothing behind a parent that is partly transparent. They swell instead. */
+           has glass. */
         CARD + '{ background: rgba(0, 0, 0, 0.2) !important; }',
         CARD + '> .cardOverlayFab-primary {',
         '  width: 48px !important; height: 48px !important; padding: 0 !important; top: 50% !important;',
@@ -106,24 +103,22 @@
         CARD + '> .cardOverlayFab-primary .cardOverlayButtonIcon.cardOverlayButtonIcon.cardOverlayButtonIcon {',
         '  width: 48px !important; height: 48px !important; font-size: 28px !important; line-height: 48px !important;',
         '}',
-        CARD + ':is([data-active="true"], [data-isfavorite="true"], [data-played="true"]) .cardOverlayButtonIcon.cardOverlayButtonIcon {',
+        /* Icons are black or white after what is behind the glass, as in the library */
+        CARD + '[data-glass-tone="light"] .cardOverlayButtonIcon.cardOverlayButtonIcon.cardOverlayButtonIcon {',
+        '  color: #171717 !important; text-shadow: none !important;',
+        '}',
+        CARD + ':is([data-active="true"], [data-isfavorite="true"], [data-played="true"]) .cardOverlayButtonIcon.cardOverlayButtonIcon.cardOverlayButtonIcon.cardOverlayButtonIcon {',
         '  color: rgb(var(--accent)) !important;',
         '}',
         CARD + '{ transition: none !important; }',
-        /* The lenses */
+        /* The top bar's lenses. No blend mode in them, and no partly transparent parent: it would blind them. */
         '.jf-plate.jf-plate { position: absolute !important; inset: 0; z-index: -1; pointer-events: none; margin: 0; }',
         '.jf-plate .ql-content { display: none; }',
         /* A hairline of light on the edge */
         '.jf-plate::before {',
         '  content: ""; position: absolute; inset: 0; border-radius: inherit;',
         '  box-shadow: inset 0.5px 1px 0.5px rgba(255, 255, 255, 0.6), inset -0.5px -1px 0.5px rgba(255, 255, 255, 0.3), inset 0 0 0 0.5px rgba(255, 255, 255, 0.2);',
-        '}',
-        /* The glow under the mouse. No blend mode here: it would blind the lens. */
-        '.jf-plate::after {',
-        '  content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.25s;',
-        '  background: radial-gradient(circle 60px at var(--x, 50%) var(--y, 50%), rgba(255, 255, 255, 0.2), transparent);',
-        '}',
-        ':hover > .jf-plate:not(.jf-plate-bar, .jf-plate-drop)::after { opacity: 1; }'
+        '}'
     ].join('\n');
     document.head.appendChild(style);
 
@@ -132,7 +127,8 @@
     }
 
     function supported() {
-        return root.classList.contains('layout-desktop') || root.classList.contains('layout-mobile');
+        return (root.classList.contains('layout-desktop') || root.classList.contains('layout-mobile'))
+            && !!window.WebGL2RenderingContext;
     }
 
     function touch() {
@@ -172,10 +168,7 @@
             host = bar;
             root.classList.add('jf-glass');
             root.classList.toggle('jf-glass-touch', touch());
-            if (!touch()) {
-                unmount = window.__jfGlassMount.mount(bar, 'bar');
-                window.__jfGlassMount.warm();
-            }
+            unmount = touch() ? null : window.__jfGlassMount.bar(bar);
             dressButtons();
         }, function () { failed = true; });
     }
@@ -205,7 +198,7 @@
             if (glazed.has(el)) return;
             var kind = el.classList.contains('btnPlay') ? 'main' : 'round';
             el.classList.add('jf-glass-' + kind);
-            glazed.set(el, window.__jfGlassMount.mount(el, kind));
+            glazed.set(el, window.__jfGlassMount.button(el, kind));
         });
     }
 
