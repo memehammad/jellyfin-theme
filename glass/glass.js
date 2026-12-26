@@ -1,6 +1,7 @@
 /* =====================================================================================================================
-   LIQUID GLASS HEADER for Jellyfin (optional, off by default)
-   Adds a switch to the user settings page. While it is on, the top bar floats and bends what scrolls behind it.
+   LIQUID GLASS for Jellyfin (optional, off by default)
+   Adds a switch to the user settings page. While it is on, the top bar and the buttons of the
+   hovered card are glass that bends what is behind it.
    The choice is stored per browser. The engine (glass/engine.js) is only downloaded when the switch is on.
    Glass by Bilal Gürsen, MIT: https://github.com/bilalgursen/liquid-glass
    ===================================================================================================================== */
@@ -9,7 +10,7 @@
     if (window.__jfGlass) return;
     window.__jfGlass = true;
 
-    var KEY = 'jfThemeGlassHeader';
+    var KEY = 'jfThemeGlass';
     var BASE = document.currentScript.src.replace(/[^/]*$/, '');
     var root = document.documentElement;
     var unmount = null;
@@ -27,6 +28,16 @@
         '}',
         'html.jf-glass div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root:first-child {',
         '  top: 9px !important; left: 20px !important;',
+        '}',
+        /* hovered card: less dimming, and the glass replaces the dark circles */
+        '.card.card.jf-glass-card .cardOverlayContainer { background: rgba(0, 0, 0, 0.2) !important; }',
+        '.card.card.jf-glass-card .cardOverlayFab-primary { overflow: visible !important; }',
+        '.card.card.jf-glass-card .cardOverlayButton-br { z-index: 1; border-radius: 999px; right: 6px !important; bottom: 6px !important; }',
+        '.card.card.jf-glass-card .cardOverlayFab-primary,',
+        '.card.card.jf-glass-card .cardOverlayFab-primary .cardOverlayButtonIcon,',
+        '.card.card.jf-glass-card .cardOverlayButton-br .cardOverlayButtonIcon {',
+        '  background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
+        '  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));',
         '}'
     ].join('\n');
     document.head.appendChild(style);
@@ -57,6 +68,7 @@
 
     function stop() {
         root.classList.remove('jf-glass');
+        clearCard();
         if (unmount) unmount();
         unmount = null;
         host = null;
@@ -71,9 +83,40 @@
             stop();
             host = bar;
             root.classList.add('jf-glass');
-            unmount = window.__jfGlassMount(bar);
+            unmount = window.__jfGlassMount(bar, 'bar');
         }, function () { failed = true; });
     }
+
+    /* The hovered card: only one at a time has glass, and it goes when the mouse leaves */
+    var card = null;
+    var cardOff = [];
+    var cardTimer = 0;
+
+    function clearCard() {
+        clearTimeout(cardTimer);
+        cardOff.forEach(function (off) { off(); });
+        cardOff = [];
+        if (card) card.classList.remove('jf-glass-card');
+        card = null;
+    }
+
+    document.addEventListener('mouseover', function (e) {
+        var next = e.target.closest ? e.target.closest('.card') : null;
+        if (next === card) return;
+        clearCard();
+        if (!next || !host || !window.__jfGlassMount) return;
+        card = next;
+        cardTimer = setTimeout(function () {                    /* not for cards the mouse only passes */
+            if (!next.isConnected) return;
+            var play = next.querySelector('.cardOverlayContainer > .cardOverlayFab-primary');
+            var row = next.querySelector('.cardOverlayContainer > .cardOverlayButton-br');
+            if (!play && !row) return;
+            next.classList.add('jf-glass-card');
+            if (play) cardOff.push(window.__jfGlassMount(play, 'play'));
+            if (row && row.offsetWidth) cardOff.push(window.__jfGlassMount(row, 'row'));
+        }, 80);
+    }, { passive: true });
+    document.documentElement.addEventListener('mouseleave', clearCard);
 
     /* The switch on the user settings page */
     function addSwitch() {
