@@ -2842,7 +2842,7 @@ progress {
     flex-wrap: wrap !important;
 }
 
-.layout-mobile .btnPlay.detailButton {
+.layout-mobile .mainDetailButtons .btnPlay.detailButton {
     position: static;
     flex-direction: row !important;
     flex: 0 0 100% !important;
@@ -2860,7 +2860,7 @@ progress {
         flex-wrap: nowrap !important;
     }
 
-    .layout-mobile .btnPlay.detailButton {
+    .layout-mobile .mainDetailButtons .btnPlay.detailButton {
         flex: 0 1 24em !important;
         margin: 0 !important;
     }
@@ -2870,7 +2870,7 @@ progress {
     }
 }
 
-.layout-mobile .btnPlay.detailButton::after {
+.layout-mobile .mainDetailButtons .btnPlay.detailButton::after {
     content: attr(title) !important;
     margin: 0 10px 0 2px !important;
     color: #000 !important;
