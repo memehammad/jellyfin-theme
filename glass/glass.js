@@ -90,8 +90,8 @@
         '  width: 48px !important; height: 48px !important; min-width: 0 !important; padding: 0 !important; margin: 0 6px !important; border-radius: 999px !important;',
         '}',
         /* How far something is watched: a bead of light at the end of the slim bar */
-        'html.jf-glass .itemProgressBar { height: 6px; background: rgba(20, 20, 30, 0.4) !important; -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), 0 1px 3px rgba(0, 0, 0, 0.35); }',
-        'html.jf-glass .itemProgressBarForeground { min-width: 6px; background: radial-gradient(circle at calc(100% - 3px) 50%, #fff 0 1.5px, rgba(255, 255, 255, 0) 9px), rgb(var(--accent)); }',
+        'html.jf-glass .itemProgressBar, html.jf-glass .card .itemLinearProgress.itemLinearProgress.itemLinearProgress { height: 6px; background: rgba(20, 20, 30, 0.4) !important; -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), 0 1px 3px rgba(0, 0, 0, 0.35); }',
+        'html.jf-glass .itemProgressBarForeground, html.jf-glass .card .itemLinearProgress > .MuiLinearProgress-bar.MuiLinearProgress-bar.MuiLinearProgress-bar { min-width: 6px; background: radial-gradient(circle at calc(100% - 3px) 50%, #fff 0 1.5px, rgba(255, 255, 255, 0) 9px), rgb(var(--accent)); }',
         /* Pause and the dots on the banner */
         'html.jf-glass .pause-button.jf-glass-round.jf-glass-round.jf-glass-round { padding: 8px; margin: -8px; box-sizing: content-box; border-radius: 999px !important; }',
         'html.jf-glass .dots-container.jf-glass-row {',
@@ -164,6 +164,10 @@
         '  color: rgb(var(--accent)) !important;',
         '}',
         CARD + '{ transition: none !important; }',
+        /* The poster of a library page stands in a box without a height, which the glass passes over when it looks behind itself */
+        'html.jf-glass .cardImageContainer > div:has(> img) { position: absolute; inset: 0; }',
+        /* The bar hangs a little lower as glass */
+        'html.jf-glass .libraryPage .padded-bottom-page { padding-top: 12px; }',
         /* The top bar's lenses. No blend mode in them, and no partly transparent parent: it would blind them. */
         '.jf-plate.jf-plate { position: absolute !important; inset: 0; z-index: -1; pointer-events: none; margin: 0; }',
         '.jf-plate .ql-content { display: none; }',

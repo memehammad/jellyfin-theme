@@ -2206,6 +2206,10 @@ progress {
 }
 
 /* The buttons of the hovered card: one pill, and Play in the middle */
+.layout-desktop .cardOverlayContainer.cardOverlayContainer {
+    background: rgba(0, 0, 0, .28);
+}
+
 .layout-desktop .cardOverlayContainer > .cardOverlayButton-br {
     left: 50%;
     right: auto;
@@ -2274,6 +2278,80 @@ progress {
 
 .layout-desktop .cardOverlayFab-primary:hover .cardOverlayButtonIcon.cardOverlayButtonIcon {
     color: rgb(var(--darkest)) !important;
+}
+
+/* The library pages draw the same bar and buttons with other elements */
+.card .itemLinearProgress.itemLinearProgress {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 1;
+    width: auto;
+    height: 5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .3);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    transition: left .32s cubic-bezier(.3, .9, .3, 1), right .32s cubic-bezier(.3, .9, .3, 1), opacity .16s ease;
+}
+
+.card .itemLinearProgress > .MuiLinearProgress-bar.MuiLinearProgress-bar {
+    border-radius: 99px;
+    background: rgb(var(--accent));
+}
+
+.cardImageContainer:has(> .itemLinearProgress)::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 56px;
+    border-radius: 0 0 var(--rounding) var(--rounding);
+    background: linear-gradient(transparent, rgba(0, 0, 0, .5));
+    pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .layout-desktop .card:hover .itemLinearProgress.itemLinearProgress {
+        left: calc(50% - 52px);
+        right: calc(50% - 52px);
+        opacity: 0;
+        transition: left .2s cubic-bezier(.5, 0, .3, 1), right .2s cubic-bezier(.5, 0, .3, 1), opacity .1s ease .1s;
+    }
+}
+
+.layout-mobile .cardScalable:has(.cardOverlayButton-br) .itemLinearProgress.itemLinearProgress {
+    right: 54px;
+}
+
+.layout-desktop .cardOverlayButton-br > .cardOverlayButton > svg {
+    width: 18px;
+    height: 18px;
+    color: #fff;
+}
+
+.layout-desktop .cardOverlayFab-primary > svg {
+    width: 28px;
+    height: 28px;
+    color: #fff;
+}
+
+.layout-desktop .cardOverlayFab-primary:hover > svg {
+    color: rgb(var(--darkest));
+}
+
+.layout-mobile .cardOverlayButton-br > .cardOverlayButton.MuiIconButton-root {
+    width: 34px;
+    height: 34px;
+    margin: 0 8px 8px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: rgb(var(--accent));
+    background: rgba(17, 17, 27, .6);
+}
+
+.MuiToolbar-root .MuiButtonGroup-text > .MuiButtonGroup-grouped {
+    border-color: transparent !important;
 }
 
 /* On phones the bar ends before the play button in the corner */
