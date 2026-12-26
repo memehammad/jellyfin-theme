@@ -53,6 +53,8 @@
         'html.jf-glass .jf-glass-round.jf-glass-round.jf-glass-round, html.jf-glass .jf-glass-main.jf-glass-main.jf-glass-main {',
         '  background: transparent !important; border: 0 !important; box-shadow: none !important; overflow: visible !important;',
         '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; opacity: 1 !important;',
+        /* The glass is cut to the button's shape at once, so the shape must not still be on its way */
+        '  transition: none !important;',
         '}',
         'html.jf-glass .jf-glass-main.jf-glass-main.jf-glass-main { border-radius: 999px !important; }',
         'html.jf-glass :is(.jf-glass-round, .jf-glass-main), html.jf-glass :is(.jf-glass-round, .jf-glass-main)::before,',
