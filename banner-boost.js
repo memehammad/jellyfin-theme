@@ -20,6 +20,7 @@
 
     /* The parts of the plugin's own functions that identify its two sign-in checks */
     var SIGN_IN_CHECKS = /Starting slideshow initialization|Stopping slideshow/;
+    var VIEWS = 0; // the first question
     var QUESTIONS = [
         /\/Users\/[^/?]+\/Views(\?|$)/i,
         /\/Items\?IncludeItemTypes=CollectionFolder&/i,
@@ -62,8 +63,7 @@
     function store(key, question, response) {
         if (!response.ok) return;
         response.clone().text().then(function (body) {
-            var data = JSON.parse(body);
-            if (!data.Items || !data.Items.length) return;
+            if (!Array.isArray(JSON.parse(body).Items)) return;
             /* Only one answer per question, so changed settings or another user leave nothing behind */
             Object.keys(localStorage).forEach(function (other) {
                 if (other.indexOf(PREFIX + question + ':') === 0) localStorage.removeItem(other);
@@ -78,8 +78,9 @@
         function ask() { return originalFetch.apply(self, args); }
 
         var question = typeof url === 'string' ? QUESTIONS.findIndex(function (q) { return q.test(url); }) : -1;
-        /* Others ask similar questions. They get the server's answer. */
-        if (question < 0 || !/mediaBarEnhanced/i.test(new Error().stack)) return ask();
+        if (question < 0) return ask();
+        /* Jellyfin itself and other plugins ask for the libraries too. They get the server's answer. */
+        if (question === VIEWS && !/mediaBarEnhanced/i.test(new Error().stack)) return ask();
         var user = userId();
         if (!user) return ask();
 
