@@ -180,6 +180,8 @@
         /* The top bar's lenses. No blend mode in them, and no partly transparent parent: it would blind them. */
         '.jf-plate.jf-plate { position: absolute !important; inset: 0; z-index: -1; pointer-events: none; margin: 0; }',
         '.jf-plate .ql-content { display: none; }',
+        /* Jellyfin keeps its closed menus in the page */
+        '.MuiPopover-root[aria-hidden="true"] .jf-plate { display: none; }',
         /* Some browsers let the lens show past its round ends */
         '.jf-plate > .ql-lens { clip-path: inset(0 round 999px); }',
         '.jf-plate-bar > .ql-lens { clip-path: inset(0 round 24px); }',
@@ -303,22 +305,18 @@
         setTimeout(function () { all.forEach(function (el) { el.dispatchEvent(new Event('glass-measure')); }); }, 900);
     }, true);
 
-    /* The tubes, as long as they are on screen */
+    /* The tubes, from the first time they are near the screen. They keep their glass when scrolled away: grinding it
+       again each time made scrolling stutter. */
     var tubes = new Map();
     var seen = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
             var el = entry.target;
-            if (entry.isIntersecting && host && el.isConnected) {
-                if (tubes.get(el)) return;
-                el.classList.add('jf-glass-tube');
-                tubes.set(el, window.__jfGlassMount.button(el, 'tube'));
-            } else if (tubes.get(el)) {
-                tubes.get(el)();
-                tubes.set(el, null);
-                el.classList.remove('jf-glass-tube');
-            }
+            if (!entry.isIntersecting || !host || !el.isConnected || tubes.get(el)) return;
+            seen.unobserve(el);
+            el.classList.add('jf-glass-tube');
+            tubes.set(el, window.__jfGlassMount.button(el, 'tube'));
         });
-    }, { rootMargin: '100px' });
+    }, { rootMargin: '200px' });
 
     function clearTubes() {
         tubes.forEach(function (off, el) { if (off) off(); seen.unobserve(el); el.classList.remove('jf-glass-tube'); });

@@ -61,7 +61,7 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
   // The picture behind a title's page comes in after the page.
   if (!own.backdrop) lookFor(400, 1100, 2000, 3000)
   // So may a poster.
-  if (kind === 'tube') lookFor(300, 1200, 3000)
+  if (kind === 'tube') lookFor(300, 1500)
   // The banner's arrows stay while the pictures behind them fade from one to the next.
   const slides = host.closest('.slide') ? null : host.closest('#slides-container')
   const turned = new MutationObserver((changes) => {
