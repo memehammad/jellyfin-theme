@@ -49,7 +49,11 @@ What is glass, and what is not:
 - Clear glass that bends what is behind it, with colour fringes at the rim: the round buttons on the banner and on a
   title's page, the banner's arrows, and the play button and button row of the hovered card.
 - The same in the accent colour: Play on the banner and on a title's page, the main action there.
-- Frosted glass with a bent rim: the top bar and the menus, because text lies behind them.
+- The same, a little tinted for the text on it: menus, dialogs and the bar that shows what is playing. That bar is frosted while the
+  page scrolls and glass again when it rests, because copying the page with every frame made scrolling slow.
+- Frosted glass with a bent rim: the top bar, because the page scrolls behind it.
+- Only frosted: the player's controls, because glass that copies a running film makes it stutter. On phones also menus, dialogs and
+  the bar that shows what is playing.
 - How far something is watched: a slim bar with a light at its end. On the hovered card it draws together into the row
   of buttons.
 - Small things on cards: how many episodes are left, the tick, "remove", and on phones the button in the corner. Only cards in view have lenses, and none are made while the page scrolls.
@@ -60,7 +64,7 @@ the mouse in the top bar and in the card's button row.
 
 It is off by default. "Liquid Glass" at the bottom of the user settings menu (click your picture) turns it on, for that browser only.
 In the TV layout (Jellyfin Media Player, Jellyfin Desktop) it has its own switch in the same place, off by default too:
-the capsules at the top, the banner and a title's buttons are glass, and the button in focus is lit by a ring. The buttons need WebGL2. The bent rim of the top bar needs a Chromium browser
+the capsules at the top, Back and Home, the banner and a title's buttons are glass, and the button in focus is lit by a ring. The buttons need WebGL2; without it they are frosted. The bent rim of the top bar needs a Chromium browser
 (Chrome, Edge); Safari and Firefox show light frosted glass there.
 
 On phones and touch screens the banner's buttons are the same glass. The top bar is frosted glass in
@@ -82,7 +86,7 @@ more of the same library:
 
 Jellyfin's own controls stay in the page, hidden, and still do the work: the glass reads them and presses them
 (`glass/src/lab.tsx`, `glass/src/lab.css`). Menus with more than 16 entries and the video player stay as they are.
-It loads `lab.js` instead of `engine.js`, about twice as large.
+It loads `lab.js` instead of `engine.js`, about twice as large. Should that fail to load, the normal glass shows.
 
 Two libraries, both MIT:
 
