@@ -40,13 +40,13 @@ const BURST = { anticipation: 0.32, pull: 34, inhale: 70, gatherGlow: 0.5, ampli
 let starting = false
 let passing = false
 
-type Film = { id?: string; name: string; picture: string }
+type Film = { id?: string; name: string; picture: string; logo?: string }
 const urlOf = (el: Element | null) => (el ? getComputedStyle(el).backgroundImage.match(/url\("([^"]+)"\)/)?.[1] ?? '' : '')
 
 /** What a play button starts, if it is something to watch. */
 function filmOf(button: Element): Film | null {
   const slide = button.closest('.slide')
-  if (slide) return { id: slide.getAttribute('data-item-id') ?? undefined, name: '', picture: slide.querySelector<HTMLImageElement>('img.backdrop')?.currentSrc ?? '' }
+  if (slide) return { name: '', logo: slide.querySelector<HTMLImageElement>('img.logo')?.currentSrc, picture: slide.querySelector<HTMLImageElement>('img.backdrop')?.currentSrc ?? '' }
   const card = button.closest<HTMLElement>('.card')
   if (card) {
     const { type, id } = card.dataset
@@ -72,7 +72,8 @@ function stage(film: Film) {
   const api = (window as unknown as { ApiClient?: { getUrl(path: string): string } }).ApiClient
   const logo = new Image()
   logo.onload = () => title.replaceChildren(logo)
-  if (api && film.id) logo.src = api.getUrl(`Items/${film.id}/Images/Logo`)
+  if (film.logo) logo.src = film.logo
+  else if (api && film.id) logo.src = api.getUrl(`Items/${film.id}/Images/Logo`)
   document.body.append(el)
 
   html.classList.add('jf-lab-staged')
@@ -83,6 +84,7 @@ function stage(film: Film) {
     if (signal.aborted) return
     stop.abort()
     clearTimeout(late)
+    if (quick) showing = null
     dialogs.disconnect()
     html.classList.remove('jf-lab-staged')
     el.classList.add(quick ? 'jf-lab-stage-off' : 'jf-lab-stage-open')
@@ -278,7 +280,6 @@ function rise(page: HTMLElement, wait: number) {
 function moved() {
   const now = location.hash
   if (before.startsWith('#/video') && !now.startsWith('#/video')) closeFilm()
-  if (now.startsWith('#/video') && !showing) showing = null
   const step = placeOf(now) - placeOf(before)
   if (step) side = Math.sign(step)
   before = now
