@@ -43,7 +43,12 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
   const own: Pick<GlassLayerProps, 'backdrop' | 'except'> = host.closest(PICTURE) ? { backdrop: PICTURE, except: FRONT } : { except: OVER }
   const optics = kind === 'main' || kind === 'badge' ? { tintColor: accent() } : undefined
   // (At once, and not when React finds time: the mouse is on the card already.)
-  flushSync(() => root.render(createPortal(<GlassLayer material="clear" optics={optics} {...own} {...LOOK[kind]} />, host)))
+  const draw = (pulse: number) => root.render(createPortal(<GlassLayer material="clear" optics={optics} pulse={pulse} {...own} {...LOOK[kind]} />, host))
+  flushSync(() => draw(0))
+  // The library's own answer to something that was done: the glass swells and lights up once.
+  let pulses = 0
+  const answer = () => draw(++pulses)
+  host.addEventListener('jf-pulse', answer)
 
   // The library's own signal for "look at this glass and what is behind it again".
   const look = () => host.dispatchEvent(new Event('glass-measure'))
@@ -71,6 +76,7 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
     cancelAnimationFrame(frame)
     timers.forEach(clearTimeout)
     turned.disconnect()
+    host.removeEventListener('jf-pulse', answer)
     root.unmount()
     delete host.dataset.glassHost
   }

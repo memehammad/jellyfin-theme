@@ -331,6 +331,12 @@
     document.addEventListener('click', function (e) {
         var pressed = host && e.target.closest && e.target.closest('.jf-glass-round, .jf-glass-main, .cardOverlayButton-br > .cardOverlayButton');
         if (!pressed || calm.matches || !pressed.matches('.mainDetailButtons > *, .button-container > *, .cardOverlayButton-br > *')) return;
+        /* The experimental glass keeps to what its library does by itself */
+        if (experimental()) {
+            var lens = pressed.closest('[data-glass-host]');
+            if (lens) lens.dispatchEvent(new Event('jf-pulse'));
+            return;
+        }
         var all = Array.prototype.filter.call(pressed.parentElement.children, function (el) { return el.offsetWidth; });
         var at = all.indexOf(pressed);
         var room = pressed.matches('.cardOverlayButton') ? 0.35 : 1;
