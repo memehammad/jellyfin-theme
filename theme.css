@@ -965,6 +965,41 @@ div.custom-scroller-container {
     animation-timing-function: steps(70) !important;
 }
 
+/* The banner's dots: the one that is on grows into a capsule, and the time left runs inside it instead of on a second line below */
+@supports (left: anchor(left)) {
+    :root:not(.layout-tv) .dots-container.dots-container > .dot {
+        flex: none;
+        width: 7px;
+        height: 7px;
+        margin: 0 4px;
+        transform: none;
+        transition: width .45s cubic-bezier(.3, 1.3, .5, 1), background-color .3s;
+    }
+
+    :root:not(.layout-tv) .dots-container.dots-container > .dot.active {
+        anchor-name: --jf-dot;
+        width: 28px;
+        border-radius: 99px;
+        background: transparent;
+    }
+
+    :root:not(.layout-tv) .dots-container.dots-container > .media-bar-progress-bar.progress-bar-dots {
+        position-anchor: --jf-dot;
+        inset: anchor(top) auto auto anchor(left);
+        width: anchor-size(width);
+        height: 7px;
+        margin: 0;
+        border-radius: 99px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, .3);
+    }
+
+    :root:not(.layout-tv) .dots-container.dots-container .media-bar-progress-fill {
+        border-radius: 99px;
+        background: #fff;
+    }
+}
+
 /* Home/Discover bar from KefinTweaks: the selected label in the accent colour instead of Jellyfin's blue */
 .kefin-home-category-item.is-active .kefin-home-category-btn-label {
     color: rgb(var(--accent)) !important;

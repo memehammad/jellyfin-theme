@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { createPortal, flushSync } from 'react-dom'
 import { GlassLayer, type GlassLayerProps } from './vendor/glass-layer'
 
-type Kind = 'main' | 'round' | 'play' | 'row'
+type Kind = 'main' | 'round' | 'play' | 'row' | 'small' | 'badge'
 type Off = () => void
 
 /* ---------- buttons over pictures ---------- */
@@ -23,10 +23,13 @@ const LOOK: Record<Kind, GlassLayerProps> = {
   round: { surface: 'liquid', tint: 0, pull: false },
   play: { surface: 'liquid', tint: 0.12, blur: 1.2 },
   row: { surface: 'liquid', tint: 0.15, blur: 2 },
+  // Many at once, on every card in view
+  small: { surface: 'liquid', tint: 0.14, blur: 1.2, pull: false },
+  badge: { surface: 'liquid', tint: 0.62, blur: 1.5, pull: false, swell: false },
 }
 /** What a button lies on, and what of it is in front of the glass. A title's page has no such box: there it is the page. */
 const PICTURE = '.cardBox, .slide, #slides-container'
-const FRONT = '.cardOverlayButton, .cardOverlayButton-br, .button-container, .arrow, .innerCardFooter, .pause-button, .dots-container, .media-bar-progress-bar'
+const FRONT = '.cardOverlayButton, .cardOverlayButton-br, .cardIndicators, .button-container, .arrow, .innerCardFooter, .pause-button, .dots-container, .media-bar-progress-bar'
 /** What may lie over the page when its glass looks again */
 const OVER = '.dialogContainer, .dialogBackdrop, .MuiPopover-root, header'
 
@@ -38,7 +41,7 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
   const root = createRoot(document.createElement('div'))
   host.dataset.glassHost = ''
   const own: Pick<GlassLayerProps, 'backdrop' | 'except'> = host.closest(PICTURE) ? { backdrop: PICTURE, except: FRONT } : { except: OVER }
-  const optics = kind === 'main' ? { tintColor: accent() } : undefined
+  const optics = kind === 'main' || kind === 'badge' ? { tintColor: accent() } : undefined
   // (At once, and not when React finds time: the mouse is on the card already.)
   flushSync(() => root.render(createPortal(<GlassLayer material="clear" optics={optics} {...own} {...LOOK[kind]} />, host)))
 
@@ -73,8 +76,9 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
   }
 }
 
-function card(play: HTMLElement | null, row: HTMLElement | null): Off {
+function card(play: HTMLElement | null, row: HTMLElement | null, remove: HTMLElement | null): Off {
   const offs: Off[] = []
+  if (remove?.offsetWidth) offs.push(button(remove, 'small', 450))
   if (play) offs.push(button(play, 'play', 450))
   if (row?.offsetWidth) offs.push(button(row, 'row', 450))
   return () => offs.forEach((off) => off())
@@ -183,7 +187,8 @@ function dropIn(host: HTMLElement, items: string): Off {
       shown = true
       move.all.x.setValue(x)
       move.all.w.setValue(w)
-      drop.el.style.cssText = `height:${h}px;top:${(b.top - a.top) / grown}px;width:${w}px;left:0;right:auto;bottom:auto;transform:scale(0)`
+      // (One by one: the lens keeps its own styles on this element, its round ends too.)
+      Object.assign(drop.el.style, { height: `${h}px`, top: `${(b.top - a.top) / grown}px`, left: '0', right: 'auto', bottom: 'auto', transform: 'scale(0)' })
       drop.into(host)
     }
     move.to({ x, w, s: 1 })

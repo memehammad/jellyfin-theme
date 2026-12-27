@@ -9,6 +9,7 @@ import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import css from './lab.out.css'
 import './main'
+import { COLORS, startMoves, stopMoves } from './moves'
 import { getGlassEngine } from './vendor/engine'
 import { RangeSlider } from './vendor/controls/RangeSlider'
 import { Switch } from './vendor/controls/Switch'
@@ -349,6 +350,8 @@ function controls() {
   })
   page.querySelectorAll<HTMLInputElement>('.sliderContainer input[type="range"]').forEach((input) => {
     const around = input.closest<HTMLElement>('.sliderContainer')
+    // (Not the player's: its bars show chapters, previews and what is loaded.)
+    if (input.closest('#videoOsdPage, .nowPlayingBar, .nowPlayingPage')) return
     if (drawn.has(input) || !around || !around.offsetWidth) return
     const box = place(around.parentElement!, around)
     const draw = () =>
@@ -478,6 +481,7 @@ function start() {
   addEventListener('pointerdown', remember, true)
   addEventListener('contextmenu', remember, true)
   addEventListener('keydown', remember, true)
+  startMoves()
   watch.observe(document.body, { subtree: true, childList: true, attributeFilter: ['aria-hidden', 'class'] })
   addEventListener('hashchange', turned)
   document.addEventListener('viewshow', turned)
@@ -492,6 +496,7 @@ function stop() {
   removeEventListener('pointerdown', remember, true)
   removeEventListener('contextmenu', remember, true)
   removeEventListener('keydown', remember, true)
+  stopMoves()
   removeEventListener('hashchange', turned)
   document.removeEventListener('viewshow', turned)
   open.forEach((close) => close())
@@ -510,8 +515,6 @@ const turned = () => {
   setTimeout(() => { if (on) controls() }, 300)
 }
 
-/** The theme's own: mauve, accent, pink, white */
-const COLORS = ['#7c5cd6', '#ee99a0', '#f5bde6', '#ffffff']
 /** The one moment that earns it: a wave runs over the page from the switch, and behind it the page is made of glass. */
 function sweep(from: Element, change: () => void) {
   const r = from.getBoundingClientRect()
