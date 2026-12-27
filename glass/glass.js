@@ -6,7 +6,9 @@
    Not glass on purpose: anything on a plain background, where glass shows nothing.
    Phones and touch screens get the same glass on the banner's buttons. Their top bar is plain frosted glass, and a title's
    buttons stay as they are: they lie below the picture there.
-   The choice is stored per browser. The engine (glass/engine.js) is only downloaded while it is on. Not for TVs.
+   The TV layout (Jellyfin Media Player) gets the same glass on a title's buttons, the banner and the capsules at the top.
+   There is no mouse there: the button in focus is lit instead.
+   The choice is stored per browser. The engine (glass/engine.js) is only downloaded while it is on.
    Buttons by Bilal Gürsen, MIT: https://github.com/bilalgursen/liquid-glass
    Top bar by quick-liquid, MIT: https://github.com/amarnath3003/quickLiquid
    ===================================================================================================================== */
@@ -63,6 +65,19 @@
         '  -webkit-backdrop-filter: blur(14px) saturate(1.6) !important; backdrop-filter: blur(14px) saturate(1.6) !important;',
         '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 24px rgba(0, 0, 0, 0.35) !important;',
         '}',
+        /* TV: the capsules at the top hold the glass, so no frosted background of their own */
+        'html.jf-glass.layout-tv .skinHeader :is(.headerRight, .headerTabs).headerRight, html.jf-glass.layout-tv .skinHeader .headerTabs.headerTabs {',
+        '  position: relative; isolation: isolate; overflow: visible !important; background: transparent !important;',
+        '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
+        '}',
+        /* TV: no mouse, so the button in focus is lit: a ring of light and a little larger */
+        'html.jf-glass.layout-tv :is(.jf-glass-round, .jf-glass-main).jf-glass-round:focus, html.jf-glass.layout-tv .jf-glass-main.jf-glass-main:focus {',
+        '  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 18px rgba(var(--accent), 0.7) !important; transform: scale(1.12);',
+        '}',
+        /* TV: the buttons grow with the TV layout's larger text */
+        'html.jf-glass.layout-tv .mainDetailButtons > .jf-glass-round.jf-glass-round.jf-glass-round { width: 2.5em !important; height: 2.5em !important; margin: 0 0.3em !important; }',
+        'html.jf-glass.layout-tv .mainDetailButtons > .jf-glass-main.jf-glass-main.jf-glass-main.jf-glass-main { height: 2.5em !important; padding: 0 1.1em !important; margin: 0 0.6em 0 0 !important; }',
+        'html.jf-glass.layout-tv .skinHeader .headerRight .headerButton:focus { background: rgba(255, 255, 255, 0.22) !important; border-radius: 999px; }',
         /* Banner and title page: the round buttons, the arrows, and Play in the accent colour, the main action */
         'html.jf-glass .jf-glass-round.jf-glass-round.jf-glass-round, html.jf-glass .jf-glass-main.jf-glass-main.jf-glass-main {',
         '  background: transparent !important; border: 0 !important; box-shadow: none !important; overflow: visible !important;',
@@ -215,6 +230,7 @@
         /* Some browsers let the lens show past its round ends */
         '.jf-plate > .ql-lens { clip-path: inset(0 round 999px); }',
         '.jf-plate-bar > .ql-lens { clip-path: inset(0 round 24px); }',
+        '.layout-tv .jf-plate-bar > .ql-lens { clip-path: inset(0 round 999px); }',
         '.jf-plate-menu > .ql-lens { clip-path: inset(0 round 20px); }',
         /* A hairline of light on the edge */
         '.jf-plate::before {',
@@ -232,13 +248,27 @@
     function experimental() { return wanted() && chosen(LAB); }
 
     function supported() {
-        return (root.classList.contains('layout-desktop') || root.classList.contains('layout-mobile'))
+        return (root.classList.contains('layout-desktop') || root.classList.contains('layout-mobile') || isTv())
             && !!window.WebGL2RenderingContext;
     }
 
+    function isTv() { return root.classList.contains('layout-tv'); }
+
     function touch() {
-        return root.classList.contains('layout-mobile')
-            || !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        return !isTv() && (root.classList.contains('layout-mobile')
+            || !window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+    }
+
+    /* The TV layout has Jellyfin's older header: the capsule of buttons on the right, and the tabs */
+    function header() {
+        return isTv() ? document.querySelector('.skinHeader .headerRight') : document.querySelector('#reactRoot header.MuiAppBar-root');
+    }
+
+    function tvBar() {
+        var offs = Array.prototype.map.call(document.querySelectorAll('.skinHeader :is(.headerRight, .headerTabs)'), function (el) {
+            return window.__jfGlassMount.bar(el);
+        });
+        return function () { offs.forEach(function (off) { off(); }); };
     }
 
     function loadEngine() {
@@ -270,7 +300,7 @@
     }
 
     function update() {
-        var bar = document.querySelector('#reactRoot header.MuiAppBar-root');
+        var bar = header();
         if (!wanted() || !supported() || failed || !bar) { stop(); return; }
         if (bar === host && (!experimental() || window.__jfGlassLab)) {
             root.classList.add('jf-glass');
@@ -284,7 +314,7 @@
             host = bar;
             root.classList.add('jf-glass');
             root.classList.toggle('jf-glass-touch', touch());
-            unmount = touch() ? null : window.__jfGlassMount.bar(bar);
+            unmount = isTv() ? tvBar() : touch() ? null : window.__jfGlassMount.bar(bar);
             dressButtons();
             dressLab();
             lookAround();
@@ -467,7 +497,7 @@
         var next = e.target.closest ? e.target.closest('.card') : null;
         if (next === card) return;
         clearCard();
-        if (!next || !host || touch()) return;
+        if (!next || !host || touch() || isTv()) return;
         card = next;
         cardOff = window.__jfGlassMount.card(
             next.querySelector('.cardOverlayContainer > .cardOverlayFab-primary'),
