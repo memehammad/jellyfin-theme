@@ -204,6 +204,12 @@
         '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
         '}',
         'html.jf-glass .MuiPopover-paper:not(.MuiMenu-paper) .MuiAccordion-root.MuiAccordion-root { background: transparent !important; }',
+        /* Menus: the same frosted glass as Jellyfin's other menus (.actionSheet above) */
+        'html.jf-glass .MuiPaper-root.MuiPopover-paper.MuiMenu-paper.MuiMenu-paper {',
+        '  background: rgba(24, 24, 37, 0.5) !important; border: 0 !important; border-radius: 20px !important;',
+        '  -webkit-backdrop-filter: blur(18px) saturate(1.5) !important; backdrop-filter: blur(18px) saturate(1.5) !important;',
+        '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
+        '}',
         /* What is playing: a bar like the one at the top */
         'html.jf-glass .appfooter:has(> .nowPlayingBar) { background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
         'html.jf-glass .appfooter > .nowPlayingBar {',
@@ -305,11 +311,6 @@
         'html.jf-glass .libraryPage .padded-bottom-page { padding-top: 12px; }',
         /* The top bar's lenses. No blend mode in them, and no partly transparent parent: it would blind them. */
         '.jf-plate.jf-plate { position: absolute !important; inset: 0; z-index: -1; pointer-events: none; margin: 0; }',
-        /* The buttons' glass lies on the bar's lens while the page rests, and comes in softly */
-        '.jf-pane { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }',
-        '.jf-pane canvas { animation: jf-in 0.18s; }',
-        '@keyframes jf-in { from { opacity: 0; } }',
-        '.jf-plate-bar:has(+ .jf-pane[data-glass-ready]) { visibility: hidden; transition: visibility 0s 0.18s; }',
         '.jf-plate .ql-content { display: none; }',
         /* Jellyfin keeps its closed menus in the page */
         '.MuiPopover-root[aria-hidden="true"] .jf-plate { display: none; }',
@@ -413,13 +414,15 @@
             unmount = isTv() ? tvBar() : touch() ? null : window.__jfGlassMount.bar(bar);
             dressButtons();
             dressLab();
-            /* Every menu that fits in the window is the docs' glass menu, which swells out of the button */
-            window.__jfGlassMount.menus.start();
             lookAround();
         }, function () { failed = true; });
     }
 
     function dressLab() {
+        /* The docs' glass menu draws from a copy of the page with every frame while it opens: too slow for every day, so
+           only in the experimental glass. Otherwise menus are frosted glass that swells out of the button. */
+        var docs = window.__jfGlassMount && window.__jfGlassMount.menus;
+        if (docs) { if (experimental()) docs.start(); else docs.stop(); }
         if (!window.__jfGlassLab) return;
         if (experimental()) window.__jfGlassLab.start(); else window.__jfGlassLab.stop();
     }
@@ -455,7 +458,9 @@
 
     new MutationObserver(function (changes) {
         if (host && changes.some(function (c) { return c.target.matches('.slide, .detailButton, .itemDetailPage'); })) dressButtons();
-    }).observe(document.body, { subtree: true, attributeFilter: ['class'] });
+        /* Jellyfin keeps its newer menus in the page and only shows them again: they unfold at once */
+        if (host && changes.some(function (c) { return c.target.matches('.MuiPopover-root'); })) dressMenus();
+    }).observe(document.body, { subtree: true, attributeFilter: ['class', 'aria-hidden'] });
 
     /* A pressed button is squeezed and springs back, and its neighbours give way like drops on a surface */
     var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -548,7 +553,8 @@
         if (touch()) return;
         /* (The experimental glass draws menus itself) */
         document.querySelectorAll(SHEET).forEach(function (el) {
-            if (menus.has(el) || !el.offsetWidth || takes(el)) return;
+            /* (Menus are frosted by CSS alone: see dressLab) */
+            if (menus.has(el) || !el.offsetWidth || takes(el) || el.matches('.actionSheet, .MuiMenu-paper')) return;
             el.classList.add('jf-glass-sheet');
             menus.set(el, window.__jfGlassMount.sheet(el));
         });
