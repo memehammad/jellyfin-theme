@@ -133,7 +133,7 @@ experimental glass leaves out its wave there. Nothing is drawn while nothing mov
 
 The first time a poster is shown in a new size, Jellyfin has to shrink it, and a small server needs a moment for each. It
 deletes the small copies after 30 days, also those that are looked at daily. `poster-warm.js` asks for the posters of all
-films and shows in the size your browser uses, one after the other, while nobody touches the page and nothing plays. It only
+films and shows in the size your browser uses, one after the other, while nobody touches the page and nobody plays anything on any device. It only
 runs for administrators, starts after a library was opened, and repeats after a week. The page has to stay open for it.
 
 On a test server with two processor cores, a screen full of posters took 1.3 seconds the first time and 0.1 after that.

@@ -35,24 +35,37 @@
     }
 
     function wait(ms) { return new Promise(function (done) { setTimeout(done, ms); }); }
-    function busy() {
-        var video = document.querySelector('video');
-        return document.hidden || Date.now() - touched < IDLE || (video && !video.paused);
+    /* Whether anybody plays anything, on any device: their film may need the whole server. Asked twice a minute at most. */
+    var playing = Promise.resolve(false), asked = 0;
+    function played(api) {
+        if (Date.now() - asked > 30000) {
+            asked = Date.now();
+            playing = api.getSessions({ ActiveWithinSeconds: 300 }).then(function (all) {
+                return all.some(function (session) { return session.NowPlayingItem; });
+            });
+        }
+        return playing;
     }
-    function quiet() { return busy() ? wait(2000).then(quiet) : Promise.resolve(); }
+    function quiet(api) {
+        if (document.hidden || Date.now() - touched < IDLE) return wait(2000).then(function () { return quiet(api); });
+        return played(api).then(function (yes) { return yes ? wait(30000).then(function () { return quiet(api); }) : undefined; });
+    }
 
-    /* Resolves to false when the server does not answer as it should: then the round ends and is tried again another day */
+    /* Resolves to whether it worked */
     function ready(api, item, size) {
         var s = size.split('x');
         var url = api.getUrl('Items/' + item.Id + '/Images/Primary', { fillHeight: s[0], fillWidth: s[1], quality: s[2], tag: item.ImageTags.Primary });
         var start = performance.now();
-        return fetch(url, { method: 'HEAD', headers: { Accept: ACCEPT } }).then(function (r) {
-            /* As long a rest as the server worked, so that at most half of one core is taken */
-            return wait(Math.min(2000, performance.now() - start)).then(function () { return r.status < 500; });
-        }, function () { return false; });
+        /* no-store: the browser may have the picture, but the question is whether the server still has it */
+        return fetch(url, { method: 'HEAD', headers: { Accept: ACCEPT }, cache: 'no-store' }).then(function (r) { return r.status < 500; }, function () { return false; })
+            .then(function (ok) {
+                /* As long a rest as the server worked, so that at most half of one core is taken */
+                return wait(Math.min(2000, performance.now() - start)).then(function () { return ok; });
+            });
     }
 
     function round(api, size) {
+        var failed = 0;     // in a row: one broken picture is passed over, a server that is down ends the round
         function page(start) {
             return api.getItems(api.getCurrentUserId(), {
                 IncludeItemTypes: 'Movie,Series', Recursive: true, SortBy: 'DateCreated,SortName', SortOrder: 'Descending', ImageTypeLimit: 1,
@@ -61,7 +74,10 @@
                 return result.Items.reduce(function (before, item) {
                     return before.then(function (ok) {
                         if (!ok || !item.ImageTags || !item.ImageTags.Primary) return ok;
-                        return quiet().then(function () { return ready(api, item, size); });
+                        return quiet(api).then(function () { return ready(api, item, size); }).then(function (worked) {
+                            failed = worked ? 0 : failed + 1;
+                            return failed < 5;
+                        });
                     });
                 }, Promise.resolve(true)).then(function (ok) {
                     if (!ok) return false;
@@ -77,9 +93,9 @@
         running = true;
         var api = window.ApiClient;
         var size = queue.shift();
-        quiet().then(function () { return api.getCurrentUser(); }).then(function (user) {
+        api.getCurrentUser().then(function (user) {
             if (!user.Policy.IsAdministrator) { queue = []; watch.disconnect(); return; }
-            return round(api, size).then(function (ok) { if (ok) finished(size); });
+            return quiet(api).then(function () { return round(api, size); }).then(function (ok) { if (ok) finished(size); });
         }).catch(function () { /* signed out or offline: next visit */ }).then(function () { running = false; next(); });
     }
 
