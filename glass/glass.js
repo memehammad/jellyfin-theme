@@ -488,7 +488,7 @@
     /* The buttons' glass on what comes and goes with the page: the bar that shows what is playing (with touch it is frosted
        by CSS alone), and on a TV Back and Home. The page scrolls under them, and copying it with every frame made that
        slow. So while something scrolls they are frosted, and glass again once it rests. */
-    var PANELS = { desktop: '.nowPlayingBar:not(.hide)', tv: '.skinHeader .headerLeft > :is(.headerBackButton, .headerHomeButton):not(.hide)' };
+    var PANELS = { desktop: '.nowPlayingBar:not(.hide)', tv: '.skinHeader:not(.osdHeader) .headerLeft > :is(.headerBackButton, .headerHomeButton):not(.hide)' };
     var panels = new Map();
 
     function clearPanels() {
@@ -503,7 +503,8 @@
     }
 
     function dressPanels() {
-        panels.forEach(function (off, el) { if (!el.isConnected) { off(); panels.delete(el); } });
+        /* (Over a film Back is only frosted, like the player's controls) */
+        panels.forEach(function (off, el) { if (!el.isConnected || !el.matches(PANELS[isTv() ? 'tv' : 'desktop'])) { off(); panels.delete(el); } });
         if (!host || touch()) return;
         if (performance.now() - scrolled < 180) { rest(); return; }
         document.querySelectorAll(PANELS[isTv() ? 'tv' : 'desktop']).forEach(function (el) {
