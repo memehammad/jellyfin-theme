@@ -38,7 +38,8 @@
 
     /* What has small glass on every card in view */
     var BADGE = 'html.jf-glass .card .cardIndicators > :is(.countIndicator, .playedIndicator).indicator.indicator ';
-    var PHONE_BUTTON = 'html.jf-glass.jf-glass-touch.layout-mobile .card.card.card .cardOverlayButton-br > .cardOverlayButton.cardOverlayButton ';
+    /* (Libraries keep them in a row, the home and title pages lay each one on the poster by itself) */
+    var PHONE_BUTTON = 'html.jf-glass.jf-glass-touch.layout-mobile .card.card.card :is(.cardOverlayButton-br > .cardOverlayButton, .cardOverlayButton-br.cardOverlayButton) ';
     var REMOVE = 'html.jf-glass:not(.jf-glass-touch) .card.card.card .cardOverlayContainer > .remove-continue-button.remove-continue-button ';
     var SMALL_CSS = ':is(' + [BADGE, PHONE_BUTTON, REMOVE].map(function (s) { return s.trim(); }).join(', ') + ')';
     var CARD = 'html.jf-glass:not(.jf-glass-touch) .card.card.card .cardOverlayContainer ';
@@ -125,6 +126,8 @@
         PHONE_BUTTON + '{',
         '  width: 36px !important; height: 36px !important; min-width: 0 !important; margin: 0 8px 8px 0 !important; padding: 0 !important; color: #fff !important; background: rgba(17, 17, 27, 0.4) !important;',
         '}',
+        PHONE_BUTTON.trim() + '.cardOverlayButton-br { position: absolute; }',
+        PHONE_BUTTON.trim() + '.cardOverlayButton-centered { margin: -18px 0 0 -18px !important; }',
         PHONE_BUTTON + '> .cardOverlayButtonIcon.cardOverlayButtonIcon.cardOverlayButtonIcon {',
         '  width: 36px !important; height: 36px !important; margin: 0 !important; font-size: 22px !important; line-height: 36px !important;',
         '  color: inherit !important; background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; text-shadow: 0 0 3px rgba(0, 0, 0, 0.55), 0 1px 5px rgba(0, 0, 0, 0.45);',
@@ -329,9 +332,16 @@
     /* A pressed button is squeezed and springs back, and its neighbours give way like drops on a surface */
     var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
     document.addEventListener('click', function (e) {
-        var pressed = host && e.target.closest && e.target.closest('.jf-glass-round, .jf-glass-main, .cardOverlayButton-br > .cardOverlayButton');
-        if (!pressed || calm.matches || !pressed.matches('.mainDetailButtons > *, .button-container > *, .cardOverlayButton-br > *')) return;
-        var all = Array.prototype.filter.call(pressed.parentElement.children, function (el) { return el.offsetWidth; });
+        var pressed = host && e.target.closest && e.target.closest('.jf-glass-round, .jf-glass-main, .cardOverlayButton-br > .cardOverlayButton, .cardOverlayButton-br.cardOverlayButton');
+        if (!pressed || calm.matches || !pressed.matches('.mainDetailButtons > *, .button-container > *, .cardOverlayButton-br > *, .cardOverlayButton-br')) return;
+        /* The experimental glass keeps to what its library does by itself */
+        if (experimental()) {
+            var lens = pressed.closest('[data-glass-host]');
+            if (lens) lens.dispatchEvent(new Event('jf-pulse'));
+            return;
+        }
+        var all = pressed.matches('.cardOverlayButton-br') ? [pressed] :
+            Array.prototype.filter.call(pressed.parentElement.children, function (el) { return el.offsetWidth; });
         var at = all.indexOf(pressed);
         var room = pressed.matches('.cardOverlayButton') ? 0.35 : 1;
         all.forEach(function (el, i) {

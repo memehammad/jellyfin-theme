@@ -95,12 +95,11 @@ Two libraries, both MIT:
 Looks and motion are set in `glass/src/main.tsx`. After an edit there, run `npm install && npm run build` in `glass/`
 and commit `engine.js` and `lab.js`.
 
-It also moves (`glass/src/moves.ts`). The rule: nothing just fades in, what you press turns into what comes next.
+- Play sends the library's Sweep over the page, the wave of its "Pay now" button (`glass/src/moves.ts`). The page stays while
+  the film loads, then the wave opens onto the running film. It does not play when the system asks for reduced motion.
+- Pressed buttons answer with the library's own pulse.
 
-- Play: a wave breaks out of the button, behind it stands the title's picture and logo, which dissolve into the film once it runs.
-- Opening a title: its poster opens up into the page. Leaving a film: the picture draws in to the button it came from.
-- Watched, favourite, watchlist: a splash of drops. Other pages slide in from the side they lie on.
-- Nothing of this plays when the system asks for reduced motion.
+The rule here: only effects the library brings itself, none of our own.
 
 ## Changing colours
 
