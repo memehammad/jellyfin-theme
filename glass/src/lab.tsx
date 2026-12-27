@@ -399,6 +399,8 @@ const tab = (value: string, label: string, icon: keyof typeof ICONS): Tab => ({ 
 type Api = { getUserViews(o: object, user: string): Promise<{ Items: { Id: string; Name: string; CollectionType?: string }[] }>; getCurrentUserId(): string }
 let bar: { root: Root; off(): void } | null = null
 let tabs: Tab[] | null = null
+/** Whose libraries `tabs` are: someone else may sign in without a reload */
+let tabsOf = ''
 
 const [HOME, FAVORITES, SEARCH] = navigator.language.startsWith('de') ? ['Start', 'Favoriten', 'Suche'] : ['Home', 'Favorites', 'Search']
 const active = () => {
@@ -408,21 +410,24 @@ const active = () => {
 
 async function tabBar() {
   const api = (window as unknown as { ApiClient?: Api }).ApiClient
-  const wanted = on && html.classList.contains('layout-mobile') && !!api?.getCurrentUserId() && !/^#\/(video|login|queue|dashboard|selectserver|wizard)/.test(location.hash)
+  const user = api?.getCurrentUserId() ?? ''
+  const wanted = on && html.classList.contains('layout-mobile') && !!user && !/^#\/(video|login|queue|dashboard|selectserver|wizard)/.test(location.hash)
   html.classList.toggle('jf-lab-tabs', wanted)
   if (!wanted) {
     bar?.off()
     bar = null
     return
   }
-  if (!tabs) {
-    const views = (await api!.getUserViews({}, api!.getCurrentUserId())).Items
+  if (!tabs || tabsOf !== user) {
+    const views = (await api!.getUserViews({}, user)).Items
     const library = (kind: 'movies' | 'tvshows') => {
       const view = views.find((v) => v.CollectionType === kind)
       return view ? [tab(`#/${kind === 'movies' ? 'movies' : 'tv'}?topParentId=${view.Id}&collectionType=${kind}`, view.Name, kind)] : []
     }
     tabs = [tab('#/home', HOME, 'home'), ...library('movies'), ...library('tvshows'), tab('#/home?tab=1', FAVORITES, 'favorites'), tab('#/search', SEARCH, 'search')]
-    if (!on) return
+    tabsOf = user
+    // (The page may have changed meanwhile.)
+    return tabBar()
   }
   bar ??= place(document.body)
   const here = active()

@@ -28,8 +28,14 @@ function show() {
   from = null
   clearTimeout(late)
   quiet()
+  asks.disconnect()
   html.classList.remove(LOADING)
 }
+
+/** Jellyfin has something to say or to ask before the film runs, an error most likely: nothing is hidden behind that. */
+const asks = new MutationObserver((changes) => {
+  for (const change of changes) for (const node of change.addedNodes) if (node instanceof Element && node.matches('.dialogContainer')) return show()
+})
 
 function quiet() {
   clearInterval(beat)
@@ -55,11 +61,14 @@ function pressed(e: MouseEvent) {
   from = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
   html.classList.add(LOADING)
   pulsing(button)
+  asks.observe(document.body, { childList: true })
   clearTimeout(late)
   late = window.setTimeout(show, 15_000)
 }
 
 function runs(e: Event) {
+  // Music: there is no film to wait for.
+  if (from && e.target instanceof HTMLAudioElement) return show()
   if (!from || !(e.target instanceof HTMLVideoElement) || !e.target.closest('.videoPlayerContainer')) return
   const at = from
   from = null

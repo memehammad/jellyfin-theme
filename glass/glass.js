@@ -8,6 +8,8 @@
    buttons stay as they are: they lie below the picture there.
    The TV layout (Jellyfin Media Player) gets the same glass on a title's buttons, the banner and the capsules at the top.
    There is no mouse there: the button in focus is lit instead.
+   The bar that shows what is playing has a lens too. Dialogs, a library's filter, sort and view menus and the player's
+   controls are frosted glass in plain CSS: they scroll, or lie over a running film.
    The choice is stored per browser. The engine (glass/engine.js) is only downloaded while it is on.
    Buttons by Bilal Gürsen, MIT: https://github.com/bilalgursen/liquid-glass
    Top bar by quick-liquid, MIT: https://github.com/amarnath3003/quickLiquid
@@ -35,8 +37,12 @@
 
     var unmount = null;
     var host = null;
-    var engine = null;
+    var dressedBy = null;
+    /* The files that are loading or loaded */
+    var loads = {};
     var failed = false;
+    /* The experimental glass did not load: the normal one takes its place */
+    var labFailed = false;
 
     /* What has small glass on every card in view */
     var BADGE = 'html.jf-glass .card .cardIndicators > :is(.countIndicator, .playedIndicator).indicator.indicator ';
@@ -45,6 +51,9 @@
     var REMOVE = 'html.jf-glass:not(.jf-glass-touch) .card.card.card .cardOverlayContainer > .remove-continue-button.remove-continue-button ';
     var SMALL_CSS = ':is(' + [BADGE, PHONE_BUTTON, REMOVE].map(function (s) { return s.trim(); }).join(', ') + ')';
     var CARD = 'html.jf-glass:not(.jf-glass-touch) .card.card.card .cardOverlayContainer ';
+
+    var FROSTED = '  background: rgba(24, 24, 37, 0.5) !important; -webkit-backdrop-filter: blur(8px) saturate(1.5) !important; backdrop-filter: blur(8px) saturate(1.5) !important;'
+        + ' box-shadow: inset 0 0.5px 0.5px rgba(255, 255, 255, 0.5), inset 0 0 0 0.5px rgba(255, 255, 255, 0.25), 0 1px 4px rgba(0, 0, 0, 0.3) !important;';
 
     var style = document.createElement('style');
     style.textContent = [
@@ -70,6 +79,8 @@
         '  position: relative; isolation: isolate; overflow: visible !important; background: transparent !important;',
         '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
         '}',
+        'html.jf-glass.layout-tv .skinHeader .headerLeft > :is(.headerBackButton, .headerHomeButton) { isolation: isolate; border-radius: 999px !important; margin-right: 0.35em; }',
+        'html.jf-glass.layout-tv .skinHeader .headerLeft > :is(.headerBackButton, .headerHomeButton):focus { outline: 2px solid rgba(255, 255, 255, 0.9) !important; outline-offset: -2px; transform: none !important; }',
         /* TV: no mouse, so the button in focus is lit: a ring of light and a little larger */
         'html.jf-glass.layout-tv :is(.jf-glass-round, .jf-glass-main).jf-glass-round:focus, html.jf-glass.layout-tv .jf-glass-main.jf-glass-main:focus {',
         '  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 18px rgba(var(--accent), 0.7) !important; transform: scale(1.12);',
@@ -97,6 +108,11 @@
         '  margin: 0 -54px 0 6px !important; transform: scale(0.35); opacity: 0 !important;',
         '} }',
         'html.jf-glass .jf-glass-main.jf-glass-main.jf-glass-main { border-radius: 999px !important; }',
+        /* No glass drawn: the browser has no WebGL, or lost it. Then they are frosted. */
+        'html.jf-glass :is(.jf-glass-round, .jf-glass-main, .jf-glass-row):is(.jf-glass-round, .jf-glass-main, .jf-glass-row):is(.jf-glass-round, .jf-glass-main, .jf-glass-row):not([data-glass-ready]) {',
+        FROSTED,
+        '}',
+        'html.jf-glass .jf-glass-main.jf-glass-main.jf-glass-main:not([data-glass-ready]) { background: rgba(var(--accent), 0.55) !important; }',
         'html.jf-glass :is(.jf-glass-round, .jf-glass-main), html.jf-glass :is(.jf-glass-round, .jf-glass-main)::before,',
         'html.jf-glass .detailButton.detailButton.jf-glass-main.jf-glass-main::after,',
         'html.jf-glass .mainDetailButtons :is(.jf-glass-round, .jf-glass-main) .detailButton-icon.detailButton-icon.detailButton-icon {',
@@ -177,6 +193,46 @@
         '  -webkit-backdrop-filter: blur(18px) saturate(1.5) !important; backdrop-filter: blur(18px) saturate(1.5) !important;',
         '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
         '}',
+        /* A library's filter, sort and view menus. They grow and scroll as a whole, which would carry a lens away. */
+        'html.jf-glass .MuiPopover-paper.MuiPopover-paper:not(.MuiMenu-paper) {',
+        '  background: rgba(24, 24, 37, 0.5) !important; border: 0 !important; border-radius: 20px !important;',
+        '  -webkit-backdrop-filter: blur(18px) saturate(1.5) !important; backdrop-filter: blur(18px) saturate(1.5) !important;',
+        '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
+        '}',
+        'html.jf-glass .MuiPopover-paper:not(.MuiMenu-paper) .MuiAccordion-root.MuiAccordion-root { background: transparent !important; }',
+        /* What is playing: a bar like the one at the top */
+        'html.jf-glass .appfooter:has(> .nowPlayingBar) { background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
+        'html.jf-glass .appfooter > .nowPlayingBar {',
+        '  position: relative; isolation: isolate; margin: 0 12px 8px; border-radius: 24px; background: rgba(24, 24, 37, 0.42);',
+        '  -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);',
+        '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 24px rgba(0, 0, 0, 0.35);',
+        '}',
+        'html.jf-glass .appfooter > .nowPlayingBar:has(> .jf-plate) { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }',
+        'html.jf-glass .nowPlayingBar .nowPlayingBarTop { background: transparent !important; }',
+        /* (Its line of time ends before the round corners) */
+        'html.jf-glass .nowPlayingBar .nowPlayingBarPositionContainer { left: 20px !important; right: 20px !important; width: auto !important; }',
+        'html.jf-glass .nowPlayingBar .nowPlayingBarInfoContainer { padding-left: 12px; }',
+        /* The player: its controls and its top bar float over the film, frosted by the browser alone, so the film stays smooth */
+        /* (A box that is about to fade is a page of its own to the browser, and glass in it cannot see the film.) */
+        'html.jf-glass .videoOsdBottom.videoOsdBottom { background: none !important; will-change: auto !important; }',
+        /* (On a TV the title stands there without a bar.) */
+        'html.jf-glass:not(.layout-tv) .skinHeader.osdHeader.osdHeader { background: none !important; }',
+        'html.jf-glass .videoOsdBottom .osdControls { box-sizing: border-box; width: auto; margin: 0 16px 16px; padding: 10px 18px 6px; border-radius: 24px; }',
+        'html.jf-glass .osdHeader .videoOsd-appBar { margin: 8px 12px 0; border-radius: 24px; }',
+        'html.jf-glass :is(.videoOsdBottom .osdControls, .osdHeader .videoOsd-appBar) {',
+        '  background: rgba(24, 24, 37, 0.55) !important; -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);',
+        '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 24px rgba(0, 0, 0, 0.35);',
+        '}',
+        /* Dialogs: one sheet of frosted glass, head and foot too. (Those that fill a phone keep their square corners.) */
+        'html.jf-glass .dialog.dialog.dialog:not(.actionSheet), html.jf-glass .MuiDialog-paper.MuiDialog-paper {',
+        '  background: rgba(24, 24, 37, 0.55) !important; border: 0 !important;',
+        '  -webkit-backdrop-filter: blur(20px) saturate(1.5) !important; backdrop-filter: blur(20px) saturate(1.5) !important;',
+        '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
+        '}',
+        'html.jf-glass:not(.layout-mobile) .dialog.dialog.dialog:not(.actionSheet, .dialog-fullscreen), html.jf-glass:not(.layout-mobile) .MuiDialog-paper.MuiDialog-paper { border-radius: 24px !important; }',
+        'html.jf-glass .dialog .formDialogHeader.formDialogHeader, html.jf-glass .dialog .formDialogFooter.formDialogFooter {',
+        '  background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important;',
+        '}',
         /* Cards: always styled like this, so nothing changes shape while the mouse is on one. Only the card under the mouse
            has glass. */
         CARD + '{ background: rgba(0, 0, 0, 0.2) !important; }',
@@ -184,6 +240,11 @@
         '  width: 48px !important; height: 48px !important; padding: 0 !important; top: 50% !important;',
         '  border-radius: 999px !important; background: transparent !important; transition: none !important; overflow: visible !important;',
         '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important;',
+        '}',
+        /* The same for the card in use. (After a moment, so that it does not flash before the glass.) */
+        CARD.replace('.card.card.card', '.card.card.card:is(:hover, :focus-within)') + '> :is(.cardOverlayFab-primary, .cardOverlayButton-br, .remove-continue-button.remove-continue-button):not([data-glass-ready]) {',
+        FROSTED,
+        '  transition: background-color 0s 0.25s, box-shadow 0s 0.25s, backdrop-filter 0s 0.25s !important;',
         '}',
         CARD + '> .cardOverlayFab-primary:hover { transform: translate(-50%, -50%) !important; }',
         CARD + '> .cardOverlayButton-br {',
@@ -245,7 +306,7 @@
     }
 
     function wanted() { return chosen(KEY); }
-    function experimental() { return wanted() && chosen(LAB); }
+    function experimental() { return wanted() && chosen(LAB) && !labFailed; }
 
     function supported() {
         return (root.classList.contains('layout-desktop') || root.classList.contains('layout-mobile') || isTv())
@@ -271,19 +332,24 @@
         return function () { offs.forEach(function (off) { off(); }); };
     }
 
-    function loadEngine() {
-        var file = experimental() ? 'lab.js' : 'engine.js';
-        /* (One engine is enough: lab.js holds everything engine.js does) */
-        if (!engine || file === 'lab.js' && !window.__jfGlassLab) {
-            engine = new Promise(function (resolve, reject) {
+    /* Each file once, however often it is asked for while it is still on its way. One that failed may be tried again. */
+    function load(file) {
+        if (!loads[file]) {
+            loads[file] = new Promise(function (resolve, reject) {
                 var s = document.createElement('script');
                 s.src = BASE + file;
                 s.onload = resolve;
-                s.onerror = reject;
+                s.onerror = function () { delete loads[file]; s.remove(); reject(new Error(file)); };
                 document.head.appendChild(s);
             });
         }
-        return engine;
+        return loads[file];
+    }
+
+    function loadEngine() {
+        if (experimental()) return load('lab.js').catch(function () { labFailed = true; return loadEngine(); });
+        /* (One engine is enough: lab.js holds everything engine.js does) */
+        return window.__jfGlassMount ? Promise.resolve() : load('engine.js');
     }
 
     function stop() {
@@ -296,6 +362,7 @@
         menus.clear();
         if (unmount) unmount();
         unmount = null;
+        clearPanels();
         host = null;
     }
 
@@ -305,13 +372,17 @@
         if (bar === host && (!experimental() || window.__jfGlassLab)) {
             root.classList.add('jf-glass');
             dressButtons();
+            dressPanels();
             dressLab();
             return;
         }
         loadEngine().then(function () {
             if (!wanted() || !bar.isConnected) return;
+            /* (Asked for more than once while it was loading) */
+            if (bar === host && dressedBy === window.__jfGlassMount) { dressLab(); return; }
             stop();
             host = bar;
+            dressedBy = window.__jfGlassMount;
             root.classList.add('jf-glass');
             root.classList.toggle('jf-glass-touch', touch());
             unmount = isTv() ? tvBar() : touch() ? null : window.__jfGlassMount.bar(bar);
@@ -402,9 +473,28 @@
         });
     }
 
+    /* Lenses like the top bar's: the bar that shows what is playing (with touch it is frosted by CSS alone), and on a
+       TV Back and Home, which come and go with the page. */
+    var PANELS = { desktop: '.nowPlayingBar:not(.hide)', tv: '.skinHeader .headerLeft > :is(.headerBackButton, .headerHomeButton):not(.hide)' };
+    var panels = new Map();
+
+    function clearPanels() {
+        panels.forEach(function (off) { off(); });
+        panels.clear();
+    }
+
+    function dressPanels() {
+        panels.forEach(function (off, el) { if (!el.isConnected) { off(); panels.delete(el); } });
+        if (touch()) return;
+        document.querySelectorAll(PANELS[isTv() ? 'tv' : 'desktop']).forEach(function (el) {
+            if (!panels.has(el) && el.offsetWidth) panels.set(el, window.__jfGlassMount.panel(el));
+        });
+    }
+
     function lookAround() {
         if (!host || !window.__jfGlassMount) return;
         if (!touch()) dressMenus();
+        dressPanels();
         findSmall();
     }
 
@@ -493,8 +583,7 @@
         cardOff = card = null;
     }
 
-    document.addEventListener('mouseover', function (e) {
-        var next = e.target.closest ? e.target.closest('.card') : null;
+    function dressCard(next) {
         if (next === card) return;
         clearCard();
         if (!next || !host || touch() || isTv()) return;
@@ -503,7 +592,21 @@
             next.querySelector('.cardOverlayContainer > .cardOverlayFab-primary'),
             next.querySelector('.cardOverlayContainer > .cardOverlayButton-br'),
             next.querySelector('.cardOverlayContainer > .remove-continue-button'));
+    }
+
+    document.addEventListener('mouseover', function (e) {
+        var next = e.target.closest ? e.target.closest('.card') : null;
+        /* (The page scrolls along with the keyboard, under a mouse that rests beside the cards.) */
+        if (!next && card && card.querySelector(':focus-visible')) return;
+        dressCard(next);
     }, { passive: true });
+    /* The keyboard shows a card's buttons too */
+    document.addEventListener('focusin', function (e) {
+        if (e.target.matches('.card :focus-visible')) dressCard(e.target.closest('.card'));
+    });
+    document.addEventListener('focusout', function (e) {
+        if (card && card.contains(e.target) && !card.contains(e.relatedTarget) && !card.matches(':hover')) clearCard();
+    });
     document.documentElement.addEventListener('mouseleave', clearCard);
 
     /* The switch on the user settings menu, not on the pages below it */
@@ -528,6 +631,7 @@
                 e.preventDefault();
                 e.stopPropagation();
                 try { localStorage.setItem(key, chosen(key) ? '0' : '1'); } catch (err) { /* storage blocked: stays off */ }
+                failed = labFailed = false;
                 label();
                 changed(row);
             });
@@ -539,7 +643,7 @@
         add(KEY, 'Liquid Glass', 'water_drop', function () { showLab(); update(); });
         lab = add(LAB, 'Liquid Glass, experimental', 'science', function (row) {
             if (!experimental()) { update(); return; }
-            loadEngine().then(function () { window.__jfGlassLab.sweep(row, update); }, update);
+            loadEngine().then(function () { if (window.__jfGlassLab) window.__jfGlassLab.sweep(row, update); else update(); }, update);
         });
         showLab();
     }
@@ -560,7 +664,7 @@
     /* Browsers keep these files for 10 minutes. Ask for newer ones once the page is up, so that a change shows on the
        next reload. Unchanged files are not downloaded again. */
     setTimeout(function () {
-        ['../theme.css', '../tv-backdrop.js', 'glass.js'].concat(engine ? (experimental() ? 'lab.js' : 'engine.js') : []).forEach(function (file) {
+        ['../theme.css', '../tv-backdrop.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
             fetch(new URL(file, BASE), { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ });
         });
     }, 5000);

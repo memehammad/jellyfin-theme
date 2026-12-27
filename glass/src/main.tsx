@@ -226,4 +226,11 @@ function menu(host: HTMLElement): Off {
   return glass.off
 }
 
-;(window as unknown as { __jfGlassMount: unknown }).__jfGlassMount = { bar, button, card, menu }
+/** The bar's glass without the drop: for the bar that shows what is playing, and for Back and Home on a TV. */
+function panel(host: HTMLElement): Off {
+  const glass = plate('bar')
+  glass.into(host)
+  return glass.off
+}
+
+;(window as unknown as { __jfGlassMount: unknown }).__jfGlassMount = { bar, button, card, menu, panel }
