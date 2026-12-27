@@ -50,13 +50,12 @@ What is glass, and what is not:
 - Clear glass that bends what is behind it, with colour fringes at the rim: the round buttons on the banner and on a
   title's page, the banner's arrows, and the play button and button row of the hovered card.
 - The same in the accent colour: Play on the banner and on a title's page, the main action there.
-- Menus (your picture, "More", a library's views, also entries that plugins add) are the docs' glass menu: a drop of glass
-  is drawn out of the pressed button and swells into the menu. Menus taller than the window stay Jellyfin's own.
+- Menus (your picture, "More", a library's views) are frosted glass that swells out of the pressed button. The docs' glass
+  menu draws from a copy of the page with every frame while it opens, which was too slow: it is in the experimental glass.
 - Dialogs and a library's Filter menu are the docs' card glass and grow out of the pressed button.
 - The same glass as the buttons, a little tinted for the text on it: the bar that shows what is playing. That bar is frosted while the
   page scrolls and glass again when it rests, because copying the page with every frame made scrolling slow.
-- The top bar: the buttons' glass, also while the page scrolls. Only on a computer that measurably can't keep up (the
-  frames slow to under 24 a second), and while a trailer plays behind it, it is frosted glass with a bent rim instead.
+- Frosted glass with a bent rim: the top bar, because the page scrolls behind it and the buttons' glass could not keep up.
 - Only frosted: the player's controls, because glass that copies a running film makes it stutter. On phones also dialogs and
   the bar that shows what is playing. Without WebGL2 everything is frosted.
 - How far something is watched: a slim bar with a light at its end. On the hovered card it draws together into the row
@@ -82,6 +81,8 @@ the picture.
 
 While Liquid Glass is on, a second switch shows below it: "Liquid Glass, experimental". It is off by default too, and adds
 more of the same library:
+
+- Menus are the docs' glass menu: a drop of glass is drawn out of the pressed button and swells into the menu.
 
 - Switches and sliders on the settings pages, and Jellyfin's short messages.
 - A drop of glass at the end of the watched bar.
