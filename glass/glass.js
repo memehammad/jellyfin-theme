@@ -15,6 +15,8 @@
     window.__jfGlass = true;
 
     var KEY = 'jfThemeGlass';
+    /* The experimental glass: a second switch that shows while the first is on. It has an engine of its own (lab.js). */
+    var LAB = 'jfThemeGlassLab';
     var BASE = document.currentScript.src.replace(/[^/]*$/, '');
     var root = document.documentElement;
 
@@ -61,6 +63,17 @@
         /* The glass is cut to the button's shape at once, so the shape must not still be on its way */
         '  transition: none !important;',
         '}',
+        /* One that goes is swallowed by its neighbour, which slides over it */
+        'html.jf-glass .mainDetailButtons > .detailButton.jf-glass-round.jf-glass-round.jf-glass-round {',
+        '  transition: display 0.42s allow-discrete, margin 0.42s cubic-bezier(0.3, 0.9, 0.3, 1.1), transform 0.36s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.14s ease 0.2s !important;',
+        '}',
+        'html.jf-glass .mainDetailButtons > .detailButton.jf-glass-round.jf-glass-round:is(.hide, [style*="display: none"]),',
+        'html.jf-glass .mainDetailButtons:has(button[data-played].playstatebutton-played) > .watchlist-icon.jf-glass-round.jf-glass-round.jf-glass-round {',
+        '  margin: 0 -54px 0 6px !important; transform: scale(0.35); opacity: 0 !important;',
+        '}',
+        '@starting-style { html.jf-glass .mainDetailButtons > .detailButton.jf-glass-round.jf-glass-round.jf-glass-round {',
+        '  margin: 0 -54px 0 6px !important; transform: scale(0.35); opacity: 0 !important;',
+        '} }',
         'html.jf-glass .jf-glass-main.jf-glass-main.jf-glass-main { border-radius: 999px !important; }',
         'html.jf-glass :is(.jf-glass-round, .jf-glass-main), html.jf-glass :is(.jf-glass-round, .jf-glass-main)::before,',
         'html.jf-glass .detailButton.detailButton.jf-glass-main.jf-glass-main::after,',
@@ -78,7 +91,39 @@
         'html.jf-glass .mainDetailButtons > .jf-glass-round.jf-glass-round {',
         '  width: 48px !important; height: 48px !important; min-width: 0 !important; padding: 0 !important; margin: 0 6px !important; border-radius: 999px !important;',
         '}',
-        /* Menus: lighter frosted glass with a lit edge */
+        /* How far something is watched: a bead of light at the end of the slim bar */
+        'html.jf-glass .itemProgressBar, html.jf-glass .card .itemLinearProgress.itemLinearProgress.itemLinearProgress { height: 6px; background: rgba(20, 20, 30, 0.4) !important; -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), 0 1px 3px rgba(0, 0, 0, 0.35); }',
+        'html.jf-glass .itemProgressBarForeground, html.jf-glass .card .itemLinearProgress > .MuiLinearProgress-bar.MuiLinearProgress-bar.MuiLinearProgress-bar { min-width: 6px; background: radial-gradient(circle at calc(100% - 3px) 50%, #fff 0 1px, rgba(255, 255, 255, 0) 7px), rgb(var(--accent)); }',
+        /* (Short bars on phones: there the light at the end would be all there is to see) */
+        'html.jf-glass.jf-glass-touch .card .itemLinearProgress > .MuiLinearProgress-bar.MuiLinearProgress-bar.MuiLinearProgress-bar { background: rgb(var(--accent)); }',
+        'html.jf-glass .MuiMenu-paper.jf-glass-menu.jf-glass-menu { border: 0 !important; border-radius: 20px !important; }',
+        /* Pause and the dots on the banner */
+        'html.jf-glass .pause-button.jf-glass-round.jf-glass-round.jf-glass-round { padding: 8px; margin: -8px; box-sizing: content-box; border-radius: 999px !important; }',
+        'html.jf-glass .dots-container.jf-glass-row {',
+        '  position: absolute; background: transparent !important; border-radius: 999px !important; padding: 8px 20px 14px; margin: -8px -20px -14px; overflow: visible !important;',
+        '}',
+        'html.jf-glass .dots-container.jf-glass-row > .dot { transition: width 0.5s var(--jf-spring), background-color 0.3s !important; }',
+        'html.jf-glass .dots-container.jf-glass-row > .dot.active { width: 20px !important; transform: none !important; border-radius: 99px !important; }',
+        'html.jf-glass .media-bar-progress-bar.progress-bar-dots.progress-bar-dots {',
+        '  height: 3px !important; clip-path: inset(0 14px round 99px); pointer-events: none;',
+        '}',
+        /* Menus: a frosted lens that unfolds. It must never be partly transparent, that would blind it. */
+        'html.jf-glass :is(.actionSheet, .MuiMenu-paper).jf-glass-menu.jf-glass-menu.jf-glass-menu {',
+        '  background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
+        '  isolation: isolate; opacity: 1 !important; will-change: auto !important; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
+        '}',
+        'html.jf-glass .actionSheet.jf-glass-menu.jf-glass-menu[style*="scaleup"] { animation: jf-unfold 0.45s var(--jf-spring) !important; }',
+        'html.jf-glass .actionSheet .actionSheetMenuItem:is(:hover, :focus) { background: rgba(255, 255, 255, 0.14) !important; color: #fff !important; box-shadow: none !important; }',
+        /* Phones: the title page's buttons lie on a plain ground, so they are lit glass without a lens */
+        'html.jf-glass.jf-glass-touch .mainDetailButtons.mainDetailButtons > .detailButton {',
+        '  background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05)) !important; color: #fff !important;',
+        '  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.45), inset 0 -1px 0.5px rgba(255, 255, 255, 0.16), inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), 0 4px 14px rgba(0, 0, 0, 0.3) !important;',
+        '}',
+        'html.jf-glass.jf-glass-touch .mainDetailButtons.mainDetailButtons > .btnPlay.detailButton { background: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%), rgba(var(--accent), 0.62) !important; }',
+        'html.jf-glass.jf-glass-touch .mainDetailButtons.mainDetailButtons > .btnPlay.detailButton :is(.material-icons, span), html.jf-glass.jf-glass-touch .mainDetailButtons.mainDetailButtons > .btnPlay.detailButton::after { color: #fff !important; }',
+        '@keyframes jf-unfold { from { transform: scale(0.6, 0.4); } }',
+        '@media (prefers-reduced-motion: reduce) { html.jf-glass :is(.actionSheet, .cardOverlayButton-br, .detailButton) { animation: none !important; transition: none !important; } }',
+        /* Menus without a lens (phones): lighter frosted glass with a lit edge */
         'html.jf-glass .actionSheet.actionSheet {',
         '  background: rgba(24, 24, 37, 0.5) !important; border: 0 !important; border-radius: 20px !important;',
         '  -webkit-backdrop-filter: blur(18px) saturate(1.5) !important; backdrop-filter: blur(18px) saturate(1.5) !important;',
@@ -96,10 +141,17 @@
         CARD + '> .cardOverlayButton-br {',
         '  z-index: 2; box-sizing: border-box; height: 32px; padding: 2px; border-radius: 999px;',
         '  left: 50% !important; right: auto !important; bottom: 10px !important; transform: translateX(-50%); box-shadow: none !important;',
+        '  background: transparent !important;',
         '}',
         CARD + '> .cardOverlayButton-br .cardOverlayButton {',
         '  width: 28px !important; height: 28px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important;',
         '  background: transparent !important; border-radius: 999px !important;',
+        '}',
+        CARD + '> .cardOverlayButton-br > .cardOverlayButton.cardOverlayButton {',
+        '  transition: display 0.45s allow-discrete, margin 0.45s var(--jf-spring), transform 0.3s ease, opacity 0.2s ease !important;',
+        '}',
+        'html.jf-glass:not(.jf-glass-touch) .card.card.card:has(button[data-played="true"]) .cardOverlayContainer > .cardOverlayButton-br > .watchlist-button.watchlist-button {',
+        '  margin: 0 -28px 0 0 !important; transform: scale(0.2); opacity: 0;',
         '}',
         CARD + '> .cardOverlayButton-br .cardOverlayButton:hover { background: rgba(255, 255, 255, 0.22) !important; }',
         CARD + '.cardOverlayButton .cardOverlayButtonIcon.cardOverlayButtonIcon {',
@@ -118,9 +170,19 @@
         '  color: rgb(var(--accent)) !important;',
         '}',
         CARD + '{ transition: none !important; }',
+        /* The poster of a library page stands in a box without a height, which the glass passes over when it looks behind itself */
+        'html.jf-glass .cardImageContainer > div:has(> img) { position: absolute; inset: 0; }',
+        /* The bar hangs a little lower as glass */
+        'html.jf-glass .libraryPage .padded-bottom-page { padding-top: 12px; }',
         /* The top bar's lenses. No blend mode in them, and no partly transparent parent: it would blind them. */
         '.jf-plate.jf-plate { position: absolute !important; inset: 0; z-index: -1; pointer-events: none; margin: 0; }',
         '.jf-plate .ql-content { display: none; }',
+        /* Jellyfin keeps its closed menus in the page */
+        '.MuiPopover-root[aria-hidden="true"] .jf-plate { display: none; }',
+        /* Some browsers let the lens show past its round ends */
+        '.jf-plate > .ql-lens { clip-path: inset(0 round 999px); }',
+        '.jf-plate-bar > .ql-lens { clip-path: inset(0 round 24px); }',
+        '.jf-plate-menu > .ql-lens { clip-path: inset(0 round 20px); }',
         /* A hairline of light on the edge */
         '.jf-plate::before {',
         '  content: ""; position: absolute; inset: 0; border-radius: inherit;',
@@ -129,9 +191,12 @@
     ].join('\n');
     document.head.appendChild(style);
 
-    function wanted() {
-        try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
+    function chosen(key) {
+        try { return localStorage.getItem(key) === '1'; } catch (e) { return false; }
     }
+
+    function wanted() { return chosen(KEY); }
+    function experimental() { return wanted() && chosen(LAB); }
 
     function supported() {
         return (root.classList.contains('layout-desktop') || root.classList.contains('layout-mobile'))
@@ -144,10 +209,12 @@
     }
 
     function loadEngine() {
-        if (!engine) {
+        var file = experimental() ? 'lab.js' : 'engine.js';
+        /* (One engine is enough: lab.js holds everything engine.js does) */
+        if (!engine || file === 'lab.js' && !window.__jfGlassLab) {
             engine = new Promise(function (resolve, reject) {
                 var s = document.createElement('script');
-                s.src = BASE + 'engine.js';
+                s.src = BASE + file;
                 s.onload = resolve;
                 s.onerror = reject;
                 document.head.appendChild(s);
@@ -157,9 +224,12 @@
     }
 
     function stop() {
+        if (window.__jfGlassLab) window.__jfGlassLab.stop();
         root.classList.remove('jf-glass', 'jf-glass-touch');
         clearCard();
         clearButtons();
+        menus.forEach(function (off, el) { off(); el.classList.remove('jf-glass-menu'); });
+        menus.clear();
         if (unmount) unmount();
         unmount = null;
         host = null;
@@ -168,25 +238,37 @@
     function update() {
         var bar = document.querySelector('#reactRoot header.MuiAppBar-root');
         if (!wanted() || !supported() || failed || !bar) { stop(); return; }
-        if (bar === host) { root.classList.add('jf-glass'); dressButtons(); return; }
+        if (bar === host && (!experimental() || window.__jfGlassLab)) {
+            root.classList.add('jf-glass');
+            dressButtons();
+            dressLab();
+            return;
+        }
         loadEngine().then(function () {
-            if (!wanted() || !bar.isConnected || bar === host) return;
+            if (!wanted() || !bar.isConnected) return;
             stop();
             host = bar;
             root.classList.add('jf-glass');
             root.classList.toggle('jf-glass-touch', touch());
             unmount = touch() ? null : window.__jfGlassMount.bar(bar);
             dressButtons();
+            dressLab();
+            lookAround();
         }, function () { failed = true; });
     }
 
+    function dressLab() {
+        if (!window.__jfGlassLab) return;
+        if (experimental()) window.__jfGlassLab.start(); else window.__jfGlassLab.stop();
+    }
+
     /* The buttons of the slide that is showing in the banner, its arrows, and the buttons on a title's page */
-    var BANNER = '.slide.active .button-container > button, #slides-container .arrow';
+    var BANNER = '.slide.active .button-container > button, #slides-container > :is(.arrow, .pause-button, .dots-container)';
     var TITLE = '.itemDetailPage:not(.hide) .mainDetailButtons > .detailButton';
     var glazed = new Map();
 
     function clearButtons() {
-        glazed.forEach(function (off, el) { off(); el.classList.remove('jf-glass-round', 'jf-glass-main'); });
+        glazed.forEach(function (off, el) { off(); el.classList.remove('jf-glass-round', 'jf-glass-main', 'jf-glass-row'); });
         glazed.clear();
     }
 
@@ -198,12 +280,12 @@
         glazed.forEach(function (off, el) {
             if (now.indexOf(el) >= 0) return;
             off();
-            el.classList.remove('jf-glass-round', 'jf-glass-main');
+            el.classList.remove('jf-glass-round', 'jf-glass-main', 'jf-glass-row');
             glazed.delete(el);
         });
         now.forEach(function (el) {
             if (glazed.has(el)) return;
-            var kind = el.classList.contains('btnPlay') ? 'main' : 'round';
+            var kind = el.classList.contains('btnPlay') ? 'main' : el.classList.contains('dots-container') ? 'row' : 'round';
             el.classList.add('jf-glass-' + kind);
             glazed.set(el, window.__jfGlassMount.button(el, kind));
         });
@@ -212,6 +294,55 @@
     new MutationObserver(function (changes) {
         if (host && changes.some(function (c) { return c.target.matches('.slide, .detailButton, .itemDetailPage'); })) dressButtons();
     }).observe(document.body, { subtree: true, attributeFilter: ['class'] });
+
+    /* A pressed button is squeezed and springs back, and its neighbours give way like drops on a surface */
+    var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    document.addEventListener('click', function (e) {
+        var pressed = host && e.target.closest && e.target.closest('.jf-glass-round, .jf-glass-main, .cardOverlayButton-br > .cardOverlayButton');
+        if (!pressed || calm.matches || !pressed.matches('.mainDetailButtons > *, .button-container > *, .cardOverlayButton-br > *')) return;
+        var all = Array.prototype.filter.call(pressed.parentElement.children, function (el) { return el.offsetWidth; });
+        var at = all.indexOf(pressed);
+        var room = pressed.matches('.cardOverlayButton') ? 0.35 : 1;
+        all.forEach(function (el, i) {
+            var away = i - at;
+            if (!away) {
+                el.animate({ transform: ['scale(1)', 'scale(0.82, 0.88)', 'scale(1.2, 1.12)', 'scale(0.94, 0.97)', 'scale(1.03)', 'scale(1)'] },
+                    { duration: 620, easing: 'ease-in-out' });
+            } else if (Math.abs(away) < 4) {
+                var push = Math.sign(away) * 9 * room / Math.abs(away);
+                el.animate({ translate: ['0', push + 'px', -push * 0.35 + 'px', push * 0.12 + 'px', '0'] },
+                    { duration: 560, delay: 60 * Math.abs(away), easing: 'ease-in-out' });
+            }
+        });
+        /* The page's picture lies differently behind them once all have come to rest */
+        setTimeout(function () { all.forEach(function (el) { el.dispatchEvent(new Event('glass-measure')); }); }, 900);
+    }, true);
+
+    /* The menus that open over the page */
+    var menus = new Map();
+
+    function dressMenus() {
+        /* (The experimental glass draws menus itself) */
+        document.querySelectorAll('.dialogContainer > .actionSheet, .MuiMenu-paper').forEach(function (el) {
+            /* One that scrolls as a whole would carry its lens away */
+            if (menus.has(el) || window.__jfGlassLab && window.__jfGlassLab.takes(el) || el.matches('.MuiMenu-paper') && el.scrollHeight > el.clientHeight + 1) return;
+            el.classList.add('jf-glass-menu');
+            menus.set(el, window.__jfGlassMount.menu(el));
+        });
+    }
+
+    function lookAround() {
+        if (!host || !window.__jfGlassMount) return;
+        if (!touch()) dressMenus();
+    }
+
+    var looking = 0;
+    new MutationObserver(function (changes) {
+        if (!host) return;
+        menus.forEach(function (off, el) { if (!el.isConnected) { off(); menus.delete(el); } });
+        if (!touch() && changes.some(function (c) { return c.addedNodes.length && (c.target === document.body || c.target.matches('.dialogContainer')); })) dressMenus();
+        if (!looking) looking = setTimeout(function () { looking = 0; lookAround(); }, 300);
+    }).observe(document.body, { subtree: true, childList: true });
 
     /* The hovered card: only one at a time has lenses */
     var card = null;
@@ -238,27 +369,38 @@
     function addSwitch() {
         var section = document.querySelector('#myPreferencesMenuPage:not(.hide) .verticalSection');
         if (!section || section.querySelector('.jfGlassSwitch') || !supported()) return;
-        var row = document.createElement('a');
-        row.className = 'emby-button listItem-border jfGlassSwitch';
-        row.href = '#';
-        row.style.cssText = 'display:block;margin:0;padding:0';
-        row.setAttribute('role', 'switch');
-        row.innerHTML = '<div class="listItem"><span class="material-icons listItemIcon listItemIcon-transparent water_drop" aria-hidden="true"></span>'
-            + '<div class="listItemBody"><div class="listItemBodyText"></div></div></div>';
-        var text = row.querySelector('.listItemBodyText');
-        function label() {
-            text.textContent = 'Liquid Glass: ' + (wanted() ? 'On' : 'Off');
-            row.setAttribute('aria-checked', String(wanted()));
-        }
-        row.addEventListener('click', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            try { localStorage.setItem(KEY, wanted() ? '0' : '1'); } catch (err) { /* storage blocked: stays off */ }
+        var lab;
+        function add(key, name, icon, changed) {
+            var row = document.createElement('a');
+            row.className = 'emby-button listItem-border jfGlassSwitch';
+            row.href = '#';
+            row.style.cssText = 'display:block;margin:0;padding:0';
+            row.setAttribute('role', 'switch');
+            row.innerHTML = '<div class="listItem"><span class="material-icons listItemIcon listItemIcon-transparent ' + icon + '" aria-hidden="true"></span>'
+                + '<div class="listItemBody"><div class="listItemBodyText"></div></div></div>';
+            var text = row.querySelector('.listItemBodyText');
+            function label() {
+                text.textContent = name + ': ' + (chosen(key) ? 'On' : 'Off');
+                row.setAttribute('aria-checked', String(chosen(key)));
+            }
+            row.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                try { localStorage.setItem(key, chosen(key) ? '0' : '1'); } catch (err) { /* storage blocked: stays off */ }
+                label();
+                changed(row);
+            });
             label();
-            update();
+            section.appendChild(row);
+            return row;
+        }
+        function showLab() { lab.style.display = wanted() ? 'block' : 'none'; }
+        add(KEY, 'Liquid Glass', 'water_drop', function () { showLab(); update(); });
+        lab = add(LAB, 'Liquid Glass, experimental', 'science', function (row) {
+            if (!experimental()) { update(); return; }
+            loadEngine().then(function () { window.__jfGlassLab.sweep(row, update); }, update);
         });
-        label();
-        section.appendChild(row);
+        showLab();
     }
 
     function check() { update(); addSwitch(); }
@@ -277,7 +419,7 @@
     /* Browsers keep these files for 10 minutes. Ask for newer ones once the page is up, so that a change shows on the
        next reload. Unchanged files are not downloaded again. */
     setTimeout(function () {
-        ['../theme.css', '../tv-backdrop.js', 'glass.js'].concat(engine ? 'engine.js' : []).forEach(function (file) {
+        ['../theme.css', '../tv-backdrop.js', 'glass.js'].concat(engine ? (experimental() ? 'lab.js' : 'engine.js') : []).forEach(function (file) {
             fetch(new URL(file, BASE), { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ });
         });
     }, 5000);

@@ -49,7 +49,9 @@ What is glass, and what is not:
 - Clear glass that bends what is behind it, with colour fringes at the rim: the round buttons on the banner and on a
   title's page, the banner's arrows, and the play button and button row of the hovered card.
 - The same in the accent colour: Play on the banner and on a title's page, the main action there.
-- Frosted glass with a bent rim: the top bar, because text lies behind it. The menus are frosted in plain CSS.
+- Frosted glass with a bent rim: the top bar and the menus, because text lies behind them.
+- How far something is watched: a slim bar with a light at its end. On the hovered card it draws together into the row
+  of buttons.
 - Not glass: badges, text, and controls on a plain background, where glass shows nothing.
 
 The lenses swell and lean towards the mouse, give way to a press, and a drop of glass slides to the button under
@@ -60,10 +62,24 @@ It never runs in the TV layout. The buttons need WebGL2. The bent rim of the top
 (Chrome, Edge); Safari and Firefox show light frosted glass there.
 
 On phones and touch screens the banner's buttons are the same glass. The top bar is frosted glass in
-plain CSS there, which stays smooth while scrolling. The buttons on a title's page stay normal, because
-they lie below the picture.
+plain CSS there, which stays smooth while scrolling. So are the buttons on a title's page, because they lie below
+the picture.
 
 `glass.js` also turns off the Dark Reader extension for Jellyfin, with glass on or off.
+
+### Experimental
+
+While Liquid Glass is on, a second switch shows below it: "Liquid Glass, experimental". It is off by default too, and adds
+more of the same library:
+
+- Menus (your picture, "More", a library's views) swell out of the button that was pressed.
+- Switches and sliders on the settings pages, and Jellyfin's short messages.
+- A drop of glass at the end of the watched bar.
+- On phones a tab bar at the bottom: home, the first movie and show library, favourites, search.
+
+Jellyfin's own controls stay in the page, hidden, and still do the work: the glass reads them and presses them
+(`glass/src/lab.tsx`, `glass/src/lab.css`). Menus with more than 16 entries and the video player stay as they are.
+It loads `lab.js` instead of `engine.js`, about twice as large.
 
 Two libraries, both MIT:
 
@@ -76,7 +92,7 @@ Two libraries, both MIT:
   something inside it uses a blend mode.
 
 Looks and motion are set in `glass/src/main.tsx`. After an edit there, run `npm install && npm run build` in `glass/`
-and commit `engine.js`.
+and commit `engine.js` and `lab.js`.
 
 ## Changing colours
 

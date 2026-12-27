@@ -16,17 +16,19 @@ type Off = () => void
 /* ---------- buttons over pictures ---------- */
 
 // The library's see-through button, `<GlassButton tint={0}>` ("Clear" in its docs): nothing is blurred or tinted, only
-// bent at the rim. The row lies over titles printed on posters, so it softens them a little. The main Play button is the
+// bent at the rim. The row and Play lie over titles printed on posters, so they soften them a little. The main Play button is the
 // same glass in the theme's accent.
 const LOOK: Record<Kind, GlassLayerProps> = {
   main: { surface: 'liquid', tint: 0.4, pull: false },
   round: { surface: 'liquid', tint: 0, pull: false },
-  play: { surface: 'liquid', tint: 0 },
+  play: { surface: 'liquid', tint: 0.12, blur: 1.2 },
   row: { surface: 'liquid', tint: 0.15, blur: 2 },
 }
 /** What a button lies on, and what of it is in front of the glass. A title's page has no such box: there it is the page. */
 const PICTURE = '.cardBox, .slide, #slides-container'
-const FRONT = '.cardOverlayButton, .cardOverlayButton-br, .button-container, .arrow'
+const FRONT = '.cardOverlayButton, .cardOverlayButton-br, .button-container, .arrow, .innerCardFooter, .pause-button, .dots-container, .media-bar-progress-bar'
+/** What may lie over the page when its glass looks again */
+const OVER = '.dialogContainer, .dialogBackdrop, .MuiPopover-root, header'
 
 const accent = () => `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '238, 153, 160'})`
 
@@ -35,7 +37,7 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
   // The elements belong to Jellyfin, so the glass is added with a portal: a root on them would empty them.
   const root = createRoot(document.createElement('div'))
   host.dataset.glassHost = ''
-  const own = host.closest(PICTURE) ? { backdrop: PICTURE, except: FRONT } : undefined
+  const own: Pick<GlassLayerProps, 'backdrop' | 'except'> = host.closest(PICTURE) ? { backdrop: PICTURE, except: FRONT } : { except: OVER }
   const optics = kind === 'main' ? { tintColor: accent() } : undefined
   // (At once, and not when React finds time: the mouse is on the card already.)
   flushSync(() => root.render(createPortal(<GlassLayer material="clear" optics={optics} {...own} {...LOOK[kind]} />, host)))
@@ -55,7 +57,7 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
     timers = ms.map((t) => window.setTimeout(look, t))
   }
   // The picture behind a title's page comes in after the page.
-  if (!own) lookFor(400, 1100, 2000, 3000)
+  if (!own.backdrop) lookFor(400, 1100, 2000, 3000)
   // The banner's arrows stay while the pictures behind them fade from one to the next.
   const slides = host.closest('.slide') ? null : host.closest('#slides-container')
   const turned = new MutationObserver((changes) => {
@@ -83,10 +85,15 @@ function card(play: HTMLElement | null, row: HTMLElement | null): Off {
 const CLEAR: Partial<LiquidGlassConfig> = {
   appearance: 'dark', backdropLuminance: 0.75, quality: 'high', dispersionMode: 'exact', chromaticAberration: 1, thickness: 26,
 }
-const LENS: Record<'bar' | 'drop', Partial<LiquidGlassConfig>> = {
+type Lens = 'bar' | 'drop' | 'menu'
+const LENS: Record<Lens, Partial<LiquidGlassConfig>> = {
   bar: {
     ...CLEAR, chromaticAberration: 0.25, borderRadius: 24, blur: 9, saturation: 1.6, tint: '24, 24, 37', tintOpacity: 0.32,
     refractionStrength: 30, bezelWidth: 22, edgeHighlight: 0.12, specularStrength: 0, elevation: 0.35,
+  },
+  menu: {
+    ...CLEAR, chromaticAberration: 0.4, borderRadius: 20, blur: 12, saturation: 1.6, tint: '24, 24, 37', tintOpacity: 0.42,
+    refractionStrength: 34, bezelWidth: 20, edgeHighlight: 0.2, specularStrength: 0, elevation: 0.5,
   },
   // The drop that slides to the entry under the mouse
   drop: {
@@ -97,13 +104,13 @@ const LENS: Record<'bar' | 'drop', Partial<LiquidGlassConfig>> = {
 
 // Only Chromium can bend a backdrop. Elsewhere the lenses are lightly frosted instead.
 const BENDS = 'chrome' in window || 'userAgentData' in navigator
-const lens = (kind: 'bar' | 'drop'): Partial<LiquidGlassConfig> => ({
+const lens = (kind: Lens): Partial<LiquidGlassConfig> => ({
   ...LENS[kind],
   ...(!BENDS && { refractionMode: 'css', blur: Math.max(4, LENS[kind].blur!) }),
 })
 
 /** A lens in its own element, so that what Jellyfin put into the button stays untouched. */
-function plate(kind: 'bar' | 'drop') {
+function plate(kind: Lens) {
   const el = document.createElement('span')
   el.className = 'jf-plate jf-plate-' + kind
   el.setAttribute('aria-hidden', 'true')
@@ -202,4 +209,10 @@ function bar(host: HTMLElement): Off {
   }
 }
 
-;(window as unknown as { __jfGlassMount: unknown }).__jfGlassMount = { bar, button, card }
+function menu(host: HTMLElement): Off {
+  const glass = plate('menu')
+  glass.into(host)
+  return glass.off
+}
+
+;(window as unknown as { __jfGlassMount: unknown }).__jfGlassMount = { bar, button, card, menu }
