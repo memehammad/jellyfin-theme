@@ -59,7 +59,8 @@ The lenses swell and lean towards the mouse, give way to a press, and a drop of 
 the mouse in the top bar and in the card's button row.
 
 It is off by default. "Liquid Glass" at the bottom of the user settings menu (click your picture) turns it on, for that browser only.
-It never runs in the TV layout. The buttons need WebGL2. The bent rim of the top bar needs a Chromium browser
+In the TV layout (Jellyfin Media Player, Jellyfin Desktop) it has its own switch in the same place, off by default too:
+the capsules at the top, the banner and a title's buttons are glass, and the button in focus is lit by a ring. The buttons need WebGL2. The bent rim of the top bar needs a Chromium browser
 (Chrome, Edge); Safari and Firefox show light frosted glass there.
 
 On phones and touch screens the banner's buttons are the same glass. The top bar is frosted glass in
@@ -76,6 +77,7 @@ more of the same library:
 - Menus (your picture, "More", a library's views) swell out of the button that was pressed.
 - Switches and sliders on the settings pages, and Jellyfin's short messages.
 - A drop of glass at the end of the watched bar.
+- While a film loads after Play, the pressed button's glass pulses instead of Jellyfin's spinner.
 - On phones a tab bar at the bottom: home, the first movie and show library, favourites, search.
 
 Jellyfin's own controls stay in the page, hidden, and still do the work: the glass reads them and presses them

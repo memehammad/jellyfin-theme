@@ -237,3 +237,8 @@ html.jf-lab .innerCardFooter .itemProgressBarForeground::after {
 html.jf-lab-loading .videoPlayerContainer {
   opacity: 0 !important;
 }
+
+/* The pressed button pulses instead (moves.ts) */
+html.jf-lab-beating .docspinner {
+  display: none !important;
+}

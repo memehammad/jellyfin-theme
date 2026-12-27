@@ -2,7 +2,8 @@
 // own effects belong here, with its own numbers.
 //
 // Jellyfin gets the click as always and nothing is laid over the page. While the film loads, its player is kept unseen, so
-// the page stays. When the film runs, the wave leaves the button and the running film is behind it.
+// the page stays, and the pressed button's glass keeps pulsing (the library's `pulse`) in place of Jellyfin's spinner.
+// When the film runs, the wave leaves the button and the running film is behind it.
 import { sweepPage, warmSweep } from './vendor/glass-sweep'
 
 const html = document.documentElement
@@ -12,6 +13,12 @@ export const COLORS = ['#7c5cd6', '#ee99a0', '#f5bde6', '#ffffff']
 const PLAY = '.slide .btnPlay, .itemDetailPage .mainDetailButtons > .btnPlay, .card [data-action="play"].cardOverlayButton, .card [data-action="resume"].cardOverlayButton'
 /** On the page from the press until the film shows: hides the player (lab.css) */
 const LOADING = 'jf-lab-loading'
+/** On the page while the button's glass pulses: hides Jellyfin's spinner (lab.css) */
+const BEATING = 'jf-lab-beating'
+/** One pulse after another, as long as the film loads (ms) */
+const BEAT = 850
+
+let beat = 0
 
 let from: { x: number; y: number } | null = null
 let late = 0
@@ -20,7 +27,25 @@ let late = 0
 function show() {
   from = null
   clearTimeout(late)
+  quiet()
   html.classList.remove(LOADING)
+}
+
+function quiet() {
+  clearInterval(beat)
+  html.classList.remove(BEATING)
+}
+
+/** The button's glass pulses until the film runs. Should it go (a card's glass leaves with the mouse), the spinner is back. */
+function pulsing(button: Element) {
+  const lens = button.closest('[data-glass-host]')
+  quiet()
+  if (!lens) return
+  html.classList.add(BEATING)
+  beat = window.setInterval(() => {
+    if (lens.isConnected && lens.hasAttribute('data-glass-host')) lens.dispatchEvent(new Event('jf-pulse'))
+    else quiet()
+  }, BEAT)
 }
 
 function pressed(e: MouseEvent) {
@@ -29,6 +54,7 @@ function pressed(e: MouseEvent) {
   const r = button.getBoundingClientRect()
   from = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
   html.classList.add(LOADING)
+  pulsing(button)
   clearTimeout(late)
   late = window.setTimeout(show, 15_000)
 }
@@ -37,6 +63,7 @@ function runs(e: Event) {
   if (!from || !(e.target instanceof HTMLVideoElement) || !e.target.closest('.videoPlayerContainer')) return
   const at = from
   from = null
+  quiet()
   if (!sweepPage({ at, from: 'center', colors: COLORS, under: null, work: Promise.resolve(), change: show })) show()
   // (Should the browser put the wave off)
   else late = window.setTimeout(show, 700)
