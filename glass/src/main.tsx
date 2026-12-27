@@ -95,7 +95,7 @@ function card(play: HTMLElement | null, row: HTMLElement | null, remove: HTMLEle
 const CLEAR: Partial<LiquidGlassConfig> = {
   appearance: 'dark', backdropLuminance: 0.75, quality: 'high', dispersionMode: 'exact', chromaticAberration: 1, thickness: 26,
 }
-type Lens = 'bar' | 'drop' | 'menu'
+type Lens = 'bar' | 'drop' | 'menu' | 'panel' | 'sheet'
 const LENS: Record<Lens, Partial<LiquidGlassConfig>> = {
   bar: {
     ...CLEAR, chromaticAberration: 0.25, borderRadius: 24, blur: 9, saturation: 1.6, tint: '24, 24, 37', tintOpacity: 0.32,
@@ -104,6 +104,16 @@ const LENS: Record<Lens, Partial<LiquidGlassConfig>> = {
   menu: {
     ...CLEAR, chromaticAberration: 0.4, borderRadius: 20, blur: 12, saturation: 1.6, tint: '24, 24, 37', tintOpacity: 0.42,
     refractionStrength: 34, bezelWidth: 20, edgeHighlight: 0.2, specularStrength: 0, elevation: 0.5,
+  },
+  // What is playing, the player's controls, and Back and Home on a TV: less frost, so that the bend is seen
+  panel: {
+    ...CLEAR, chromaticAberration: 0.6, borderRadius: 24, blur: 2.5, saturation: 1.5, tint: '24, 24, 37', tintOpacity: 0.38,
+    refractionStrength: 52, bezelWidth: 26, edgeHighlight: 0.3, specularStrength: 0, elevation: 0.35,
+  },
+  // Dialogs and a library's filter, sort and view menus: a wide bent rim, and frost for the text on them
+  sheet: {
+    ...CLEAR, chromaticAberration: 0.6, borderRadius: 24, blur: 5, saturation: 1.5, tint: '24, 24, 37', tintOpacity: 0.48,
+    refractionStrength: 60, bezelWidth: 30, edgeHighlight: 0.3, specularStrength: 0, elevation: 0.5,
   },
   // The drop that slides to the entry under the mouse
   drop: {
@@ -120,7 +130,7 @@ const lens = (kind: Lens): Partial<LiquidGlassConfig> => ({
 })
 
 /** A lens in its own element, so that what Jellyfin put into the button stays untouched. */
-function plate(kind: Lens) {
+function plate(kind: Lens, more: Partial<LiquidGlassConfig> = {}) {
   const el = document.createElement('span')
   el.className = 'jf-plate jf-plate-' + kind
   el.setAttribute('aria-hidden', 'true')
@@ -134,7 +144,7 @@ function plate(kind: Lens) {
       const below = kind === 'drop' && host.querySelector(':scope > .jf-plate')
       if (below) below.after(el)
       else host.prepend(el)
-      glass ??= new LiquidGlassEngine(el, lens(kind))
+      glass ??= new LiquidGlassEngine(el, { ...lens(kind), ...more })
     },
     off() {
       glass?.destroy()
@@ -226,11 +236,30 @@ function menu(host: HTMLElement): Off {
   return glass.off
 }
 
-/** The bar's glass without the drop: for the bar that shows what is playing, and for Back and Home on a TV. */
-function panel(host: HTMLElement): Off {
-  const glass = plate('bar')
+/** A bar without the drop: what is playing, and the player's controls. `round`: Back and Home on a TV. */
+function panel(host: HTMLElement, round = false): Off {
+  const glass = plate('panel', round ? { borderRadius: 999 } : {})
   glass.into(host)
   return glass.off
 }
 
-;(window as unknown as { __jfGlassMount: unknown }).__jfGlassMount = { bar, button, card, menu, panel }
+/** Something that may scroll as a whole. Its lens lies in a box that stays in place while the rest scrolls. */
+function sheet(host: HTMLElement): Off {
+  const glass = plate('sheet')
+  const still = document.createElement('div')
+  still.className = 'jf-still'
+  still.setAttribute('aria-hidden', 'true')
+  host.prepend(still)
+  const fit = () => { glass.el.style.height = `${host.clientHeight}px` }
+  fit()
+  glass.into(still)
+  const sized = new ResizeObserver(fit)
+  sized.observe(host)
+  return () => {
+    sized.disconnect()
+    glass.off()
+    still.remove()
+  }
+}
+
+;(window as unknown as { __jfGlassMount: unknown }).__jfGlassMount = { bar, button, card, menu, panel, sheet }
