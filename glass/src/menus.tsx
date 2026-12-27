@@ -38,7 +38,7 @@ export function place(parent: Element, before: Element | null = null, tag = 'div
 
 type Entry = { icon: string; text: string; aside: string; on: boolean; press: () => void } | null
 type Menu = { title: string; entries: Entry[]; leave: () => void }
-type Shown = { close: () => void; draw: (menu: Menu) => void; seen: string }
+type Shown = { close: () => void; draw: (menu: Menu) => void; seen: string; shown: () => void }
 type Spot = { left: number; top: number; width: number; height: number; radius: string }
 
 /** Lists taller than the window stay Jellyfin's own: they scroll, and glass that scrolls inside itself is slow. */
@@ -196,7 +196,7 @@ function show(menu: Menu, parent: Element): Shown {
       />,
     )
   flushSync(() => draw(menu))
-  return { close: () => close(), draw, seen: '' }
+  return { close: () => close(), draw, seen: '', shown: () => {} }
 }
 
 const iconOf = (el: Element) => {
@@ -286,20 +286,32 @@ export function takes(el: HTMLElement) {
 /** The menus that are open, and how to close their picture */
 const open = new Map<HTMLElement, Shown>()
 
+/** Jellyfin's own menu, while the glass draws its picture: unseen, also by the glass, which would show it through itself. */
+function hide(...els: (Element | null | undefined)[]) {
+  for (const el of els) {
+    el?.classList.add('jf-lab-hidden')
+    el?.setAttribute('data-glass-skip', '')
+  }
+  return () => els.forEach((el) => {
+    el?.classList.remove('jf-lab-hidden')
+    el?.removeAttribute('data-glass-skip')
+  })
+}
+
 function menus() {
-  for (const [el, { close }] of open) {
+  for (const [el, { close, shown }] of open) {
     if (el.isConnected && !el.matches('.hide, [aria-hidden="true"]')) continue
     open.delete(el)
     close()
+    shown()
   }
   if (!getGlassEngine()) return
   document.querySelectorAll<HTMLElement>('.dialogContainer > .actionSheet:not(.hide)').forEach((el) => {
     if (open.has(el)) return
     const menu = readSheet(el)
     if (!menu) return
-    el.parentElement!.classList.add('jf-lab-hidden')
-    el.parentElement!.previousElementSibling?.classList.add('jf-lab-hidden')
-    open.set(el, show(menu, document.body))
+    const shown = hide(el.parentElement, el.parentElement!.previousElementSibling)
+    open.set(el, { ...show(menu, document.body), shown })
   })
   document.querySelectorAll<HTMLElement>('.MuiMenu-root:not([aria-hidden="true"])').forEach((el) => {
     const menu = readMui(el)
@@ -315,8 +327,9 @@ function menus() {
     }
     if (!menu) return
     el.classList.add('jf-lab-hidden')
+    const unhide = hide(...el.querySelectorAll(':scope > .MuiPaper-root, :scope > .MuiBackdrop-root'))
     // (Inside Jellyfin's own menu, which keeps the keyboard to itself while it is open.)
-    open.set(el, { ...show(menu, el), seen: JSON.stringify(menu.entries.map((e) => e && [e.text, e.icon, e.on])) })
+    open.set(el, { ...show(menu, el), seen: JSON.stringify(menu.entries.map((e) => e && [e.text, e.icon, e.on])), shown: () => { unhide(); el.classList.remove('jf-lab-hidden') } })
   })
 }
 
@@ -364,7 +377,10 @@ export function stop() {
   removeEventListener('pointerdown', remember, true)
   removeEventListener('contextmenu', remember, true)
   removeEventListener('keydown', remember, true)
-  open.forEach(({ close }) => close())
+  open.forEach(({ close, shown }) => {
+    close()
+    shown()
+  })
   open.clear()
   sheet.remove()
 }

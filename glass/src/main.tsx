@@ -4,8 +4,8 @@
 // which works out bend, light and reflections for every pixel. It is given that picture alone (`backdrop`) and not the page,
 // so it draws once and then only while the mouse is on it. Scrolling costs nothing.
 //
-// The top bar is the same glass while the page rests. Copying the page with every frame made scrolling slow, so for as long
-// as it scrolls a lens from quick-liquid takes over, where the browser bends what lies behind by itself.
+// The top bar is the same glass, also while the page scrolls. Where a computer is too slow for that, a lens from quick-liquid
+// takes over while the page scrolls, where the browser bends what lies behind by itself.
 import { AnimationScheduler, LiquidGlassEngine, Spring, type LiquidGlassConfig } from 'quick-liquid'
 import { createRoot } from 'react-dom/client'
 import { createPortal, flushSync } from 'react-dom'
@@ -222,8 +222,12 @@ function dropIn(host: HTMLElement, items: string): Off {
 
 /** How long the page has to lie still before the bar is the buttons' glass again, in ms */
 const STILL = 160
+/** A frame that takes longer than this while the page scrolls under the glass is too slow, in ms (24 a second) */
+const SLOW = 42
+const SLOW_KEY = 'jfGlassSlow'
+let slow = (() => { try { return sessionStorage.getItem(SLOW_KEY) === '1' } catch { return false } })()
 
-/** The buttons' glass over the bar's lens, for as long as nothing moves behind it */
+/** The buttons' glass over the bar's lens */
 function resting(host: HTMLElement, lens: HTMLElement): Off {
   const pane = document.createElement('span')
   pane.className = 'jf-pane'
@@ -255,8 +259,29 @@ function resting(host: HTMLElement, lens: HTMLElement): Off {
     looks.forEach(clearTimeout)
     looks = ms.map((t) => window.setTimeout(() => pane.dispatchEvent(new Event('glass-measure')), t))
   }
+  // The page scrolls under the glass. It stays the same glass, unless this computer cannot keep up with it: then, for the
+  // rest of the visit, the lens takes over while the page scrolls.
+  let frames: number[] = []
+  let sampling = 0
+  let lastScroll = 0
+  const sample = (at: number, before: number) => {
+    frames.push(at - before)
+    if (frames.length >= 24) {
+      const sorted = [...frames].sort((a, b) => a - b)
+      if (sorted[sorted.length >> 1] > SLOW) {
+        try { sessionStorage.setItem(SLOW_KEY, '1') } catch { /* storage blocked: only for now */ }
+        slow = true
+        moves()
+      }
+      frames = []
+    }
+    sampling = performance.now() - lastScroll < 300 && !slow ? requestAnimationFrame((t) => sample(t, at)) : 0
+  }
   document.addEventListener('scroll', (e) => {
-    if (!(e.target instanceof Element) || under(e.target)) moves()
+    if (e.target instanceof Element && !under(e.target)) return
+    if (slow) { moves(); return }
+    lastScroll = performance.now()
+    if (glass && !sampling) sampling = requestAnimationFrame((t) => sampling = requestAnimationFrame((u) => sample(u, t)))
   }, on)
   document.addEventListener('playing', (e) => { if (e.target instanceof HTMLVideoElement && under(e.target)) moves() }, on)
   for (const over of ['pause', 'ended', 'emptied']) document.addEventListener(over, (e) => { if (e.target instanceof HTMLVideoElement) rests() }, on)
@@ -269,6 +294,7 @@ function resting(host: HTMLElement, lens: HTMLElement): Off {
   slides.observe(document.body, { subtree: true, attributeFilter: ['class'] })
   rests()
   return () => {
+    cancelAnimationFrame(sampling)
     stop.abort()
     slides.disconnect()
     looks.forEach(clearTimeout)

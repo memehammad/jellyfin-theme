@@ -55,8 +55,8 @@ What is glass, and what is not:
 - Dialogs and a library's Filter menu are the docs' card glass and grow out of the pressed button.
 - The same glass as the buttons, a little tinted for the text on it: the bar that shows what is playing. That bar is frosted while the
   page scrolls and glass again when it rests, because copying the page with every frame made scrolling slow.
-- The top bar: the buttons' glass while the page rests. While it scrolls, or a trailer plays behind it, it is frosted glass
-  with a bent rim, because copying the page with every frame made scrolling slow.
+- The top bar: the buttons' glass, also while the page scrolls. Only on a computer that measurably can't keep up (the
+  frames slow to under 24 a second), and while a trailer plays behind it, it is frosted glass with a bent rim instead.
 - Only frosted: the player's controls, because glass that copies a running film makes it stutter. On phones also dialogs and
   the bar that shows what is playing. Without WebGL2 everything is frosted.
 - How far something is watched: a slim bar with a light at its end. On the hovered card it draws together into the row
@@ -90,7 +90,7 @@ more of the same library:
 
 Jellyfin's own controls stay in the page, hidden, and still do the work: the glass reads them and presses them
 (`glass/src/lab.tsx`, `glass/src/lab.css`). The video player stays as it is.
-It loads `lab.js` instead of `engine.js`, about twice as large. Should that fail to load, the normal glass shows.
+It loads `lab.js` instead of `engine.js`, about twice as large. Turning it on reloads the page, so that only one of the two runs. Should that fail to load, the normal glass shows.
 
 Two libraries, both MIT:
 

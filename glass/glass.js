@@ -251,6 +251,8 @@
         /* (Without WebGL) */
         '.jf-still > div:not([data-glass-ready]) { background: rgba(24, 24, 37, 0.55); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); }',
         '.MuiPopover-root[aria-hidden="true"] .jf-still { display: none; }',
+        /* Jellyfin's own menu while the docs' glass menu stands in for it: never shown, whatever else says so */
+        'html .jf-lab-hidden.jf-lab-hidden.MuiMenu-root > .MuiPaper-root.MuiPaper-root.MuiPaper-root.MuiPaper-root.MuiPaper-root, html .jf-lab-hidden.jf-lab-hidden:is(.dialogContainer, .dialogBackdrop).jf-lab-hidden { opacity: 0 !important; pointer-events: none !important; }',
         /* Cards: always styled like this, so nothing changes shape while the mouse is on one. Only the card under the mouse
            has glass. */
         CARD + '{ background: rgba(0, 0, 0, 0.2) !important; }',
@@ -532,6 +534,14 @@
     function takes(el) { return !!(window.__jfGlassMount && window.__jfGlassMount.menus && window.__jfGlassMount.menus.takes(el)); }
 
     function dressMenus() {
+        /* A menu that the docs' glass menu took over once it had its entries (plugins add theirs late): no glass of its own,
+           which would show it next to the docs' menu */
+        menus.forEach(function (off, el) {
+            if (!takes(el)) return;
+            off();
+            el.classList.remove('jf-glass-sheet');
+            menus.delete(el);
+        });
         document.querySelectorAll(SHEET).forEach(function (el) {
             if (!takes(el)) unfold(el);
         });
@@ -726,6 +736,9 @@
         add(KEY, 'Liquid Glass', 'water_drop', function () { showLab(); update(); });
         lab = add(LAB, 'Liquid Glass, experimental', 'science', function (row) {
             if (!experimental()) { update(); return; }
+            /* lab.js holds a whole engine of its own. Two engines on one page draw every menu twice, or not at all: the page
+               starts again with lab.js alone. */
+            if (window.__jfGlassMount && !window.__jfGlassLab) { location.reload(); return; }
             loadEngine().then(function () { if (window.__jfGlassLab) window.__jfGlassLab.sweep(row, update); else update(); }, update);
         });
         showLab();
