@@ -247,9 +247,23 @@
         return EASE.map(function (e) { return [e[0], css(c, c[3] * e[1])]; });
     }
 
+    var tile = null;
+    function noise() {
+        if (tile) return tile;
+        tile = document.createElement('canvas');
+        tile.width = tile.height = 256;
+        var t = tile.getContext('2d'), img = t.createImageData(256, 256), d = img.data;
+        for (var i = 0; i < d.length; i += 4) {
+            d[i] = d[i + 1] = d[i + 2] = Math.max(0, 1 + Math.round((Math.random() + Math.random() - 1) * 1.6));
+            d[i + 3] = 255;
+        }
+        t.putImageData(img, 0, 0);
+        return tile;
+    }
+
     function paint(cv, pal) {
         var W = cv.width, H = cv.height;
-        var g = cv.getContext('2d', { willReadFrequently: true });
+        var g = cv.getContext('2d');
         g.globalCompositeOperation = 'source-over';
         g.fillStyle = css(pal.base, 1);
         g.fillRect(0, 0, W, H);
@@ -265,14 +279,15 @@
         g.fillStyle = lg;
         g.fillRect(0, 0, W, H);
         // Dither (replaces the old film-grain layer): breaks up gradient banding, costs nothing at display time.
-        try {
-            var img = g.getImageData(0, 0, W, H), d = img.data;
-            for (var i = 0; i < d.length; i += 4) {
-                var n = (Math.random() + Math.random() - 1) * 1.6;
-                d[i] += n; d[i + 1] += n; d[i + 2] += n;
-            }
-            g.putImageData(img, 0, 0);
-        } catch (e) { /* dithering is optional */ }
+        // The noise is made once, as a tile that raises each colour by 0 to 3 steps, and the mean of 1 is taken off
+        // again. Reading and writing every pixel of the screen instead held up the page with each new colour.
+        g.globalCompositeOperation = 'lighter';
+        g.fillStyle = g.createPattern(noise(), 'repeat');
+        g.fillRect(0, 0, W, H);
+        g.globalCompositeOperation = 'difference';
+        g.fillStyle = 'rgb(1,1,1)';
+        g.fillRect(0, 0, W, H);
+        g.globalCompositeOperation = 'source-over';
     }
 
     /* ---------- layers & crossfade ---------- */
