@@ -9,6 +9,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `ambient-backdrop.js` | JavaScript Injector plugin, script "ambient backdrop" |
 | `row-refresh.js` | Loaded from GitHub Pages by the JavaScript Injector plugin, script "row refresh", see below |
 | `tv-backdrop.js` | The picture behind title pages in the TV layout (Jellyfin Desktop). Loaded by `glass/glass.js` |
+| `light.js` | A light that shows where things happen, see below. Loaded by `glass/glass.js` |
 | `glass/` | Glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
@@ -101,7 +102,23 @@ and commit `engine.js` and `lab.js`.
   the film loads, then the wave opens onto the running film. It does not play when the system asks for reduced motion.
 - Pressed buttons answer with the library's own pulse.
 
-The rule here: only effects the library brings itself, none of our own.
+The rule for the glass: only effects the library brings itself, none of our own. The light below is our own, so it has its own file and switch.
+
+## Light
+
+Glass is what you touch, light is what answers. `glass.js` loads it, so there is nothing to add in Jellyfin. It is off by
+default. "Light" at the bottom of the user settings menu turns it on, for that browser only, with or without the glass.
+
+It is one light, in the colours of the poster it comes from:
+
+- Browsing: behind the poster under the mouse, or in focus with a remote. It moves along from one to the next.
+- A title's page: behind its glass buttons, which bend it (desktop and TV, needs the glass).
+- Play: the film's screen opens out of the button. The light stays at the edges of the screen until the film runs, in place
+  of the spinner. It comes back when the film has to buffer.
+- Search: at the search field while Jellyfin looks, then at the first result.
+
+The small stars mean "not there yet": they show while it moves or waits. While it is on, Play belongs to it, and the
+experimental glass leaves out its wave there. Nothing is drawn while nothing moves. It needs WebGL.
 
 ## Changing colours
 
