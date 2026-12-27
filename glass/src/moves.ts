@@ -200,7 +200,7 @@ function lift(card: HTMLElement) {
   sharp.animate({ transform: ['none', `translate(${W / 2 - at.x}px, ${H / 2 - at.y}px) scale(${zoom})`], opacity: [1, 0] }, { ...timing, easing: 'cubic-bezier(0.4, 0.3, 0.2, 1)' })
   const mine = { el, since: performance.now() }
   flying = mine
-  setTimeout(() => { if (flying === mine) land(200) }, 2600)
+  setTimeout(() => { if (flying === mine) land(200) }, 3500)
 }
 
 /** The page is there: the picture lets it through. */
@@ -257,11 +257,18 @@ function arrived(e: Event) {
   const page = e.target
   if (!(page instanceof HTMLElement)) return
   if (page.matches('.itemDetailPage')) {
-    if (flying) {
-      const wait = Math.max(0, 430 - (performance.now() - flying.since))
-      setTimeout(() => land(380), wait)
-      rise(page, wait)
-    } else rise(page, 0)
+    const mine = flying
+    if (!mine) { rise(page, 0); return }
+    // Jellyfin shows the page before it has anything on it: the picture stays until it does.
+    const look = () => {
+      if (flying !== mine) return
+      const been = performance.now() - mine.since
+      const there = [...page.querySelectorAll<HTMLElement>('.mainDetailButtons > .btnPlay')].some((el) => el.offsetWidth)
+      if (been < 430 || (!there && been < 2000)) { setTimeout(look, 50); return }
+      land(380)
+      rise(page, 0)
+    }
+    look()
     return
   }
   land(200)

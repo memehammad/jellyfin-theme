@@ -52,7 +52,8 @@ What is glass, and what is not:
 - Frosted glass with a bent rim: the top bar and the menus, because text lies behind them.
 - How far something is watched: a slim bar with a light at its end. On the hovered card it draws together into the row
   of buttons.
-- Not glass: badges, text, and controls on a plain background, where glass shows nothing.
+- Small things on cards: how many episodes are left, the tick, "remove", and on phones the button in the corner. Only cards in view have lenses, and none are made while the page scrolls.
+- Not glass: text, and controls on a plain background, where glass shows nothing.
 
 The lenses swell and lean towards the mouse, give way to a press, and a drop of glass slides to the button under
 the mouse in the top bar and in the card's button row.
@@ -93,6 +94,13 @@ Two libraries, both MIT:
 
 Looks and motion are set in `glass/src/main.tsx`. After an edit there, run `npm install && npm run build` in `glass/`
 and commit `engine.js` and `lab.js`.
+
+It also moves (`glass/src/moves.ts`). The rule: nothing just fades in, what you press turns into what comes next.
+
+- Play: a wave breaks out of the button, behind it stands the title's picture and logo, which dissolve into the film once it runs.
+- Opening a title: its poster opens up into the page. Leaving a film: the picture draws in to the button it came from.
+- Watched, favourite, watchlist: a splash of drops. Other pages slide in from the side they lie on.
+- Nothing of this plays when the system asks for reduced motion.
 
 ## Changing colours
 

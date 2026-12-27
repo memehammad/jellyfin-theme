@@ -2,7 +2,8 @@
    LIQUID GLASS for Jellyfin (off by default)
    "Liquid Glass" in the user settings menu turns it on and off. The controls that float over pictures are glass
    that bends what is behind it: the top bar, the buttons of the banner and of a title's page, and those of the hovered card.
-   Not glass on purpose: badges, and anything on a plain background, where glass shows nothing.
+   So are the small things on every card in view: how many episodes are left, the tick and, on phones, the card's button.
+   Not glass on purpose: anything on a plain background, where glass shows nothing.
    Phones and touch screens get the same glass on the banner's buttons. Their top bar is plain frosted glass, and a title's
    buttons stay as they are: they lie below the picture there.
    The choice is stored per browser. The engine (glass/engine.js) is only downloaded while it is on. Not for TVs.
