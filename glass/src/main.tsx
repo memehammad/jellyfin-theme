@@ -4,13 +4,17 @@
 // which works out bend, light and reflections for every pixel. It is given that picture alone (`backdrop`) and not the page,
 // so it draws once and then only while the mouse is on it. Scrolling costs nothing.
 //
-// Under the top bar the page scrolls. It is a lens from quick-liquid, where the browser bends what lies behind by itself.
+// The top bar is the same glass while the page rests. Copying the page with every frame made scrolling slow, so for as long
+// as it scrolls a lens from quick-liquid takes over, where the browser bends what lies behind by itself.
 import { AnimationScheduler, LiquidGlassEngine, Spring, type LiquidGlassConfig } from 'quick-liquid'
 import { createRoot } from 'react-dom/client'
 import { createPortal, flushSync } from 'react-dom'
 import { GlassLayer, type GlassLayerProps } from './vendor/glass-layer'
+import * as menus from './menus'
+import { surfaceCard } from './vendor/glass-popup'
+import { PANEL_DARK } from './vendor/glass-surface'
 
-type Kind = 'main' | 'round' | 'play' | 'row' | 'small' | 'badge' | 'panel' | 'sheet'
+type Kind = 'main' | 'round' | 'play' | 'row' | 'small' | 'badge' | 'panel' | 'sheet' | 'bar'
 type Off = () => void
 
 /* ---------- buttons over pictures ---------- */
@@ -28,7 +32,10 @@ const LOOK: Record<Kind, GlassLayerProps> = {
   badge: { surface: 'liquid', tint: 0.62, blur: 1.5, pull: false, swell: false },
   // What holds controls or text lies still: what is playing, then menus and dialogs
   panel: { surface: 'liquid', tint: 0.3, blur: 2, pull: false, swell: false },
-  sheet: { surface: 'liquid', tint: 0.5, blur: 4, pull: false, swell: false },
+  // The docs' menus and popups are a card of glass (surfaceCard in vendor/glass-popup.tsx): dialogs and the library's menus
+  // are the same, so that every menu looks alike.
+  sheet: { ...surfaceCard(PANEL_DARK.controls), material: 'clear', pull: false, swell: false },
+  bar: { surface: 'liquid', tint: 0.3, blur: 2, pull: false, swell: false },
 }
 /** What a button lies on, and what of it is in front of the glass. A title's page has no such box: there it is the page. */
 const PICTURE = '.cardBox, .slide, #slides-container'
@@ -44,7 +51,7 @@ function button(host: HTMLElement, kind: Kind, grows = 0, behind: Pick<GlassLaye
   const root = createRoot(document.createElement('div'))
   host.dataset.glassHost = ''
   const own: Pick<GlassLayerProps, 'backdrop' | 'except'> = host.closest(PICTURE) ? { backdrop: PICTURE, except: FRONT } : behind
-  const optics = kind === 'main' || kind === 'badge' ? { tintColor: accent() } : kind === 'panel' || kind === 'sheet' ? { tintColor: '#181825' } : undefined
+  const optics = kind === 'main' || kind === 'badge' ? { tintColor: accent() } : kind === 'sheet' ? { ...LOOK.sheet.optics, tintColor: PANEL_DARK.controls.color } : kind === 'panel' || kind === 'bar' ? { tintColor: '#181825' } : undefined
   // (At once, and not when React finds time: the mouse is on the card already.)
   const draw = (pulse: number) => root.render(createPortal(<GlassLayer material="clear" optics={optics} pulse={pulse} {...own} {...LOOK[kind]} />, host))
   flushSync(() => draw(0))
@@ -105,7 +112,7 @@ const CLEAR: Partial<LiquidGlassConfig> = {
 type Lens = 'bar' | 'drop'
 const LENS: Record<Lens, Partial<LiquidGlassConfig>> = {
   bar: {
-    ...CLEAR, chromaticAberration: 0.25, borderRadius: 24, blur: 9, saturation: 1.6, tint: '24, 24, 37', tintOpacity: 0.32,
+    ...CLEAR, chromaticAberration: 0.25, borderRadius: 24, blur: 3, saturation: 1.2, tint: '24, 24, 37', tintOpacity: 0.32,
     refractionStrength: 30, bezelWidth: 22, edgeHighlight: 0.12, specularStrength: 0, elevation: 0.35,
   },
   // The drop that slides to the entry under the mouse
@@ -134,7 +141,7 @@ function plate(kind: Lens) {
     /** Puts the lens into `host`. The lens is ground only once and then moves along. */
     into(host: HTMLElement) {
       // Lenses only see what is painted before them: the drop comes after the lens it slides on.
-      const below = kind === 'drop' && host.querySelector(':scope > .jf-plate')
+      const below = kind === 'drop' && [...host.querySelectorAll(':scope > :is(.jf-plate, .jf-pane)')].pop()
       if (below) below.after(el)
       else host.prepend(el)
       glass ??= new LiquidGlassEngine(el, lens(kind))
@@ -213,12 +220,72 @@ function dropIn(host: HTMLElement, items: string): Off {
   }
 }
 
+/** How long the page has to lie still before the bar is the buttons' glass again, in ms */
+const STILL = 160
+
+/** The buttons' glass over the bar's lens, for as long as nothing moves behind it */
+function resting(host: HTMLElement, lens: HTMLElement): Off {
+  const pane = document.createElement('span')
+  pane.className = 'jf-pane'
+  pane.setAttribute('aria-hidden', 'true')
+  lens.after(pane)
+  const stop = new AbortController()
+  const on = { capture: true, passive: true, signal: stop.signal }
+  let glass: Off | null = null
+  let still = 0
+  let looks: number[] = []
+  const under = (el: Element) => {
+    const a = host.getBoundingClientRect(), b = el.getBoundingClientRect()
+    return b.width > 0 && b.top < a.bottom && b.bottom > a.top
+  }
+  // (A trailer in the banner: a picture that never rests)
+  const films = () => [...document.querySelectorAll('video')].some((v) => !v.paused && under(v))
+  const moves = () => {
+    looks.forEach(clearTimeout)
+    looks = []
+    glass?.()
+    glass = null
+    clearTimeout(still)
+    still = window.setTimeout(rests, STILL)
+  }
+  const rests = () => {
+    if (!glass && host.isConnected && !films()) glass = button(pane, 'bar')
+  }
+  const look = (...ms: number[]) => {
+    looks.forEach(clearTimeout)
+    looks = ms.map((t) => window.setTimeout(() => pane.dispatchEvent(new Event('glass-measure')), t))
+  }
+  document.addEventListener('scroll', (e) => {
+    if (!(e.target instanceof Element) || under(e.target)) moves()
+  }, on)
+  document.addEventListener('playing', (e) => { if (e.target instanceof HTMLVideoElement && under(e.target)) moves() }, on)
+  for (const over of ['pause', 'ended', 'emptied']) document.addEventListener(over, (e) => { if (e.target instanceof HTMLVideoElement) rests() }, on)
+  // Other pages, pictures that come in late, and the banner's next slide
+  document.addEventListener('viewshow', () => look(100, 500, 1200, 2500), on)
+  document.addEventListener('load', (e) => { if (e.target instanceof HTMLImageElement && under(e.target)) look(80, 600) }, on)
+  const slides = new MutationObserver((changes) => {
+    if (changes.some((c) => c.target instanceof Element && c.target.matches('.slide.active') && under(c.target))) look(200, 450, 700, 1000, 1600)
+  })
+  slides.observe(document.body, { subtree: true, attributeFilter: ['class'] })
+  rests()
+  return () => {
+    stop.abort()
+    slides.disconnect()
+    looks.forEach(clearTimeout)
+    clearTimeout(still)
+    glass?.()
+    pane.remove()
+  }
+}
+
 function bar(host: HTMLElement): Off {
   const glass = plate('bar')
   glass.into(host)
+  const rest = resting(host, glass.el)
   const drop = dropIn(host, 'a.MuiButton-root, button.MuiButton-root, .MuiIconButton-root')
   return () => {
     drop()
+    rest()
     glass.off()
   }
 }
@@ -254,4 +321,4 @@ function sheet(host: HTMLElement): Off {
   }
 }
 
-;(window as unknown as { __jfGlassMount: unknown }).__jfGlassMount = { bar, button, card, sheet }
+;(window as unknown as { __jfGlassMount: unknown }).__jfGlassMount = { bar, button, card, sheet, menus }

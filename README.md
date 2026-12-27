@@ -50,11 +50,15 @@ What is glass, and what is not:
 - Clear glass that bends what is behind it, with colour fringes at the rim: the round buttons on the banner and on a
   title's page, the banner's arrows, and the play button and button row of the hovered card.
 - The same in the accent colour: Play on the banner and on a title's page, the main action there.
-- The same, a little tinted for the text on it: menus, dialogs and the bar that shows what is playing. That bar is frosted while the
+- Menus (your picture, "More", a library's views, also entries that plugins add) are the docs' glass menu: a drop of glass
+  is drawn out of the pressed button and swells into the menu. Menus taller than the window stay Jellyfin's own.
+- Dialogs and a library's Filter menu are the docs' card glass and grow out of the pressed button.
+- The same glass as the buttons, a little tinted for the text on it: the bar that shows what is playing. That bar is frosted while the
   page scrolls and glass again when it rests, because copying the page with every frame made scrolling slow.
-- Frosted glass with a bent rim: the top bar, because the page scrolls behind it.
-- Only frosted: the player's controls, because glass that copies a running film makes it stutter. On phones also menus, dialogs and
-  the bar that shows what is playing.
+- The top bar: the buttons' glass while the page rests. While it scrolls, or a trailer plays behind it, it is frosted glass
+  with a bent rim, because copying the page with every frame made scrolling slow.
+- Only frosted: the player's controls, because glass that copies a running film makes it stutter. On phones also dialogs and
+  the bar that shows what is playing. Without WebGL2 everything is frosted.
 - How far something is watched: a slim bar with a light at its end. On the hovered card it draws together into the row
   of buttons.
 - Small things on cards: how many episodes are left, the tick, "remove", and on phones the button in the corner. Only cards in view have lenses, and none are made while the page scrolls.
@@ -79,14 +83,13 @@ the picture.
 While Liquid Glass is on, a second switch shows below it: "Liquid Glass, experimental". It is off by default too, and adds
 more of the same library:
 
-- Menus (your picture, "More", a library's views) swell out of the button that was pressed.
 - Switches and sliders on the settings pages, and Jellyfin's short messages.
 - A drop of glass at the end of the watched bar.
 - While a film loads after Play, the pressed button's glass pulses instead of Jellyfin's spinner.
 - On phones a tab bar at the bottom: home, the first movie and show library, favourites, search.
 
 Jellyfin's own controls stay in the page, hidden, and still do the work: the glass reads them and presses them
-(`glass/src/lab.tsx`, `glass/src/lab.css`). Menus with more than 16 entries and the video player stay as they are.
+(`glass/src/lab.tsx`, `glass/src/lab.css`). The video player stays as it is.
 It loads `lab.js` instead of `engine.js`, about twice as large. Should that fail to load, the normal glass shows.
 
 Two libraries, both MIT:

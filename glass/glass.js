@@ -73,6 +73,8 @@
         '}',
         /* The drop of glass marks the button under the mouse, so no second background */
         'html.jf-glass:not(.jf-glass-touch) header.MuiAppBar-root.MuiAppBar-root :is(.MuiButton-root, .MuiIconButton-root):hover { background: transparent !important; }',
+        /* (Plugins put their buttons in a box with a ground of its own: on glass they stand like the others) */
+        'html.jf-glass header.MuiAppBar-root .headerRight.headerRight { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; filter: none; }',
         /* Phones and touch screens: the bar as frosted glass with a lit edge */
         'html.jf-glass.jf-glass-touch div#reactRoot header.MuiAppBar-root.MuiAppBar-root {',
         '  background: rgba(24, 24, 37, 0.42) !important;',
@@ -178,8 +180,8 @@
         /* (The mark on an entry and the lines end before the bent rim) */
         'html.jf-glass .jf-glass-sheet .actionSheetMenuItem.actionSheetMenuItem.actionSheetMenuItem { border: 0 solid transparent !important; border-width: 0 6px !important; background-clip: padding-box !important; }',
         'html.jf-glass .jf-glass-sheet .actionsheetDivider { margin-left: 8px; margin-right: 8px; }',
-        /* Menus unfold */
-        'html.jf-glass .actionSheet.jf-glass-sheet.jf-glass-sheet[style*="scaleup"] { animation: jf-unfold 0.45s var(--jf-spring) !important; }',
+        /* Menus unfold (see unfold(): out of the button, in place of Jellyfin's own ways) */
+        'html.jf-glass .dialogContainer > .actionSheet.actionSheet[style*="scaleup"] { animation: none !important; }',
         'html.jf-glass .actionSheet .actionSheetMenuItem:is(:hover, :focus) { background: rgba(255, 255, 255, 0.14) !important; color: #fff !important; box-shadow: none !important; }',
         /* Phones: the title page's buttons lie on a plain ground, so they are lit glass without a lens */
         'html.jf-glass.jf-glass-touch .mainDetailButtons.mainDetailButtons > .detailButton {',
@@ -188,7 +190,6 @@
         '}',
         'html.jf-glass.jf-glass-touch .mainDetailButtons.mainDetailButtons > .btnPlay.detailButton { background: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%), rgba(var(--accent), 0.62) !important; }',
         'html.jf-glass.jf-glass-touch .mainDetailButtons.mainDetailButtons > .btnPlay.detailButton :is(.material-icons, span), html.jf-glass.jf-glass-touch .mainDetailButtons.mainDetailButtons > .btnPlay.detailButton::after { color: #fff !important; }',
-        '@keyframes jf-unfold { from { transform: scale(0.6, 0.4); } }',
         '@media (prefers-reduced-motion: reduce) { html.jf-glass :is(.actionSheet, .cardOverlayButton-br, .detailButton) { animation: none !important; transition: none !important; } }',
         /* Menus without a lens (phones): lighter frosted glass with a lit edge */
         'html.jf-glass .actionSheet.actionSheet {',
@@ -302,6 +303,11 @@
         'html.jf-glass .libraryPage .padded-bottom-page { padding-top: 12px; }',
         /* The top bar's lenses. No blend mode in them, and no partly transparent parent: it would blind them. */
         '.jf-plate.jf-plate { position: absolute !important; inset: 0; z-index: -1; pointer-events: none; margin: 0; }',
+        /* The buttons' glass lies on the bar's lens while the page rests, and comes in softly */
+        '.jf-pane { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }',
+        '.jf-pane canvas { animation: jf-in 0.18s; }',
+        '@keyframes jf-in { from { opacity: 0; } }',
+        '.jf-plate-bar:has(+ .jf-pane[data-glass-ready]) { visibility: hidden; transition: visibility 0s 0.18s; }',
         '.jf-plate .ql-content { display: none; }',
         /* Jellyfin keeps its closed menus in the page */
         '.MuiPopover-root[aria-hidden="true"] .jf-plate { display: none; }',
@@ -370,6 +376,7 @@
 
     function stop() {
         if (window.__jfGlassLab) window.__jfGlassLab.stop();
+        if (window.__jfGlassMount && window.__jfGlassMount.menus) window.__jfGlassMount.menus.stop();
         root.classList.remove('jf-glass', 'jf-glass-touch');
         clearCard();
         clearButtons();
@@ -404,6 +411,8 @@
             unmount = isTv() ? tvBar() : touch() ? null : window.__jfGlassMount.bar(bar);
             dressButtons();
             dressLab();
+            /* Every menu that fits in the window is the docs' glass menu, which swells out of the button */
+            window.__jfGlassMount.menus.start();
             lookAround();
         }, function () { failed = true; });
     }
@@ -481,10 +490,55 @@
     /* Menus and dialogs. They may scroll as a whole. */
     var SHEET = '.dialogContainer > .dialog, .MuiDialog-paper, .MuiPopover-paper';
 
+    /* What was pressed last: menus and dialogs grow out of it */
+    var from = null;
+    function pressed(e) {
+        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        var el = e.target.closest && e.target.closest('button, a, select, [role="button"]');
+        var r = el && e.type !== 'contextmenu' && el.getBoundingClientRect();
+        /* (A wide row is no button to grow out of: the finger is) */
+        from = r && r.width && r.width < 420 ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }
+            : e.type === 'keydown' ? null : { x: e.clientX, y: e.clientY, w: 32, h: 32 };
+    }
+    ['pointerdown', 'contextmenu', 'keydown'].forEach(function (type) { document.addEventListener(type, pressed, true); });
+
+    var unfolded = new WeakSet();
+    /* Every menu and dialog opens the same way: it swells out of the button that was pressed */
+    function unfold(el) {
+        var shown = el.offsetWidth && !el.closest('[aria-hidden="true"]');
+        if (!shown) { unfolded.delete(el); return; }
+        if (unfolded.has(el)) return;
+        unfolded.add(el);
+        if (calm.matches || !from || !el.animate || el.offsetWidth > innerWidth * 0.95) return;
+        /* (Where it will lie, without the page's own way of opening it) */
+        var own = [el.style.transition, el.style.transform];
+        el.style.transition = 'none';
+        el.style.transform = 'none';
+        var r = el.getBoundingClientRect();
+        el.style.transform = own[1];
+        el.style.transition = own[0];
+        var least = el.matches('.actionSheet, .MuiPopover-paper') ? 0.12 : 0.4;
+        var spring = getComputedStyle(root).getPropertyValue('--jf-spring').trim() || 'ease-out';
+        var small = 'scale(' + Math.max(least, Math.min(1, from.w / r.width)) + ', ' + Math.max(least, Math.min(1, from.h / r.height)) + ')';
+        var origin = (from.x - r.left) + 'px ' + (from.y - r.top) + 'px';
+        el.animate([{ transform: small, transformOrigin: origin }, { transform: 'none', transformOrigin: origin }], { duration: 480, easing: spring })
+            .finished.then(function () {
+                var pane = el.querySelector('.jf-still > div');
+                if (pane) pane.dispatchEvent(new Event('glass-measure'));
+            }, function () { /* closed before it was open */ });
+    }
+
+    /* Whether the docs' glass menu draws it (glass/src/menus.tsx) */
+    function takes(el) { return !!(window.__jfGlassMount && window.__jfGlassMount.menus && window.__jfGlassMount.menus.takes(el)); }
+
     function dressMenus() {
+        document.querySelectorAll(SHEET).forEach(function (el) {
+            if (!takes(el)) unfold(el);
+        });
+        if (touch()) return;
         /* (The experimental glass draws menus itself) */
         document.querySelectorAll(SHEET).forEach(function (el) {
-            if (menus.has(el) || !el.offsetWidth || window.__jfGlassLab && window.__jfGlassLab.takes(el)) return;
+            if (menus.has(el) || !el.offsetWidth || takes(el)) return;
             el.classList.add('jf-glass-sheet');
             menus.set(el, window.__jfGlassMount.sheet(el));
         });
@@ -519,7 +573,7 @@
 
     function lookAround() {
         if (!host || !window.__jfGlassMount) return;
-        if (!touch()) dressMenus();
+        dressMenus();
         dressPanels();
         findSmall();
     }
@@ -599,7 +653,7 @@
     new MutationObserver(function (changes) {
         if (!host) return;
         menus.forEach(function (off, el) { if (!el.isConnected) { off(); menus.delete(el); } });
-        if (!touch() && changes.some(function (c) { return c.addedNodes.length && (c.target === document.body || c.target.matches('.dialogContainer')); })) dressMenus();
+        if (changes.some(function (c) { return c.addedNodes.length && (c.target === document.body || c.target.matches('.dialogContainer')); })) dressMenus();
         if (!looking) looking = setTimeout(function () { looking = 0; lookAround(); }, 300);
     }).observe(document.body, { subtree: true, childList: true });
 
