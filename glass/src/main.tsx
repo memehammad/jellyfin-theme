@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { createPortal, flushSync } from 'react-dom'
 import { GlassLayer, type GlassLayerProps } from './vendor/glass-layer'
 
-type Kind = 'main' | 'round' | 'play' | 'row' | 'small' | 'badge'
+type Kind = 'main' | 'round' | 'play' | 'row' | 'small' | 'badge' | 'panel' | 'sheet'
 type Off = () => void
 
 /* ---------- buttons over pictures ---------- */
@@ -26,6 +26,9 @@ const LOOK: Record<Kind, GlassLayerProps> = {
   // Many at once, on every card in view
   small: { surface: 'liquid', tint: 0.14, blur: 1.2, pull: false },
   badge: { surface: 'liquid', tint: 0.62, blur: 1.5, pull: false, swell: false },
+  // What holds controls or text lies still: what is playing, then menus and dialogs
+  panel: { surface: 'liquid', tint: 0.3, blur: 2, pull: false, swell: false },
+  sheet: { surface: 'liquid', tint: 0.5, blur: 4, pull: false, swell: false },
 }
 /** What a button lies on, and what of it is in front of the glass. A title's page has no such box: there it is the page. */
 const PICTURE = '.cardBox, .slide, #slides-container'
@@ -36,12 +39,12 @@ const OVER = '.dialogContainer, .dialogBackdrop, .MuiPopover-root, header'
 const accent = () => `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '238, 153, 160'})`
 
 /** `grows`: the glass looks again for this long, in ms, because the card under it is still growing. */
-function button(host: HTMLElement, kind: Kind, grows = 0): Off {
+function button(host: HTMLElement, kind: Kind, grows = 0, behind: Pick<GlassLayerProps, 'except'> = { except: OVER }): Off {
   // The elements belong to Jellyfin, so the glass is added with a portal: a root on them would empty them.
   const root = createRoot(document.createElement('div'))
   host.dataset.glassHost = ''
-  const own: Pick<GlassLayerProps, 'backdrop' | 'except'> = host.closest(PICTURE) ? { backdrop: PICTURE, except: FRONT } : { except: OVER }
-  const optics = kind === 'main' || kind === 'badge' ? { tintColor: accent() } : undefined
+  const own: Pick<GlassLayerProps, 'backdrop' | 'except'> = host.closest(PICTURE) ? { backdrop: PICTURE, except: FRONT } : behind
+  const optics = kind === 'main' || kind === 'badge' ? { tintColor: accent() } : kind === 'panel' || kind === 'sheet' ? { tintColor: '#181825' } : undefined
   // (At once, and not when React finds time: the mouse is on the card already.)
   const draw = (pulse: number) => root.render(createPortal(<GlassLayer material="clear" optics={optics} pulse={pulse} {...own} {...LOOK[kind]} />, host))
   flushSync(() => draw(0))
@@ -66,6 +69,9 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
   }
   // The picture behind a title's page comes in after the page.
   if (!own.backdrop) lookFor(400, 1100, 2000, 3000)
+  const page = own.backdrop ? null : document.querySelector('.backdropContainer')
+  const pictured = new MutationObserver(() => lookFor(100, 600, 1200))
+  if (page) pictured.observe(page, { subtree: true, childList: true, attributeFilter: ['class', 'style'] })
   // The banner's arrows stay while the pictures behind them fade from one to the next.
   const slides = host.closest('.slide') ? null : host.closest('#slides-container')
   const turned = new MutationObserver((changes) => {
@@ -76,6 +82,7 @@ function button(host: HTMLElement, kind: Kind, grows = 0): Off {
     cancelAnimationFrame(frame)
     timers.forEach(clearTimeout)
     turned.disconnect()
+    pictured.disconnect()
     host.removeEventListener('jf-pulse', answer)
     root.unmount()
     delete host.dataset.glassHost
@@ -95,25 +102,11 @@ function card(play: HTMLElement | null, row: HTMLElement | null, remove: HTMLEle
 const CLEAR: Partial<LiquidGlassConfig> = {
   appearance: 'dark', backdropLuminance: 0.75, quality: 'high', dispersionMode: 'exact', chromaticAberration: 1, thickness: 26,
 }
-type Lens = 'bar' | 'drop' | 'menu' | 'panel' | 'sheet'
+type Lens = 'bar' | 'drop'
 const LENS: Record<Lens, Partial<LiquidGlassConfig>> = {
   bar: {
     ...CLEAR, chromaticAberration: 0.25, borderRadius: 24, blur: 9, saturation: 1.6, tint: '24, 24, 37', tintOpacity: 0.32,
     refractionStrength: 30, bezelWidth: 22, edgeHighlight: 0.12, specularStrength: 0, elevation: 0.35,
-  },
-  menu: {
-    ...CLEAR, chromaticAberration: 0.4, borderRadius: 20, blur: 12, saturation: 1.6, tint: '24, 24, 37', tintOpacity: 0.42,
-    refractionStrength: 34, bezelWidth: 20, edgeHighlight: 0.2, specularStrength: 0, elevation: 0.5,
-  },
-  // What is playing, the player's controls, and Back and Home on a TV: less frost, so that the bend is seen
-  panel: {
-    ...CLEAR, chromaticAberration: 0.6, borderRadius: 24, blur: 2.5, saturation: 1.5, tint: '24, 24, 37', tintOpacity: 0.38,
-    refractionStrength: 52, bezelWidth: 26, edgeHighlight: 0.3, specularStrength: 0, elevation: 0.35,
-  },
-  // Dialogs and a library's filter, sort and view menus: a wide bent rim, and frost for the text on them
-  sheet: {
-    ...CLEAR, chromaticAberration: 0.6, borderRadius: 24, blur: 5, saturation: 1.5, tint: '24, 24, 37', tintOpacity: 0.48,
-    refractionStrength: 60, bezelWidth: 30, edgeHighlight: 0.3, specularStrength: 0, elevation: 0.5,
   },
   // The drop that slides to the entry under the mouse
   drop: {
@@ -130,7 +123,7 @@ const lens = (kind: Lens): Partial<LiquidGlassConfig> => ({
 })
 
 /** A lens in its own element, so that what Jellyfin put into the button stays untouched. */
-function plate(kind: Lens, more: Partial<LiquidGlassConfig> = {}) {
+function plate(kind: Lens) {
   const el = document.createElement('span')
   el.className = 'jf-plate jf-plate-' + kind
   el.setAttribute('aria-hidden', 'true')
@@ -144,7 +137,7 @@ function plate(kind: Lens, more: Partial<LiquidGlassConfig> = {}) {
       const below = kind === 'drop' && host.querySelector(':scope > .jf-plate')
       if (below) below.after(el)
       else host.prepend(el)
-      glass ??= new LiquidGlassEngine(el, { ...lens(kind), ...more })
+      glass ??= new LiquidGlassEngine(el, lens(kind))
     },
     off() {
       glass?.destroy()
@@ -230,36 +223,35 @@ function bar(host: HTMLElement): Off {
   }
 }
 
-function menu(host: HTMLElement): Off {
-  const glass = plate('menu')
-  glass.into(host)
-  return glass.off
-}
+/* ---------- the same glass as the buttons, on larger things ---------- */
 
-/** A bar without the drop: what is playing, and the player's controls. `round`: Back and Home on a TV. */
-function panel(host: HTMLElement, round = false): Off {
-  const glass = plate('panel', round ? { borderRadius: 999 } : {})
-  glass.into(host)
-  return glass.off
-}
-
-/** Something that may scroll as a whole. Its lens lies in a box that stays in place while the rest scrolls. */
+/** A dialog, or a menu that may scroll as a whole. Its glass lies in a box that stays in place while the rest scrolls. */
 function sheet(host: HTMLElement): Off {
-  const glass = plate('sheet')
   const still = document.createElement('div')
   still.className = 'jf-still'
   still.setAttribute('aria-hidden', 'true')
+  const pane = document.createElement('div')
+  still.append(pane)
   host.prepend(still)
-  const fit = () => { glass.el.style.height = `${host.clientHeight}px` }
+  const fit = () => {
+    const { paddingLeft, paddingTop } = getComputedStyle(host)
+    Object.assign(pane.style, { width: `${host.clientWidth}px`, height: `${host.clientHeight}px`, left: `-${paddingLeft}`, top: `-${paddingTop}` })
+  }
   fit()
-  glass.into(still)
   const sized = new ResizeObserver(fit)
   sized.observe(host)
+  // What is behind it is the page, dimmed, without the menu or dialog itself. (It is looked at again once it has unfolded.)
+  const off = button(pane, 'sheet', 0, { except: '.dialogContainer, .MuiPopover-root, .MuiDialog-root' })
+  const unfolded = (e: Event) => { if (e.target === host) pane.dispatchEvent(new Event('glass-measure')) }
+  host.addEventListener('animationend', unfolded)
+  host.addEventListener('transitionend', unfolded)
   return () => {
+    host.removeEventListener('animationend', unfolded)
+    host.removeEventListener('transitionend', unfolded)
     sized.disconnect()
-    glass.off()
+    off()
     still.remove()
   }
 }
 
-;(window as unknown as { __jfGlassMount: unknown }).__jfGlassMount = { bar, button, card, menu, panel, sheet }
+;(window as unknown as { __jfGlassMount: unknown }).__jfGlassMount = { bar, button, card, sheet }

@@ -49,9 +49,11 @@ What is glass, and what is not:
 - Clear glass that bends what is behind it, with colour fringes at the rim: the round buttons on the banner and on a
   title's page, the banner's arrows, and the play button and button row of the hovered card.
 - The same in the accent colour: Play on the banner and on a title's page, the main action there.
-- Frosted glass with a bent rim: the top bar and the menus, because text lies behind them.
-- The same with less frost and a stronger bend: the bar that shows what is playing, the player's controls, dialogs, and a library's
-  filter, sort and view menus. On phones these are frosted in plain CSS.
+- The same, a little tinted for the text on it: menus, dialogs and the bar that shows what is playing. That bar is frosted while the
+  page scrolls and glass again when it rests, because copying the page with every frame made scrolling slow.
+- Frosted glass with a bent rim: the top bar, because the page scrolls behind it.
+- Only frosted: the player's controls, because glass that copies a running film makes it stutter. On phones also menus, dialogs and
+  the bar that shows what is playing.
 - How far something is watched: a slim bar with a light at its end. On the hovered card it draws together into the row
   of buttons.
 - Small things on cards: how many episodes are left, the tick, "remove", and on phones the button in the corner. Only cards in view have lenses, and none are made while the page scrolls.

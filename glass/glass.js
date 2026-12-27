@@ -8,8 +8,8 @@
    buttons stay as they are: they lie below the picture there.
    The TV layout (Jellyfin Media Player) gets the same glass on a title's buttons, the banner and the capsules at the top.
    There is no mouse there: the button in focus is lit instead.
-   The bar that shows what is playing has a lens too. So do dialogs, a library's filter, sort and view menus
-   and the player's controls. On phones those are frosted glass in plain CSS.
+   The bar that shows what is playing, dialogs, a library's filter, sort and view menus and the player's controls have
+   the buttons' glass too. On phones those are frosted glass in plain CSS.
    The choice is stored per browser. The engine (glass/engine.js) is only downloaded while it is on.
    Buttons by Bilal Gürsen, MIT: https://github.com/bilalgursen/liquid-glass
    Top bar by quick-liquid, MIT: https://github.com/amarnath3003/quickLiquid
@@ -79,7 +79,7 @@
         '  position: relative; isolation: isolate; overflow: visible !important; background: transparent !important;',
         '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
         '}',
-        'html.jf-glass.layout-tv .skinHeader .headerLeft > :is(.headerBackButton, .headerHomeButton) { isolation: isolate; border-radius: 999px !important; margin-right: 0.35em; }',
+        'html.jf-glass.layout-tv .skinHeader .headerLeft > :is(.headerBackButton, .headerHomeButton) { position: relative; isolation: isolate; overflow: visible !important; border-radius: 999px !important; margin-right: 0.35em; }',
         'html.jf-glass.layout-tv .skinHeader .headerLeft > :is(.headerBackButton, .headerHomeButton):focus { outline: 2px solid rgba(255, 255, 255, 0.9) !important; outline-offset: -2px; transform: none !important; }',
         /* TV: no mouse, so the button in focus is lit: a ring of light and a little larger */
         'html.jf-glass.layout-tv :is(.jf-glass-round, .jf-glass-main).jf-glass-round:focus, html.jf-glass.layout-tv .jf-glass-main.jf-glass-main:focus {',
@@ -134,7 +134,6 @@
         'html.jf-glass .itemProgressBarForeground, html.jf-glass .card .itemLinearProgress > .MuiLinearProgress-bar.MuiLinearProgress-bar.MuiLinearProgress-bar { min-width: 6px; background: radial-gradient(circle at calc(100% - 3px) 50%, #fff 0 1px, rgba(255, 255, 255, 0) 7px), rgb(var(--accent)); }',
         /* (Short bars on phones: there the light at the end would be all there is to see) */
         'html.jf-glass.jf-glass-touch .card .itemLinearProgress > .MuiLinearProgress-bar.MuiLinearProgress-bar.MuiLinearProgress-bar { background: rgb(var(--accent)); }',
-        'html.jf-glass .MuiMenu-paper.jf-glass-menu.jf-glass-menu { border: 0 !important; border-radius: 20px !important; }',
         /* Pause and the dots on the banner */
         'html.jf-glass .pause-button.jf-glass-round.jf-glass-round.jf-glass-round { padding: 8px; margin: -8px; box-sizing: content-box; border-radius: 999px !important; }',
         'html.jf-glass .dots-container.jf-glass-row {',
@@ -171,12 +170,11 @@
         REMOVE + '[data-glass-tone="light"] { color: #171717 !important; }',
         /* Once the glass is drawn, it brings its own body and light */
         SMALL_CSS + '[data-glass-ready] { background: transparent !important; box-shadow: none !important; }',
-        /* Menus: a frosted lens that unfolds. It must never be partly transparent, that would blind it. */
-        'html.jf-glass :is(.actionSheet, .MuiMenu-paper).jf-glass-menu.jf-glass-menu.jf-glass-menu {',
-        '  background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
-        '  isolation: isolate; opacity: 1 !important; will-change: auto !important; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
-        '}',
-        'html.jf-glass .actionSheet.jf-glass-menu.jf-glass-menu[style*="scaleup"] { animation: jf-unfold 0.45s var(--jf-spring) !important; }',
+        /* (The mark on an entry and the lines end before the bent rim) */
+        'html.jf-glass .jf-glass-sheet .actionSheetMenuItem.actionSheetMenuItem.actionSheetMenuItem { border: 0 solid transparent !important; border-width: 0 6px !important; background-clip: padding-box !important; }',
+        'html.jf-glass .jf-glass-sheet .actionsheetDivider { margin-left: 8px; margin-right: 8px; }',
+        /* Menus unfold */
+        'html.jf-glass .actionSheet.jf-glass-sheet.jf-glass-sheet[style*="scaleup"] { animation: jf-unfold 0.45s var(--jf-spring) !important; }',
         'html.jf-glass .actionSheet .actionSheetMenuItem:is(:hover, :focus) { background: rgba(255, 255, 255, 0.14) !important; color: #fff !important; box-shadow: none !important; }',
         /* Phones: the title page's buttons lie on a plain ground, so they are lit glass without a lens */
         'html.jf-glass.jf-glass-touch .mainDetailButtons.mainDetailButtons > .detailButton {',
@@ -207,12 +205,16 @@
         '  -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);',
         '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 24px rgba(0, 0, 0, 0.35);',
         '}',
-        'html.jf-glass .appfooter > .nowPlayingBar:has(> .jf-plate) { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }',
+        /* (As near to its glass as it gets, for the time the page scrolls) */
+        'html.jf-glass:not(.jf-glass-touch) .appfooter > .nowPlayingBar { background: rgba(24, 24, 37, 0.36); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }',
+        'html.jf-glass.layout-tv .skinHeader .headerLeft > :is(.headerBackButton, .headerHomeButton):not([data-glass-ready]) { background: rgba(24, 24, 37, 0.3) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }',
+        'html.jf-glass:not(.jf-glass-touch) .appfooter > .nowPlayingBar[data-glass-ready] { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }',
         'html.jf-glass .nowPlayingBar .nowPlayingBarTop { background: transparent !important; }',
         /* (Its line of time ends before the round corners) */
         'html.jf-glass .nowPlayingBar .nowPlayingBarPositionContainer { left: 20px !important; right: 20px !important; width: auto !important; }',
         'html.jf-glass .nowPlayingBar .nowPlayingBarInfoContainer { padding-left: 12px; }',
-        /* The player: its controls and its top bar float over the film */
+        /* The player: its controls and its top bar float over the film. Only frosted, by the browser itself: glass that copies
+           a running film with every frame makes it stutter. */
         /* (A box that is about to fade is a page of its own to the browser, and glass in it cannot see the film.) */
         'html.jf-glass .videoOsdBottom.videoOsdBottom { background: none !important; will-change: auto !important; }',
         /* (On a TV the title stands there without a bar.) */
@@ -233,15 +235,15 @@
         'html.jf-glass .dialog .formDialogHeader.formDialogHeader, html.jf-glass .dialog .formDialogFooter.formDialogFooter {',
         '  background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important;',
         '}',
-        /* With a lens in them */
-        'html.jf-glass :is(.videoOsdBottom .osdControls, .osdHeader .videoOsd-appBar) { position: relative; isolation: isolate; }',
-        'html.jf-glass :is(.videoOsdBottom .osdControls, .osdHeader .videoOsd-appBar):has(> .jf-plate) { background: transparent !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }',
+        /* With glass in them */
         'html.jf-glass :is(.dialog, .MuiPaper-root).jf-glass-sheet.jf-glass-sheet.jf-glass-sheet.jf-glass-sheet {',
         '  background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
-        '  isolation: isolate; opacity: 1 !important; will-change: auto !important; border-radius: 24px !important; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
+        '  isolation: isolate; opacity: 1 !important; will-change: auto !important; border-radius: 24px !important; border: 0 !important; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45) !important;',
         '}',
-        '.jf-still { position: sticky; top: 0; left: 0; flex: none; width: 100%; height: 0; z-index: -1; pointer-events: none; }',
-        '.jf-still > .jf-plate { bottom: auto; }',
+        '.jf-still { position: sticky; top: 0; left: 0; flex: none; align-self: flex-start; width: 0; height: 0; z-index: -1; pointer-events: none; }',
+        '.jf-still > div { position: absolute; top: 0; left: 0; border-radius: 24px; }',
+        /* (Without WebGL) */
+        '.jf-still > div:not([data-glass-ready]) { background: rgba(24, 24, 37, 0.55); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); }',
         '.MuiPopover-root[aria-hidden="true"] .jf-still { display: none; }',
         /* Cards: always styled like this, so nothing changes shape while the mouse is on one. Only the card under the mouse
            has glass. */
@@ -301,10 +303,7 @@
         /* Some browsers let the lens show past its round ends */
         '.jf-plate > .ql-lens { clip-path: inset(0 round 999px); }',
         '.jf-plate-bar > .ql-lens { clip-path: inset(0 round 24px); }',
-        ':is(.jf-plate-panel, .jf-plate-sheet) > .ql-lens { clip-path: inset(0 round 24px); }',
-        '.headerButton > .jf-plate-panel > .ql-lens { clip-path: inset(0 round 999px); }',
         '.layout-tv .jf-plate-bar > .ql-lens { clip-path: inset(0 round 999px); }',
-        '.jf-plate-menu > .ql-lens { clip-path: inset(0 round 20px); }',
         /* A hairline of light on the edge */
         '.jf-plate::before {',
         '  content: ""; position: absolute; inset: 0; border-radius: inherit;',
@@ -370,7 +369,7 @@
         clearCard();
         clearButtons();
         clearSmall();
-        menus.forEach(function (off, el) { off(); el.classList.remove('jf-glass-menu', 'jf-glass-sheet'); });
+        menus.forEach(function (off, el) { off(); el.classList.remove('jf-glass-sheet'); });
         menus.clear();
         if (unmount) unmount();
         unmount = null;
@@ -474,27 +473,22 @@
 
     /* The menus that open over the page */
     var menus = new Map();
-    /* Dialogs, and a library's filter, sort and view menus. They may scroll as a whole. */
-    var SHEET = '.dialogContainer > .dialog:not(.actionSheet), .MuiDialog-paper, .MuiPopover-paper:not(.MuiMenu-paper)';
+    /* Menus and dialogs. They may scroll as a whole. */
+    var SHEET = '.dialogContainer > .dialog, .MuiDialog-paper, .MuiPopover-paper';
 
     function dressMenus() {
         /* (The experimental glass draws menus itself) */
-        document.querySelectorAll('.dialogContainer > .actionSheet, .MuiMenu-paper').forEach(function (el) {
-            /* One that scrolls as a whole would carry its lens away */
-            if (menus.has(el) || window.__jfGlassLab && window.__jfGlassLab.takes(el) || el.matches('.MuiMenu-paper') && el.scrollHeight > el.clientHeight + 1) return;
-            el.classList.add('jf-glass-menu');
-            menus.set(el, window.__jfGlassMount.menu(el));
-        });
         document.querySelectorAll(SHEET).forEach(function (el) {
-            if (menus.has(el) || !el.offsetWidth) return;
+            if (menus.has(el) || !el.offsetWidth || window.__jfGlassLab && window.__jfGlassLab.takes(el)) return;
             el.classList.add('jf-glass-sheet');
             menus.set(el, window.__jfGlassMount.sheet(el));
         });
     }
 
-    /* Lenses like the top bar's: the bar that shows what is playing and the player's controls (with touch they are frosted
-       by CSS alone), and on a TV Back and Home, which come and go with the page. */
-    var PANELS = { desktop: '.nowPlayingBar:not(.hide), .videoOsdBottom .osdControls, .osdHeader .videoOsd-appBar', tv: '.videoOsdBottom .osdControls, .skinHeader .headerLeft > :is(.headerBackButton, .headerHomeButton):not(.hide)' };
+    /* The buttons' glass on what comes and goes with the page: the bar that shows what is playing (with touch it is frosted
+       by CSS alone), and on a TV Back and Home. The page scrolls under them, and copying it with every frame made that
+       slow. So while something scrolls they are frosted, and glass again once it rests. */
+    var PANELS = { desktop: '.nowPlayingBar:not(.hide)', tv: '.skinHeader .headerLeft > :is(.headerBackButton, .headerHomeButton):not(.hide)' };
     var panels = new Map();
 
     function clearPanels() {
@@ -502,11 +496,18 @@
         panels.clear();
     }
 
+    var resting = 0;
+    function rest() {
+        clearTimeout(resting);
+        resting = setTimeout(dressPanels, 200);
+    }
+
     function dressPanels() {
         panels.forEach(function (off, el) { if (!el.isConnected) { off(); panels.delete(el); } });
-        if (touch()) return;
+        if (!host || touch()) return;
+        if (performance.now() - scrolled < 180) { rest(); return; }
         document.querySelectorAll(PANELS[isTv() ? 'tv' : 'desktop']).forEach(function (el) {
-            if (!panels.has(el) && el.offsetWidth) panels.set(el, window.__jfGlassMount.panel(el, el.matches('.headerButton')));
+            if (!panels.has(el) && el.offsetWidth) panels.set(el, window.__jfGlassMount.button(el, isTv() ? 'round' : 'panel'));
         });
     }
 
@@ -530,7 +531,7 @@
         work();
     }, { rootMargin: '250px 100px' });
     var working = 0;
-    var scrolled = 0;
+    var scrolled = -1000;
 
     function dropSmall(el) {
         var off = small.get(el);
@@ -575,7 +576,10 @@
         work();
     }
 
-    document.addEventListener('scroll', function () { scrolled = performance.now(); }, { passive: true, capture: true });
+    document.addEventListener('scroll', function () {
+        scrolled = performance.now();
+        if (panels.size) { clearPanels(); rest(); }
+    }, { passive: true, capture: true });
 
     /* A poster that comes in after its glass */
     function posterIn(e) {
