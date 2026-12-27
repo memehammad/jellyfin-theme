@@ -67,13 +67,15 @@ function stage(film: Film) {
   if (film.picture) back.style.backgroundImage = `url("${film.picture}")`
   const title = document.createElement('div')
   title.className = 'jf-lab-stage-title'
-  title.textContent = film.name
   el.append(back, title)
   const api = (window as unknown as { ApiClient?: { getUrl(path: string): string } }).ApiClient
   const logo = new Image()
   logo.onload = () => title.replaceChildren(logo)
+  // (The name only where there is no logo: it would turn into one before your eyes.)
+  logo.onerror = () => { title.textContent = film.name }
   if (film.logo) logo.src = film.logo
   else if (api && film.id) logo.src = api.getUrl(`Items/${film.id}/Images/Logo`)
+  else title.textContent = film.name
   document.body.append(el)
 
   html.classList.add('jf-lab-staged')
