@@ -35,6 +35,11 @@
     tv.src = BASE + '../tv-backdrop.js';
     document.head.appendChild(tv);
 
+    /* Not glass either: the light (light.js), with a switch of its own */
+    var light = document.createElement('script');
+    light.src = BASE + '../light.js';
+    document.head.appendChild(light);
+
     var unmount = null;
     var host = null;
     var dressedBy = null;

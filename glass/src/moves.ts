@@ -56,7 +56,8 @@ function pulsing(button: Element) {
 
 function pressed(e: MouseEvent) {
   const button = e.target instanceof Element ? e.target.closest(PLAY) : null
-  if (!button) return
+  // The light opens the film while it is on (light.js): one effect at a time.
+  if (!button || html.classList.contains('jf-light-on')) return
   const r = button.getBoundingClientRect()
   from = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
   html.classList.add(LOADING)
