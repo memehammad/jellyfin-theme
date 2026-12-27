@@ -233,48 +233,7 @@ html.jf-lab .innerCardFooter .itemProgressBarForeground::after {
   }
 }
 
-/* Between pressing Play and the film: the title's own picture, far out of focus, and its logo */
-.jf-lab-stage {
-  position: fixed;
-  inset: 0;
-  z-index: 100000;
-  overflow: hidden;
-  background: #07070c;
-  contain: strict;
-}
-.jf-lab-stage-back {
-  position: absolute;
-  inset: -80px;
-  background: center / cover no-repeat;
-  filter: blur(36px) saturate(1.5) brightness(0.42);
-}
-.jf-lab-stage-title {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  text-align: center;
-  color: #fff;
-  font-size: clamp(28px, 5vw, 64px);
-  font-weight: 700;
-}
-.jf-lab-stage-title img {
-  max-width: min(520px, 70vw);
-  max-height: 34vh;
-  filter: drop-shadow(0 6px 30px rgb(0 0 0 / 0.6));
-}
-/* The film is there */
-.jf-lab-stage-open {
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.6s ease;
-}
-.jf-lab-stage-off {
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-html.jf-lab-staged :is(.docspinner, .mdl-spinner) {
-  display: none !important;
+/* The film is loading: the page stays until it runs (moves.ts) */
+html.jf-lab-loading .videoPlayerContainer {
+  opacity: 0 !important;
 }

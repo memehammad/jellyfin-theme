@@ -95,8 +95,8 @@ Two libraries, both MIT:
 Looks and motion are set in `glass/src/main.tsx`. After an edit there, run `npm install && npm run build` in `glass/`
 and commit `engine.js` and `lab.js`.
 
-- Play sends the library's Sweep over the page, the wave of its "Pay now" button (`glass/src/moves.ts`). Behind it stand
-  the title's picture and logo until the film runs. It does not play when the system asks for reduced motion.
+- Play sends the library's Sweep over the page, the wave of its "Pay now" button (`glass/src/moves.ts`). The page stays while
+  the film loads, then the wave opens onto the running film. It does not play when the system asks for reduced motion.
 - Pressed buttons answer with the library's own pulse.
 
 The rule here: only effects the library brings itself, none of our own.
