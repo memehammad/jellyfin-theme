@@ -40,6 +40,11 @@
     light.src = BASE + '../light.js';
     document.head.appendChild(light);
 
+    /* Nor this: posters are made ready on the server while nobody touches the page (administrators only) */
+    var warm = document.createElement('script');
+    warm.src = BASE + '../poster-warm.js';
+    document.head.appendChild(warm);
+
     var unmount = null;
     var host = null;
     var dressedBy = null;
@@ -766,7 +771,7 @@
     /* Browsers keep these files for 10 minutes. Ask for newer ones once the page is up, so that a change shows on the
        next reload. Unchanged files are not downloaded again. */
     setTimeout(function () {
-        ['../theme.css', '../tv-backdrop.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
+        ['../theme.css', '../tv-backdrop.js', '../poster-warm.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
             fetch(new URL(file, BASE), { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ });
         });
     }, 5000);
