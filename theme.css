@@ -607,7 +607,12 @@ div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
 }
 
 .layout-desktop #listChildrenCollapsible {
-    width: 70vw;
+    width: 100%;
+}
+
+/* Lines of text stay readable on wide screens; rows of posters use the full width */
+.layout-desktop #listChildrenCollapsible:has(.vertical-list) {
+    max-width: 72em;
 }
 
 .layout-mobile #listChildrenCollapsible {
@@ -738,6 +743,90 @@ button.emby-tab-button:nth-child(3) > div:nth-child(1) {
 .emby-tab-button[data-index="3"]::before { content: "bookmark"; }
 
 .emby-tab-button[data-index="4"]::before { content: "volunteer_activism"; }
+
+/* #####################################################################################################################
+   BUTTONS THAT COME AND GO
+   Marking something as watched takes "Add to Watchlist" away (KefinTweaks), and other buttons depend on the title.
+   They shrink away and the rest closes the gap, instead of jumping.
+   ##################################################################################################################### */
+:root {
+    --jf-spring: linear(0, .32 7%, .78 16%, 1.05 26%, 1.1 34%, 1.04 47%, .985 62%, 1);
+}
+
+.mainDetailButtons > .detailButton,
+.cardOverlayButton-br > .cardOverlayButton {
+    interpolate-size: allow-keywords;
+    transition: display .36s allow-discrete, width .36s cubic-bezier(.3, .9, .3, 1), min-width .36s, padding .36s cubic-bezier(.3, .9, .3, 1),
+        margin .36s cubic-bezier(.3, .9, .3, 1), opacity .2s ease, transform .36s var(--jf-spring), background-color .2s, color .2s;
+}
+
+.mainDetailButtons > .detailButton:is(.hide, [style*="display: none"]),
+.mainDetailButtons:has(button[data-played].playstatebutton-played) > .watchlist-icon,
+.card:has(button[data-played="true"]) .cardOverlayButton-br > .watchlist-button {
+    width: 0;
+    min-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+    margin-left: 0;
+    margin-right: 0;
+    opacity: 0;
+    transform: scale(.3);
+    pointer-events: none;
+}
+
+.layout-desktop .mainDetailButtons.mainDetailButtons > .detailButton:not(.btnPlay):is(.hide, [style*="display: none"]),
+.layout-desktop .mainDetailButtons.mainDetailButtons:has(button[data-played].playstatebutton-played) > .watchlist-icon:not(.btnPlay) {
+    width: 0;
+    margin-left: -10px;
+}
+
+/* Phones have fixed sizes and a gap between the buttons */
+.layout-mobile .mainDetailButtons.mainDetailButtons > .detailButton:not(.btnPlay):is(.hide, [style*="display: none"]),
+.layout-mobile .mainDetailButtons.mainDetailButtons:has(button[data-played].playstatebutton-played) > .watchlist-icon:not(.btnPlay) {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    margin-left: -0.6em !important;
+}
+
+@starting-style {
+    .mainDetailButtons > .detailButton,
+    .cardOverlayButton-br > .cardOverlayButton {
+        width: 0;
+        min-width: 0;
+        padding-left: 0;
+        padding-right: 0;
+        opacity: 0;
+        transform: scale(.3);
+    }
+}
+
+/* The icon answers when it is switched on */
+:is(.mainDetailButtons, .cardOverlayButton-br) > :is([data-active="true"], [data-isfavorite="true"], [data-played="true"]) > .material-icons {
+    animation: jf-pop .5s var(--jf-spring);
+}
+
+@keyframes jf-pop {
+    from { transform: scale(.55); }
+}
+
+@keyframes jf-rise {
+    from { transform: translateY(10px) scale(.7); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mainDetailButtons > .detailButton,
+    .cardOverlayButton-br > .cardOverlayButton,
+    .itemProgressBar {
+        transition: none !important;
+    }
+
+    :is(.mainDetailButtons, .cardOverlayButton-br) > *,
+    :is(.mainDetailButtons, .cardOverlayButton-br) > * > .material-icons {
+        animation: none !important;
+    }
+}
 
 /* #####################################################################################################################
    CARDS & HOVER EFFECTS
@@ -881,6 +970,41 @@ div.custom-scroller-container {
     animation-timing-function: steps(70) !important;
 }
 
+/* The banner's dots: the one that is on grows into a capsule, and the time left runs inside it instead of on a second line below */
+@supports (left: anchor(left)) {
+    :root:not(.layout-tv) .dots-container.dots-container > .dot {
+        flex: none;
+        width: 7px;
+        height: 7px;
+        margin: 0 4px;
+        transform: none;
+        transition: width .45s cubic-bezier(.3, 1.3, .5, 1), background-color .3s;
+    }
+
+    :root:not(.layout-tv) .dots-container.dots-container > .dot.active {
+        anchor-name: --jf-dot;
+        width: 28px;
+        border-radius: 99px;
+        background: transparent;
+    }
+
+    :root:not(.layout-tv) .dots-container.dots-container > .media-bar-progress-bar.progress-bar-dots {
+        position-anchor: --jf-dot;
+        inset: anchor(top) auto auto anchor(left);
+        width: anchor-size(width);
+        height: 7px;
+        margin: 0;
+        border-radius: 99px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, .3);
+    }
+
+    :root:not(.layout-tv) .dots-container.dots-container .media-bar-progress-fill {
+        border-radius: 99px;
+        background: #fff;
+    }
+}
+
 /* Home/Discover bar from KefinTweaks: the selected label in the accent colour instead of Jellyfin's blue */
 .kefin-home-category-item.is-active .kefin-home-category-btn-label {
     color: rgb(var(--accent)) !important;
@@ -986,7 +1110,7 @@ div.itemMiscInfo {
    The repeated class is needed to beat its selector. */
 @media only screen and (max-width: 767px) and (orientation: portrait) {
     body.jellyfin-v12.jellyfin-v12.jellyfin-v12.jellyfin-v12:not(.media-bar-mobile-16-9):not(.media-bar-mobile-4-3) .homeSectionsContainer {
-        top: calc(70vh - 83px) !important;
+        top: max(70vh - 83px, 51vh + 58px) !important; /* the second one: clear of the buttons on short phones */
         pointer-events: none; /* its empty top edge lies over the banner's dots */
     }
 
@@ -1064,7 +1188,7 @@ div.itemMiscInfo {
 
 .layout-desktop .trackSelections,
 .layout-desktop .itemDetailsGroup {
-    max-width: 50vw;
+    max-width: max(50vw, min(100%, 34em));
 }
 
 .itemDetailsGroup {
@@ -1345,8 +1469,8 @@ h1.itemName {
 }
 
 /* These two start right under the top bar, which covered the first line */
-.page#userProfilePage,
-.page#displayPreferencesPage {
+html:not(.layout-tv) .page#userProfilePage,
+html:not(.layout-tv) .page#displayPreferencesPage {
     padding-top: 1.2em !important;
 }
 
@@ -1361,7 +1485,7 @@ h1.itemName {
 }
 
 .layout-desktop .detailPagePrimaryContent {
-    width: 100vw;
+    width: calc(95vw - 16px); /* starts at 5vw, and the scrollbar takes 16px: 100vw ran past the right edge */
     display: inherit;
 }
 
@@ -2050,34 +2174,20 @@ progress {
     background-color: rgb(var(--darkest));
 }
 
+/* How far something is watched: one slim bar. A shade under it keeps it readable on any picture. */
 .itemProgressBar {
-    /* Glass tube: lit upper rim, darker lower rim, the picture blurred behind it */
-    backdrop-filter: blur(6px) saturate(160%);
-    background: linear-gradient(rgba(255, 255, 255, .28), rgba(255, 255, 255, .1)) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .18), 0 1px 4px rgba(0, 0, 0, .35);
-    height: 10px;
-    border-radius: 30px;
+    height: 5px;
+    border-radius: 99px;
     overflow: hidden;
-}
-
-.innerCardFooter {
-    transition: opacity .2s ease;
-}
-
-/* The buttons take its place on the hovered card */
-@media (hover: hover) and (pointer: fine) {
-    .layout-desktop .card:hover .innerCardFooter:has(.itemProgressBar) {
-        opacity: 0;
-    }
-}
-
-.layout-mobile .itemProgressBar {
-    height: 8px;
+    background: rgba(255, 255, 255, .3) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    transition: width .32s cubic-bezier(.3, .9, .3, 1), opacity .16s ease, transform .32s cubic-bezier(.3, .9, .3, 1) !important;
 }
 
 .itemProgressBarForeground {
-    background: linear-gradient(rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 55%), rgba(var(--accent), .88);
-    border-radius: var(--rounding-circle);
+    min-width: 5px;
+    border-radius: 99px;
+    background: rgb(var(--accent));
 }
 
 .innerCardFooter {
@@ -2085,7 +2195,264 @@ progress {
     margin: 0 auto;
     position: absolute;
     bottom: 12px;
-    box-shadow: 1px 1px 5px rgba(var(--dark), .25);
+    box-shadow: none;
+}
+
+.cardImageContainer:has(> .innerCardFooter .itemProgressBar)::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 56px;
+    border-radius: 0 0 var(--rounding) var(--rounding);
+    background: linear-gradient(transparent, rgba(0, 0, 0, .5));
+    pointer-events: none;
+}
+
+.innerCardFooter:has(.itemProgressBar) {
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    transition: visibility 0s;
+}
+
+.innerCardFooter > .itemProgressBar {
+    width: 100%;
+}
+
+/* The hovered card: the bar draws together into the row of buttons that opens in its place. It must be gone, not only
+   see-through: it lies over the buttons. */
+@media (hover: hover) and (pointer: fine) {
+    .layout-desktop .card:hover .innerCardFooter:has(.itemProgressBar) {
+        visibility: hidden;
+        transition: visibility 0s .2s;
+    }
+
+    .layout-desktop .card:hover .innerCardFooter > .itemProgressBar {
+        width: 104px;
+        opacity: 0;
+        transform: translateY(-6px);
+        transition: width .2s cubic-bezier(.5, 0, .3, 1), opacity .1s ease .1s, transform .2s ease !important;
+    }
+
+    .layout-desktop .card:hover .cardOverlayContainer > .cardOverlayButton-br {
+        animation: jf-open .38s var(--jf-spring) .06s backwards;
+    }
+}
+
+@keyframes jf-open {
+    from { transform: translateX(-50%) scale(.8, .2); }
+}
+
+/* The buttons of the hovered card: one pill, and Play in the middle */
+.layout-desktop .cardOverlayContainer.cardOverlayContainer {
+    background: rgba(0, 0, 0, .28);
+}
+
+.layout-desktop .cardOverlayContainer > .cardOverlayButton-br {
+    left: 50%;
+    right: auto;
+    bottom: 10px;
+    transform: translateX(-50%);
+    height: 34px;
+    box-sizing: border-box;
+    padding: 2px;
+    border-radius: 99px;
+    background: rgba(17, 17, 27, .78);
+}
+
+.layout-desktop .cardOverlayButton-br > .cardOverlayButton {
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.layout-desktop .cardOverlayButton-br > .cardOverlayButton:hover {
+    background: rgba(255, 255, 255, .16) !important;
+}
+
+.layout-desktop .cardOverlayButton-br > .cardOverlayButton .cardOverlayButtonIcon.cardOverlayButtonIcon {
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    font-size: 18px;
+    line-height: 30px;
+    color: #fff !important;
+    background: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.layout-desktop .cardOverlayButton-br > :is([data-active="true"], [data-isfavorite="true"], [data-played="true"]) .cardOverlayButtonIcon.cardOverlayButtonIcon.cardOverlayButtonIcon {
+    color: rgb(var(--accent)) !important;
+}
+
+.layout-desktop .cardOverlayContainer > .cardOverlayFab-primary {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0 !important;
+    outline: 0;
+    box-shadow: none;
+    background-color: rgba(17, 17, 27, .78) !important;
+}
+
+.layout-desktop .cardOverlayFab-primary .cardOverlayButtonIcon.cardOverlayButtonIcon {
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    font-size: 28px;
+    line-height: 48px;
+    color: #fff !important;
+    background: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.layout-desktop .cardOverlayFab-primary:hover {
+    background-color: rgb(var(--accent)) !important;
+}
+
+.layout-desktop .cardOverlayFab-primary:hover .cardOverlayButtonIcon.cardOverlayButtonIcon {
+    color: rgb(var(--darkest)) !important;
+}
+
+/* A filled heart looks bigger than a thin check of the same size */
+:is(.detailButton-icon, .cardOverlayButtonIcon).favorite::before {
+    display: inline-block;
+    transform: scale(.88);
+}
+
+.cardOverlayButton > svg[data-testid="FavoriteIcon"] > path {
+    transform: scale(.88);
+    transform-origin: 50% 52%;
+}
+
+/* The library's name, a button that opens its views */
+header .MuiToolbar-root .MuiButton-text {
+    border-radius: 99px;
+}
+
+header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
+    background: none !important;
+}
+
+/* The library pages draw the same bar and buttons with other elements */
+.card .itemLinearProgress.itemLinearProgress {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 1;
+    width: auto;
+    height: 5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .3);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    transition: left .32s cubic-bezier(.3, .9, .3, 1), right .32s cubic-bezier(.3, .9, .3, 1), opacity .16s ease;
+}
+
+.card .itemLinearProgress > .MuiLinearProgress-bar.MuiLinearProgress-bar {
+    border-radius: 99px;
+    background: rgb(var(--accent));
+}
+
+.cardImageContainer:has(> .itemLinearProgress)::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 56px;
+    border-radius: 0 0 var(--rounding) var(--rounding);
+    background: linear-gradient(transparent, rgba(0, 0, 0, .5));
+    pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .layout-desktop .card:hover .itemLinearProgress.itemLinearProgress {
+        left: calc(50% - 52px);
+        right: calc(50% - 52px);
+        opacity: 0;
+        transition: left .2s cubic-bezier(.5, 0, .3, 1), right .2s cubic-bezier(.5, 0, .3, 1), opacity .1s ease .1s;
+    }
+}
+
+.layout-mobile .cardScalable:has(.cardOverlayButton-br) .itemLinearProgress.itemLinearProgress {
+    right: 54px;
+}
+
+.layout-desktop .cardOverlayButton-br > .cardOverlayButton > svg {
+    width: 18px;
+    height: 18px;
+    color: #fff;
+}
+
+.layout-desktop .cardOverlayFab-primary > svg {
+    width: 28px;
+    height: 28px;
+    color: #fff;
+}
+
+.layout-desktop .cardOverlayFab-primary:hover > svg {
+    color: rgb(var(--darkest));
+}
+
+.layout-mobile .cardOverlayButton-br > .cardOverlayButton.MuiIconButton-root {
+    width: 34px;
+    height: 34px;
+    margin: 0 8px 8px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: rgb(var(--accent));
+    background: rgba(17, 17, 27, .6);
+}
+
+.MuiToolbar-root .MuiButtonGroup-text > .MuiButtonGroup-grouped {
+    border-color: transparent !important;
+}
+
+/* On phones the bar ends before the play button in the corner */
+.layout-mobile .cardScalable:has(> .cardOverlayButton-br) .innerCardFooter:has(.itemProgressBar) {
+    width: calc(100% - 24px - 46px);
+    margin-left: 12px;
+}
+
+/* The buttons of a title's page: round ones of one size, next to Play */
+.layout-desktop .mainDetailButtons {
+    align-items: center;
+    gap: 10px;
+}
+
+.layout-desktop .mainDetailButtons > .detailButton:not(.btnPlay) {
+    width: 46px;
+    height: 46px;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, .1);
+}
+
+.layout-desktop .mainDetailButtons > .detailButton:not(.btnPlay):hover {
+    background: rgba(255, 255, 255, .2) !important;
+}
+
+.layout-desktop .mainDetailButtons > .btnPlay.detailButton {
+    height: 46px;
+    margin: 0 6px 0 0 !important;
+    border-radius: 99px !important;
+}
+
+/* Watched and the heart stand still when "Add to Watchlist" goes: it comes after them */
+.mainDetailButtons > .watchlist-icon { order: 1; }
+.mainDetailButtons > .btnSplitVersions,
+.mainDetailButtons > .btnMoreCommands { order: 2; }
+
+.mainDetailButtons > .detailButton .playstatebutton-icon-played {
+    color: rgb(var(--accent)) !important;
 }
 
 /* Standard Glassmorphism */
@@ -2098,9 +2465,6 @@ progress {
         background-color: rgba(var(--darkest), 0.75) !important;
     }
 
-    #itemDetailPage .itemProgressBar {
-        backdrop-filter: blur(4px);
-    }
 
 }
 
@@ -2167,12 +2531,13 @@ progress {
 }
 
 #loginPage .padded-left.padded-right.padded-bottom-page {
-    margin-top: 8em;
+    margin-top: clamp(1em, 12vh, 8em); /* short screens: "Sign In" stays in view */
     margin-left: auto;
     margin-right: auto;
     background: rgba(var(--dark-highlight), .33);
     backdrop-filter: blur(2px);
-    width: 24em;
+    box-sizing: border-box;
+    width: min(26em, 100% - 1.5em);
     border-radius: 44px;
 }
 
@@ -2185,7 +2550,7 @@ progress {
 }
 
 #loginPage form {
-    padding-top: 4em;
+    padding-top: clamp(1.5em, 6vh, 4em);
 }
 
 #loginPage .sectionTitle {
@@ -2791,7 +3156,7 @@ progress {
 
 @media (orientation: landscape) {
     .layout-mobile {
-        --pic: 80vh;
+        --pic: 62vh; /* Play is in view without scrolling */
     }
 }
 
@@ -3105,6 +3470,31 @@ progress {
 /* #####################################################################################################################
    TITLE PAGES IN EVERY LAYOUT
    ##################################################################################################################### */
+/* The episodes of the running season on a show's page (KefinTweaks): the full width, not one narrow column */
+.detailSection > .series-episodes-section {
+    grid-column: 1 / 5;
+    min-width: 0;
+}
+
+.series-episodes-section .sectionTitleContainer :is(.sectionTitle, .multi-query-picker-button) {
+    white-space: nowrap;
+}
+
+/* Phones and tablets swipe: no arrows on top of "Select Season" */
+.layout-mobile .series-episodes-section .emby-scrollbuttons {
+    display: none;
+}
+
+/* The arrow that opens a long text stands at the end of the text, not at the edge of the window */
+.layout-desktop .overview-controls {
+    width: calc(min(80vw, 62em) + 3.4em);
+}
+
+/* Rows of people and similar titles start where the text above starts */
+.layout-desktop .itemDetailPage .detailPageSecondaryContainer.padded-left {
+    padding-left: 5% !important;
+}
+
 /* No frame around nothing */
 .itemDetailsGroup:not(:has(> :not(:empty))) {
     display: none !important;
@@ -3272,24 +3662,100 @@ progress {
    NARROW DESKTOP WINDOWS (also: a zoomed-in browser)
    ##################################################################################################################### */
 /* Below 1000px Jellyfin loads no backdrop on the details page. Without it, the space kept free for
-   the picture is one large empty area, so logo and title move up. */
-@media (max-width: 999px) {
-    .layout-desktop .itemBackdrop:not([style*="url"]) {
+   the picture is one large empty area, so logo and title move up. On short screens (laptops) the picture
+   gets less room, so that Play is in view without scrolling.
+   --name is the height of the area with the logo and the title. */
+@media (max-width: 999px), (max-height: 950px) {
+    .layout-desktop {
+        --name: 48vh;
+    }
+
+    .layout-desktop .itemDetailPage .itemBackdrop {
         height: 0 !important;
     }
 
-    .layout-desktop .itemBackdrop:not([style*="url"]) ~ .detailPageWrapperContainer .nameContainer {
-        height: 26vh !important;
-        min-height: 0 !important;
+    .layout-desktop .itemDetailPage .nameContainer {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: flex-start;
+        box-sizing: border-box;
+        height: var(--name);
+        min-height: 0;
         max-height: none;
     }
 
-    .layout-desktop .itemBackdrop:not([style*="url"]) ~ .detailLogo {
-        top: 24vh !important;
-        height: 17vh;
-        margin: 0 5% !important;
+    .layout-desktop .itemDetailPage .nameContainer > :is(h1, h3) {
+        max-width: 90vw;
+        height: auto;
+        margin: 0 !important;
+        padding: 0;
+        white-space: normal;
+    }
+
+    .layout-desktop .itemDetailPage .nameContainer > .itemName > bdi {
+        top: 0;
+    }
+
+    .layout-desktop .itemDetailPage .nameContainer .button-link {
+        width: auto;
+        height: auto;
+    }
+
+    /* The logo is the title. Seasons and episodes show their own name below it. */
+    .layout-desktop .itemDetailPage > .detailLogo:not(.hide) + .detailPageWrapperContainer .nameContainer > h1 {
+        display: none;
+    }
+
+    .layout-desktop .itemDetailPage > .detailLogo {
+        top: calc(var(--name) - 1em);
+        height: min(25vh, var(--name) - 6em);
+        margin: 0 5%;
         background-position: left bottom;
     }
+
+    .layout-desktop .itemDetailPage > .detailLogo:has(+ .detailPageWrapperContainer .nameContainer > h3) {
+        top: calc(var(--name) - 4.5em);
+    }
+}
+
+@media (max-width: 999px) {
+    .layout-desktop {
+        --name: max(26vh, 13em);
+    }
+}
+
+/* Episode lists: as high as their text, and in narrow windows without the buttons, as on phones */
+@media (max-width: 1279px) {
+    .layout-desktop .listItem-content {
+        height: auto;
+    }
+}
+
+@media (max-width: 700px) {
+    .layout-desktop #childrenContent .listItem {
+        margin: 0.4em 0 !important;
+    }
+
+    .layout-desktop .listViewUserDataButtons {
+        display: none;
+    }
+
+    .layout-desktop .mainDetailButtons {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    /* The poster of titles without a logo leaves room for the buttons beside it */
+    .layout-desktop .itemDetailPage .detailImageContainer .portraitCard.portraitCard.portraitCard {
+        width: 100px !important;
+        margin-right: 1em !important;
+    }
+}
+
+/* Year, length, rating: a second line instead of running out of the window */
+.layout-desktop .itemMiscInfo {
+    flex-wrap: wrap;
 }
 
 /* The menu runs into the icons on the right before Jellyfin folds it away (below 900px) */
@@ -3617,8 +4083,13 @@ progress {
     font-size: 114%;
 }
 
+/* Ends with "..." after a whole line, not in the middle of one */
 .layout-tv .secondary.listItem-overview.listItemBodyText {
-    height: 7.5em;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    height: auto;
+    overflow: hidden;
 }
 
 .layout-tv .verticalSection h2 {
@@ -3632,6 +4103,184 @@ progress {
 
 .emby-scroller .card {
     transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease !important;
+}
+
+/* #####################################################################################################################
+   SMALL FIXES PER SCREEN SIZE
+   ##################################################################################################################### */
+/* The banner on upright phones, from top to bottom: rating (46vh), genres (51vh), dots or counter, buttons, first row */
+@media only screen and (max-width: 767px) and (orientation: portrait) {
+    :root:not(.layout-tv) #slides-container > .dots-container.dots-container {
+        top: calc(51vh + 18px);
+        padding-bottom: 10px !important;
+    }
+
+    .slide .button-container.button-container {
+        top: calc(51vh + 56px) !important; /* the plugin moves them down again when it shows a counter */
+    }
+
+    .slide .misc-info {
+        flex-wrap: nowrap;
+        gap: 7px;
+        white-space: nowrap;
+    }
+
+    .slide .misc-info > .runTime {
+        flex: none;
+        width: auto;
+        margin: 0;
+    }
+
+    .slide .misc-info > .separator-icon:last-of-type {
+        display: block;
+    }
+}
+
+/* Titles without a logo: never more than their place holds, or they run into the line below */
+.slide .logo-title-fallback {
+    line-height: 1.15;
+}
+
+.slide .logo-title-fallback[style*="6rem"] {
+    font-size: min(6rem, 5vw) !important;
+}
+
+.slide .logo-title-fallback[style*="4rem"] {
+    font-size: min(4rem, 3.6vw) !important;
+}
+
+.layout-tv .slide .logo-title-fallback.logo-title-fallback {
+    font-size: 3.2vw !important;
+}
+
+@media only screen and (max-width: 767px) and (orientation: portrait) {
+    .slide .logo-title-fallback.logo-title-fallback {
+        width: 100%;
+        font-size: clamp(1.4rem, 7vw, 2.4rem) !important;
+        text-align: center;
+    }
+}
+
+/* The banner's arrows stay clear of the text, which starts at 4vw */
+@media (min-width: 768px) and (max-width: 1700px) {
+    #slides-container .left-arrow {
+        left: max(0px, calc(4vw - 46px));
+    }
+
+    #slides-container .right-arrow {
+        right: max(0px, calc(4vw - 46px));
+    }
+}
+
+/* Wide screens: lines of a length that can be read, three of them instead of two */
+@media (min-width: 1600px) {
+    .layout-desktop .slide .plot-container:not(.constrained-plot) .plot {
+        max-width: 75em;
+        line-clamp: 3;
+        -webkit-line-clamp: 3;
+    }
+}
+
+/* Long row titles end with "..." and leave room for the refresh button */
+.layout-mobile .homeSectionsContainer .sectionTitleContainer > .sectionTitleTextButton {
+    min-width: 0;
+}
+
+.layout-mobile .homeSectionsContainer .sectionTitleContainer .sectionTitle {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.layout-mobile .homeSectionsContainer .jf-row-refresh.jf-row-refresh {
+    flex: none;
+    margin-right: 0;
+}
+
+/* The smallest phones: the library toolbar, the profile page and the player's buttons fit */
+@media (max-width: 359px) {
+    .videoOsdBottom .buttons {
+        flex-wrap: nowrap;
+        font-size: 105%;
+    }
+
+    .layout-mobile div#reactRoot .MuiAppBar-root .MuiStack-root .MuiButton-root {
+        padding: 6px !important;
+        margin: 0 !important;
+    }
+
+    .series-episodes-section .multi-query-picker-button {
+        margin: 0.3em 0 !important;
+        padding: 0.5em !important;
+    }
+
+    #userProfilePage .readOnlyContent {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+}
+
+/* Player: a long title ends with "..." and does not push the buttons out of the bar */
+.videoOsd-appBar.videoOsd-appBar {
+    flex-wrap: nowrap;
+}
+
+.videoOsd-appBar > :is(p, h1, h2, h3) {
+    flex: 0 1 auto;
+}
+
+.videoOsd-appBar > :is(p, h1, h2, h3),
+.layout-tv .osdHeader .pageTitle {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.layout-tv .osdHeader .headerLeft {
+    min-width: 0;
+}
+
+.layout-tv .osdHeader .pageTitle {
+    display: block;
+    line-height: 1.7em;
+}
+
+.layout-tv .osdHeader .headerRight {
+    flex: none;
+}
+
+/* Login on phones held sideways */
+@media (orientation: landscape) and (max-height: 500px) {
+    #loginPage .padded-left.padded-right.padded-bottom-page {
+        margin-top: 0;
+    }
+}
+
+/* Login on TVs: "Sign In" in view */
+.layout-tv #loginPage .padded-left.padded-right.padded-bottom-page {
+    margin-top: 2vh;
+}
+
+.layout-tv #loginPage form {
+    padding-top: 1em;
+}
+
+/* Player on TVs: all buttons in one row */
+.layout-tv .videoOsdBottom .buttons {
+    flex-wrap: nowrap;
+    font-size: 100%;
+}
+
+.layout-tv .videoOsdBottom .osdTimeText {
+    flex: 0 1 auto;
+    white-space: nowrap;
+}
+
+.layout-tv .currentTimeText {
+    flex: none;
+    white-space: nowrap;
 }
 
 /* #####################################################################################################################

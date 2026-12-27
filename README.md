@@ -10,6 +10,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `row-refresh.js` | Loaded from GitHub Pages by the JavaScript Injector plugin, script "row refresh", see below |
 | `tv-backdrop.js` | The picture behind title pages in the TV layout (Jellyfin Desktop). Loaded by `glass/glass.js` |
 | `banner-boost.js` | JavaScript Injector plugin, script "banner boost", pasted in, see below |
+| `light.js` | A light that shows where things happen, see below. Loaded by `glass/glass.js` |
 | `glass/` | Glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
@@ -59,21 +60,44 @@ What is glass, and what is not:
 - Clear glass that bends what is behind it, with colour fringes at the rim: the round buttons on the banner and on a
   title's page, the banner's arrows, and the play button and button row of the hovered card.
 - The same in the accent colour: Play on the banner and on a title's page, the main action there.
-- Frosted glass with a bent rim: the top bar, because text lies behind it. The menus are frosted in plain CSS.
-- Not glass: badges, text, and controls on a plain background, where glass shows nothing.
+- The same, a little tinted for the text on it: menus, dialogs and the bar that shows what is playing. That bar is frosted while the
+  page scrolls and glass again when it rests, because copying the page with every frame made scrolling slow.
+- Frosted glass with a bent rim: the top bar, because the page scrolls behind it.
+- Only frosted: the player's controls, because glass that copies a running film makes it stutter. On phones also menus, dialogs and
+  the bar that shows what is playing.
+- How far something is watched: a slim bar with a light at its end. On the hovered card it draws together into the row
+  of buttons.
+- Small things on cards: how many episodes are left, the tick, "remove", and on phones the button in the corner. Only cards in view have lenses, and none are made while the page scrolls.
+- Not glass: text, and controls on a plain background, where glass shows nothing.
 
 The lenses swell and lean towards the mouse, give way to a press, and a drop of glass slides to the button under
 the mouse in the top bar and in the card's button row.
 
 It is off by default. "Liquid Glass" at the bottom of the user settings menu (click your picture) turns it on, for that browser only.
-It never runs in the TV layout. The buttons need WebGL2. The bent rim of the top bar needs a Chromium browser
+In the TV layout (Jellyfin Media Player, Jellyfin Desktop) it has its own switch in the same place, off by default too:
+the capsules at the top, Back and Home, the banner and a title's buttons are glass, and the button in focus is lit by a ring. The buttons need WebGL2; without it they are frosted. The bent rim of the top bar needs a Chromium browser
 (Chrome, Edge); Safari and Firefox show light frosted glass there.
 
 On phones and touch screens the banner's buttons are the same glass. The top bar is frosted glass in
-plain CSS there, which stays smooth while scrolling. The buttons on a title's page stay normal, because
-they lie below the picture.
+plain CSS there, which stays smooth while scrolling. So are the buttons on a title's page, because they lie below
+the picture.
 
 `glass.js` also turns off the Dark Reader extension for Jellyfin, with glass on or off.
+
+### Experimental
+
+While Liquid Glass is on, a second switch shows below it: "Liquid Glass, experimental". It is off by default too, and adds
+more of the same library:
+
+- Menus (your picture, "More", a library's views) swell out of the button that was pressed.
+- Switches and sliders on the settings pages, and Jellyfin's short messages.
+- A drop of glass at the end of the watched bar.
+- While a film loads after Play, the pressed button's glass pulses instead of Jellyfin's spinner.
+- On phones a tab bar at the bottom: home, the first movie and show library, favourites, search.
+
+Jellyfin's own controls stay in the page, hidden, and still do the work: the glass reads them and presses them
+(`glass/src/lab.tsx`, `glass/src/lab.css`). Menus with more than 16 entries and the video player stay as they are.
+It loads `lab.js` instead of `engine.js`, about twice as large. Should that fail to load, the normal glass shows.
 
 Two libraries, both MIT:
 
@@ -86,7 +110,29 @@ Two libraries, both MIT:
   something inside it uses a blend mode.
 
 Looks and motion are set in `glass/src/main.tsx`. After an edit there, run `npm install && npm run build` in `glass/`
-and commit `engine.js`.
+and commit `engine.js` and `lab.js`.
+
+- Play sends the library's Sweep over the page, the wave of its "Pay now" button (`glass/src/moves.ts`). The page stays while
+  the film loads, then the wave opens onto the running film. It does not play when the system asks for reduced motion.
+- Pressed buttons answer with the library's own pulse.
+
+The rule for the glass: only effects the library brings itself, none of our own. The light below is our own, so it has its own file and switch.
+
+## Light
+
+Glass is what you touch, light is what answers. `glass.js` loads it, so there is nothing to add in Jellyfin. It is off by
+default. "Light" at the bottom of the user settings menu turns it on, for that browser only, with or without the glass.
+
+It is one light, in the colours of the poster it comes from:
+
+- Browsing: behind the poster under the mouse, or in focus with a remote. It moves along from one to the next.
+- A title's page: behind its glass buttons, which bend it (desktop and TV, needs the glass).
+- Play: the film's screen opens out of the button. The light stays at the edges of the screen until the film runs, in place
+  of the spinner. It comes back when the film has to buffer.
+- Search: at the search field while Jellyfin looks, then at the first result.
+
+The small stars mean "not there yet": they show while it moves or waits. While it is on, Play belongs to it, and the
+experimental glass leaves out its wave there. Nothing is drawn while nothing moves. It needs WebGL.
 
 ## Changing colours
 
