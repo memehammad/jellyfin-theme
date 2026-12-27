@@ -2,7 +2,8 @@
    LIQUID GLASS for Jellyfin (off by default)
    "Liquid Glass" in the user settings menu turns it on and off. The controls that float over pictures are glass
    that bends what is behind it: the top bar, the buttons of the banner and of a title's page, and those of the hovered card.
-   Not glass on purpose: badges, and anything on a plain background, where glass shows nothing.
+   So are the small things on every card in view: how many episodes are left, the tick and, on phones, the card's button.
+   Not glass on purpose: anything on a plain background, where glass shows nothing.
    Phones and touch screens get the same glass on the banner's buttons. Their top bar is plain frosted glass, and a title's
    buttons stay as they are: they lie below the picture there.
    The choice is stored per browser. The engine (glass/engine.js) is only downloaded while it is on. Not for TVs.
@@ -35,6 +36,11 @@
     var engine = null;
     var failed = false;
 
+    /* What has small glass on every card in view */
+    var BADGE = 'html.jf-glass .card .cardIndicators > :is(.countIndicator, .playedIndicator).indicator.indicator ';
+    var PHONE_BUTTON = 'html.jf-glass.jf-glass-touch.layout-mobile .card.card.card .cardOverlayButton-br > .cardOverlayButton.cardOverlayButton ';
+    var REMOVE = 'html.jf-glass:not(.jf-glass-touch) .card.card.card .cardOverlayContainer > .remove-continue-button.remove-continue-button ';
+    var SMALL_CSS = ':is(' + [BADGE, PHONE_BUTTON, REMOVE].map(function (s) { return s.trim(); }).join(', ') + ')';
     var CARD = 'html.jf-glass:not(.jf-glass-touch) .card.card.card .cardOverlayContainer ';
 
     var style = document.createElement('style');
@@ -100,13 +106,37 @@
         /* Pause and the dots on the banner */
         'html.jf-glass .pause-button.jf-glass-round.jf-glass-round.jf-glass-round { padding: 8px; margin: -8px; box-sizing: content-box; border-radius: 999px !important; }',
         'html.jf-glass .dots-container.jf-glass-row {',
-        '  position: absolute; background: transparent !important; border-radius: 999px !important; padding: 8px 20px 14px; margin: -8px -20px -14px; overflow: visible !important;',
+        '  background: transparent !important; border-radius: 999px !important; padding: 9px 9px !important; margin: 0 0 8px; overflow: visible !important;',
         '}',
-        'html.jf-glass .dots-container.jf-glass-row > .dot { transition: width 0.5s var(--jf-spring), background-color 0.3s !important; }',
-        'html.jf-glass .dots-container.jf-glass-row > .dot.active { width: 20px !important; transform: none !important; border-radius: 99px !important; }',
-        'html.jf-glass .media-bar-progress-bar.progress-bar-dots.progress-bar-dots {',
-        '  height: 3px !important; clip-path: inset(0 14px round 99px); pointer-events: none;',
+        /* On a wide window they hang on their right end, which stays where it was */
+        'html.jf-glass.layout-desktop .dots-container.jf-glass-row { margin: -9px -9px 0 0; }',
+        /* Small glass on cards: the buttons on phones, how many episodes are left, the tick, and "remove" */
+        SMALL_CSS + '{',
+        '  position: relative; isolation: isolate; box-sizing: border-box; overflow: visible !important; border: 0 !important; border-radius: 999px !important;',
+        '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
+        '  box-shadow: inset 0 0.5px 0.5px rgba(255, 255, 255, 0.5), inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), 0 1px 4px rgba(0, 0, 0, 0.3) !important;',
         '}',
+        BADGE + '{',
+        '  display: flex; align-items: center; justify-content: center; width: auto !important; min-width: 24px; height: 24px !important; margin: 7px 7px 0 0 !important; padding: 0 7px !important;',
+        '  font-size: 13px !important; line-height: 1 !important; background: rgba(var(--accent), 0.6) !important; color: #fff !important; text-shadow: 0 0 2px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.5);',
+        '}',
+        'html.jf-glass .card .cardIndicators > .playedIndicator.playedIndicator.playedIndicator { width: 24px !important; padding: 0 !important; }',
+        BADGE + '> :is(svg, .material-icons) { width: 16px; height: 16px; font-size: 16px; color: #fff; }',
+        PHONE_BUTTON + '{',
+        '  width: 36px !important; height: 36px !important; min-width: 0 !important; margin: 0 8px 8px 0 !important; padding: 0 !important; color: #fff !important; background: rgba(17, 17, 27, 0.4) !important;',
+        '}',
+        PHONE_BUTTON + '> .cardOverlayButtonIcon.cardOverlayButtonIcon.cardOverlayButtonIcon {',
+        '  width: 36px !important; height: 36px !important; margin: 0 !important; font-size: 22px !important; line-height: 36px !important;',
+        '  color: inherit !important; background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; text-shadow: 0 0 3px rgba(0, 0, 0, 0.55), 0 1px 5px rgba(0, 0, 0, 0.45);',
+        '}',
+        PHONE_BUTTON + '> svg { width: 22px; height: 22px; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5)); }',
+        PHONE_BUTTON + '[data-glass-tone="light"] { color: #171717 !important; }',
+        PHONE_BUTTON + '[data-glass-tone="light"] > * { text-shadow: none; filter: none; }',
+        REMOVE + '{ position: absolute; width: 30px !important; height: 30px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; background: transparent !important; color: #fff !important; }',
+        REMOVE + '> .material-icons { font-size: 18px !important; line-height: 30px !important; background: transparent !important; color: inherit !important; text-shadow: 0 0 3px rgba(0, 0, 0, 0.55); }',
+        REMOVE + '[data-glass-tone="light"] { color: #171717 !important; }',
+        /* Once the glass is drawn, it brings its own body and light */
+        SMALL_CSS + '[data-glass-ready] { background: transparent !important; box-shadow: none !important; }',
         /* Menus: a frosted lens that unfolds. It must never be partly transparent, that would blind it. */
         'html.jf-glass :is(.actionSheet, .MuiMenu-paper).jf-glass-menu.jf-glass-menu.jf-glass-menu {',
         '  background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
@@ -228,6 +258,7 @@
         root.classList.remove('jf-glass', 'jf-glass-touch');
         clearCard();
         clearButtons();
+        clearSmall();
         menus.forEach(function (off, el) { off(); el.classList.remove('jf-glass-menu'); });
         menus.clear();
         if (unmount) unmount();
@@ -334,7 +365,76 @@
     function lookAround() {
         if (!host || !window.__jfGlassMount) return;
         if (!touch()) dressMenus();
+        findSmall();
     }
+
+    /* The small glass on the cards. Only what is in view, or nearly, has a lens. New ones are made one per frame and
+       never while something scrolls; until then they look like tinted glass. */
+    var known = new Set();
+    var due = new Set();
+    var small = new Map();
+    var near = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+            if (e.isIntersecting) due.add(e.target);
+            else { due.delete(e.target); dropSmall(e.target); }
+        });
+        work();
+    }, { rootMargin: '250px 100px' });
+    var working = 0;
+    var scrolled = 0;
+
+    function dropSmall(el) {
+        var off = small.get(el);
+        if (off) off();
+        small.delete(el);
+    }
+
+    function clearSmall() {
+        near.disconnect();
+        small.forEach(function (off) { off(); });
+        small.clear();
+        known.clear();
+        due.clear();
+    }
+
+    function findSmall() {
+        known.forEach(function (el) {
+            if (el.isConnected) return;
+            near.unobserve(el);
+            dropSmall(el);
+            due.delete(el);
+            known.delete(el);
+        });
+        document.querySelectorAll(BADGE + ', ' + PHONE_BUTTON).forEach(function (el) {
+            if (known.has(el)) return;
+            known.add(el);
+            near.observe(el);
+        });
+    }
+
+    function work() {
+        if (!working && due.size) working = requestAnimationFrame(next);
+    }
+
+    function next(now) {
+        working = 0;
+        if (!host) return;
+        if (now - scrolled < 160) { working = requestAnimationFrame(next); return; }
+        var el = due.values().next().value;
+        due.delete(el);
+        if (el && el.isConnected && !small.has(el)) small.set(el, window.__jfGlassMount.button(el, el.matches('.cardOverlayButton') ? 'small' : 'badge'));
+        work();
+    }
+
+    document.addEventListener('scroll', function () { scrolled = performance.now(); }, { passive: true, capture: true });
+
+    /* A poster that comes in after its glass */
+    function posterIn(e) {
+        var box = small.size && e.target.closest && e.target.closest('.card');
+        if (box) box.querySelectorAll('[data-glass-host]').forEach(function (el) { if (small.has(el)) el.dispatchEvent(new Event('glass-measure')); });
+    }
+    document.addEventListener('load', posterIn, true);
+    document.addEventListener('animationend', posterIn, true);
 
     var looking = 0;
     new MutationObserver(function (changes) {
@@ -361,7 +461,8 @@
         card = next;
         cardOff = window.__jfGlassMount.card(
             next.querySelector('.cardOverlayContainer > .cardOverlayFab-primary'),
-            next.querySelector('.cardOverlayContainer > .cardOverlayButton-br'));
+            next.querySelector('.cardOverlayContainer > .cardOverlayButton-br'),
+            next.querySelector('.cardOverlayContainer > .remove-continue-button'));
     }, { passive: true });
     document.documentElement.addEventListener('mouseleave', clearCard);
 
