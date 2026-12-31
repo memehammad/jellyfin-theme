@@ -267,6 +267,9 @@
 
     /* Folding: a little way down folds, a little way up unfolds */
     var last = window.scrollY, went = 0, waiting = false;
+    /* Only by hand: while a page loads, it can move by itself */
+    var byHand = false;
+    ['touchmove', 'wheel', 'keydown'].forEach(function (n) { window.addEventListener(n, function () { byHand = true; }, { passive: true, capture: true }); });
     window.addEventListener('scroll', function () {
         if (waiting || !bar) return;
         waiting = true;
@@ -278,14 +281,14 @@
             went += step;
             root.classList.toggle('jf-dock-down', y > 60);
             if (y < 40 || went < -20) fold(false);
-            else if (went > 28 && !opened && root.classList.contains('jf-dock')) fold(true);
+            else if (went > 28 && byHand && !opened && root.classList.contains('jf-dock')) fold(true);
         });
     }, { passive: true });
 
     /* After watching something, and when the phone comes back to this page */
     window.addEventListener('hashchange', function (e) { if (bar && /#\/video/.test(e.oldURL)) setTimeout(askResume, 1500); });
     document.addEventListener('visibilitychange', function () { if (bar && !document.hidden && signedIn() && Date.now() - asked > 60000) askResume(); });
-    window.addEventListener('hashchange', function () { went = 0; fold(false); show(false); if (bar) look(); else soon(); });
+    window.addEventListener('hashchange', function () { went = 0; byHand = false; fold(false); show(false); if (bar) look(); else soon(); });
     document.addEventListener('viewshow', function () { last = window.scrollY; went = 0; root.classList.toggle('jf-dock-down', last > 60); soon(); });
     small.addEventListener('change', soon);
     new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });

@@ -4072,6 +4072,11 @@ html.jf-player .osdControls::before {
     -webkit-tap-highlight-color: transparent;
 }
 
+/* (The request button stands beside the search) */
+html.jf-request-has .jf-dock-resume {
+    width: calc(var(--dock-w) - 3 * var(--dock-h) - 24px);
+}
+
 .jf-dock-resume[hidden] {
     display: none;
 }
@@ -4142,6 +4147,26 @@ html:not(.jf-dock-folded) .jf-nowhere .jf-dock-tab.jf-on {
 
 .jf-dock-resume[data-started] > .jf-dock-what {
     margin-bottom: 7px;
+}
+
+/* With the request button there is less room: the arrow lies on the picture, the name gets its place */
+@media (min-width: 351px) {
+    html.jf-request-has .jf-dock-resume > .material-icons {
+        position: absolute;
+        left: 7px;
+        width: calc(var(--dock-h) - 14px);
+        color: #fff;
+        text-align: center;
+        text-shadow: 0 0 8px rgba(0, 0, 0, .7);
+    }
+
+    html.jf-request-has .jf-dock-resume > i {
+        box-shadow: inset 0 0 0 99px rgba(0, 0, 0, .3);
+    }
+
+    html.jf-request-has .jf-dock-resume > em {
+        right: 18px;
+    }
 }
 
 .jf-dock-resume:active {
@@ -5469,7 +5494,8 @@ html.jf-dock {
     --dock-w: min(100vw - 24px, 420px);
     --dock-h: 58px;
     --dock-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    --dock-tab: calc((var(--dock-w) - var(--dock-h) - 8px - 8px) / 3);
+    --dock-tabs: calc(var(--dock-w) - var(--dock-h) - 8px);
+    --dock-tab: calc((var(--dock-tabs) - 8px) / 3);
     --dock-ground: rgba(38, 38, 55, .96);
     --dock-spring: cubic-bezier(.3, 1.3, .45, 1);
 }
@@ -5524,7 +5550,7 @@ html.jf-dock .jf-dock-bar::before {
 .jf-dock-tabs {
     position: relative;
     overflow: hidden;
-    width: calc(var(--dock-w) - var(--dock-h) - 8px);
+    width: var(--dock-tabs);
     transition: width .42s var(--dock-spring);
     contain: strict;
     height: 100%;
@@ -5552,7 +5578,7 @@ html.jf-dock-folded .jf-dock-tabs {
     color: rgba(var(--text), .72);
     font: 600 11px/1.1 Inter, sans-serif;
     transform: translateX(calc(4px + var(--i) * var(--dock-tab)));
-    transition: transform .42s var(--dock-spring), opacity .22s, color .2s;
+    transition: transform .42s var(--dock-spring), width .42s var(--dock-spring), opacity .22s, color .2s;
     -webkit-tap-highlight-color: transparent;
     outline: 0;
 }
@@ -5976,7 +6002,7 @@ html.jf-glass.jf-dock {
     --dock-ground: rgba(24, 24, 37, .5);
 }
 
-html.jf-glass.jf-dock :is(.jf-dock-tabs, .jf-dock-search, .appfooter > .nowPlayingBar) {
+html.jf-glass.jf-dock :is(.jf-dock-tabs, .jf-dock-search, .jf-request-nav, .appfooter > .nowPlayingBar) {
     -webkit-backdrop-filter: blur(16px) saturate(1.6) !important;
     backdrop-filter: blur(16px) saturate(1.6) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .12), 0 6px 24px rgba(0, 0, 0, .35) !important;
@@ -8182,4 +8208,1644 @@ html.jf-title {
 
 #itemDetailPage .jf-seasons:has(> i) > a[aria-current] {
     background: none;
+}
+
+/* #####################################################################################################################
+   REQUEST (requires request.js): a button in the bar, and the panel it opens
+   ##################################################################################################################### */
+/* The button. Large and filled at first (jf-request-new on <html>), a plus later: request.js counts */
+.jf-request-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    flex: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rounding-circle);
+    background: none;
+    color: rgb(var(--text));
+    font: 600 14px/1 Inter, sans-serif;
+    white-space: nowrap;
+    outline: none;
+    cursor: pointer;
+    transition: background-color .3s ease, color .3s ease, width .4s cubic-bezier(.3, .9, .3, 1);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.jf-request-nav .material-icons {
+    font-size: 24px;
+}
+
+.jf-request-word {
+    overflow: hidden;
+    max-width: 0;
+    opacity: 0;
+    transition: max-width .4s cubic-bezier(.3, .9, .3, 1), opacity .25s ease, margin .4s ease;
+}
+
+.jf-request-nav.jf-top {
+    width: 40px;
+    height: 40px;
+    align-self: center;
+    margin: 0 2px;
+}
+
+.jf-request-nav.jf-top:hover {
+    background: rgba(var(--text), .1);
+}
+
+.jf-request-nav:focus-visible {
+    box-shadow: inset 0 0 0 2px rgb(var(--accent));
+}
+
+.jf-request-new .jf-request-nav:is(.jf-top, .jf-dock) {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+.jf-request-new .jf-request-nav.jf-top:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, rgb(var(--accent)) 85%, #fff);
+    box-shadow: 0 0 0 2px rgb(var(--darkest)), 0 0 0 4px rgb(var(--accent));
+}
+
+/* Where the search is a field: right behind it. The field gives way */
+@media (min-width: 1100px) {
+    .layout-desktop .jf-request-nav.jf-top {
+        --side: min(220px, 13vw);
+        position: absolute;
+        left: calc(50% + var(--side) + 8px);
+        height: 38px;
+        width: 38px;
+        margin: 0;
+        background: rgba(var(--text), .07);
+        box-shadow: inset 0 0 0 1px rgba(var(--text), .08);
+        color: rgb(var(--accent));
+    }
+
+    .layout-desktop .jf-request-nav.jf-top:hover {
+        background: rgba(var(--text), .14);
+    }
+
+    .layout-desktop.jf-request-new .jf-request-nav.jf-top {
+        width: 112px;
+        color: rgb(var(--darkest));
+        background: rgb(var(--accent));
+        padding-inline-end: 6px;
+    }
+
+    .layout-desktop.jf-request-new .jf-top .jf-request-word {
+        max-width: 80px;
+        margin-inline-start: 5px;
+        opacity: 1;
+    }
+
+    @supports (anchor-name: --a) and (left: anchor(left)) {
+        .layout-desktop.jf-request-has div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+            anchor-name: --jf-search;
+            right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 62px);
+        }
+
+        .layout-desktop.jf-request-has.jf-request-new div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+            right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 136px);
+        }
+
+        .layout-desktop .jf-request-nav.jf-top {
+            left: calc(anchor(--jf-search right) + 8px);
+        }
+    }
+}
+
+/* Phones: a round button beside the search, and the tabs a little closer together. While its large form is up
+   (.jf-request-first, below) the plus is not there, and the tabs have the room */
+html.jf-dock.jf-request-has {
+    --dock-tabs: calc(var(--dock-w) - 2 * var(--dock-h) - 16px);
+}
+
+html.jf-dock.jf-request-has:not(.jf-dock-folded, .jf-dock-music):has(.jf-request-first:not(.jf-off)):not(:has(.jf-sheet-open)) {
+    --dock-tabs: calc(var(--dock-w) - var(--dock-h) - 8px);
+}
+
+.jf-request-nav.jf-dock {
+    position: absolute;
+    right: calc(var(--dock-h) + 8px);
+    width: var(--dock-h);
+    height: 100%;
+    margin: 0;
+    background: var(--dock-ground);
+    box-shadow: inset 0 0 0 1px rgba(var(--text), .08), 0 6px 22px rgba(0, 0, 0, .35);
+    color: rgb(var(--accent));
+    pointer-events: auto;
+}
+
+.jf-request-nav.jf-dock:has(~ .jf-request-first) {
+    transition: background-color .3s ease, color .3s ease, visibility 0s .5s;
+}
+
+html.jf-dock:not(.jf-dock-folded, .jf-dock-music) .jf-dock-bar:not(.jf-sheet-open):has(> .jf-request-first:not(.jf-off)) > .jf-request-nav.jf-dock {
+    visibility: hidden;
+    transition: none;
+}
+
+.jf-request-nav.jf-dock .material-icons {
+    font-size: 27px;
+    transition: transform .35s var(--dock-spring);
+}
+
+.jf-request-nav.jf-dock:active .material-icons {
+    transform: scale(.8);
+}
+
+/* The same button, large: the plus lifts off, opens up and gets its words. On the way back (jf-off, or the page is scrolled)
+   it closes around its plus and lands where the small one then stands. Same size, same colour: one button to the eye */
+.jf-request-first {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+    width: 100%;
+    height: var(--dock-h);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: rgb(var(--darkest));
+    font: 600 16px/1 Inter, sans-serif;
+    filter: drop-shadow(0 6px 11px rgba(0, 0, 0, .35));
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform .44s cubic-bezier(.25, .9, .3, 1.12), visibility 0s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.jf-request-face {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 0 12px;
+    overflow: hidden;
+    background: rgb(var(--accent));
+    clip-path: inset(0 0 0 0 round 99px);
+    transition: clip-path .52s cubic-bezier(.3, .9, .25, 1) .14s;
+}
+
+.jf-request-face > span {
+    transition: opacity .28s ease .36s, transform .52s cubic-bezier(.3, .9, .25, 1) .14s;
+}
+
+.jf-request-face > .material-icons {
+    font-size: 27px;
+}
+
+/* One pass of light, once it is open */
+.jf-request-face::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .45) 50%, transparent 62%);
+    transform: translateX(-100%);
+    animation: jf-request-shine 1.1s ease-in-out 2s 1 forwards;
+}
+
+@keyframes jf-request-shine {
+    to { transform: translateX(100%); }
+}
+
+:is(html.jf-dock-folded, .jf-sheet-open) .jf-request-first,
+.jf-request-first.jf-off {
+    visibility: hidden;
+    transform: translateY(calc(var(--dock-h) + 10px));
+    pointer-events: none;
+    transition: transform .36s cubic-bezier(.45, 0, .2, 1) .16s, visibility 0s .54s;
+}
+
+:is(html.jf-dock-folded, .jf-sheet-open) .jf-request-face,
+.jf-off > .jf-request-face {
+    clip-path: inset(0 calc(var(--dock-h) + 8px) 0 calc(100% - 2 * var(--dock-h) - 8px) round 99px);
+    transition: clip-path .4s cubic-bezier(.45, 0, .15, 1);
+}
+
+/* (request.js measures how far the plus is from its place) */
+:is(html.jf-dock-folded, .jf-sheet-open) .jf-request-face > span,
+.jf-off > .jf-request-face > span {
+    transform: translateX(var(--way, 0px));
+    transition: opacity .16s ease, transform .4s cubic-bezier(.45, 0, .15, 1);
+}
+
+:is(html.jf-dock-folded, .jf-sheet-open) .jf-request-face > :last-child,
+.jf-off > .jf-request-face > :last-child {
+    opacity: 0;
+}
+
+/* Being put in its place, before it is seen */
+.jf-request-first.jf-still .jf-request-face > span {
+    transition: none;
+}
+
+/* The music bar needs the place. Folded, it also lies over the plus */
+html.jf-dock-music .jf-request-first {
+    display: none;
+}
+
+html.jf-dock-music.jf-dock-folded .jf-request-nav {
+    visibility: hidden;
+}
+
+/* Phones held sideways: only as wide as its words */
+@media (max-height: 500px) {
+    .layout-mobile .jf-request-first {
+        width: auto;
+    }
+
+    .layout-mobile .jf-request-face {
+        padding: 0 20px 0 14px;
+    }
+}
+
+/* On TVs it stands in the page */
+.layout-tv .jf-request-first {
+    position: relative;
+    z-index: 1; /* the rows above and below reach over it */
+    display: block;
+    right: auto;
+    bottom: auto;
+    width: auto;
+    height: 64px;
+    margin: 0 0 1.4em 3.3%;
+    filter: none;
+    font-size: 22px;
+    transition: opacity .35s ease, visibility 0s;
+}
+
+.layout-tv .jf-request-first.jf-off {
+    opacity: 0;
+    transform: none;
+    transition: opacity .3s ease, visibility 0s .3s;
+}
+
+.layout-tv .jf-request-first > .jf-request-face {
+    padding: 0 34px 0 22px;
+    border-radius: 99px;
+    background: rgba(var(--accent), .16);
+    clip-path: none;
+    color: rgb(var(--accent));
+    transition: background-color .2s ease, color .2s ease;
+}
+
+.layout-tv .jf-request-face > span {
+    opacity: 1 !important;
+    transform: none !important;
+}
+
+.layout-tv .jf-request-face::after {
+    display: none;
+}
+
+.layout-tv .jf-request-face > .material-icons {
+    font-size: 32px;
+}
+
+.layout-tv .jf-request-first:focus > .jf-request-face {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+/* The hint on computers, the very first time */
+.jf-request-hint {
+    position: fixed;
+    z-index: 1300;
+    display: grid;
+    gap: 5px;
+    padding: 14px 18px;
+    border-radius: 18px;
+    background: rgb(var(--accent));
+    box-shadow: 0 10px 34px rgba(0, 0, 0, .45);
+    color: rgb(var(--darkest));
+    font: 500 14px/1.3 Inter, sans-serif;
+    opacity: 0;
+    transform: translateY(-10px) scale(.92);
+    transform-origin: var(--tip, 50%) -10px;
+    transition: opacity .25s ease, transform .3s ease;
+    pointer-events: none;
+}
+
+.jf-request-hint::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: calc(var(--tip, 50%) - 8px);
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: inherit;
+    transform: rotate(45deg);
+}
+
+.jf-request-hint b {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.jf-request-hint.jf-on {
+    opacity: 1;
+    transform: none;
+    transition: opacity .25s ease, transform .55s cubic-bezier(.2, 1.3, .4, 1);
+}
+
+/* TVs: the last word in the row */
+.jf-request-nav.jf-tab {
+    vertical-align: middle;
+    gap: .3em;
+    height: 2.7em;
+    margin: .3em .9em;
+    padding: 0 .5em;
+    border-radius: 14px;
+    color: rgba(var(--text), .75);
+    font-size: inherit;
+    font-weight: 600;
+}
+
+.jf-request-nav.jf-tab .material-icons {
+    font-size: 1.3em;
+}
+
+.jf-request-nav.jf-tab .jf-request-word {
+    max-width: none;
+    opacity: 1;
+}
+
+.jf-request-new .jf-request-nav.jf-tab {
+    padding: 0 1em 0 .7em;
+    border-radius: 99px;
+    background: rgba(var(--accent), .22);
+    color: rgb(var(--accent));
+}
+
+.jf-request-nav.jf-tab.jf-tab:focus {
+    border-radius: 14px;
+    background: rgb(var(--accent));
+    box-shadow: none;
+    color: rgb(var(--darkest));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jf-request-nav,
+    .jf-request-nav *,
+    .jf-request-first,
+    .jf-request-first *,
+    .jf-request-first > *::after,
+    .jf-request-hint,
+    .jf-request,
+    .jf-request-inner,
+    .jf-request-card {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* The panel. Below the plugin's own windows (10000), which open on top of it */
+.jf-request {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    outline: none;
+    background:
+        radial-gradient(60vw 42vh at 12% -6%, rgba(var(--accent), .17), transparent 70%),
+        radial-gradient(50vw 40vh at 100% 0, rgba(140, 130, 220, .13), transparent 70%),
+        rgb(var(--darkest));
+    background-attachment: local;
+    background-repeat: no-repeat;
+    color: rgb(var(--text));
+    font-family: Inter, sans-serif;
+    opacity: 0;
+    transition: opacity .24s ease;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--white-off), .2) transparent;
+}
+
+.jf-request.jf-on {
+    opacity: 1;
+    transition-duration: .3s;
+}
+
+/* It comes from the button, and goes back there */
+.jf-request:not(.jf-on) .jf-request-inner {
+    transform: scale(.94);
+    transition: transform .24s cubic-bezier(.4, 0, 1, 1);
+}
+
+.jf-request.jf-on .jf-request-inner {
+    transition: transform .5s cubic-bezier(.2, .9, .2, 1);
+}
+
+html.jf-request-lock,
+html.jf-request-lock body {
+    overflow: hidden;
+}
+
+.jf-request button {
+    margin: 0;
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.jf-request-inner {
+    box-sizing: border-box;
+    max-width: 1560px;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 0 3.3% 4em;
+}
+
+.jf-request-top {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 0 -3.5%;
+    padding: 22px 3.5% 14px;
+    transition: background-color .2s ease;
+}
+
+/* Posters pass under it: a ground of its own then, over the whole width of the window */
+.jf-request-top.jf-over {
+    background: rgb(var(--darkest));
+    box-shadow: 0 0 0 100vmax rgb(var(--darkest));
+    clip-path: inset(0 -100vmax);
+}
+
+.jf-request-search {
+    display: flex;
+    flex: 0 1 720px;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    height: 54px;
+    padding: 0 22px;
+    border: 1px solid rgba(var(--white-off), .14);
+    border-radius: var(--rounding-circle);
+    background: rgb(var(--dark));
+    cursor: text;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.jf-request-search:focus-within {
+    border-color: rgba(var(--accent), .75);
+    box-shadow: 0 0 0 4px rgba(var(--accent), .13);
+}
+
+.jf-request-search .material-icons {
+    color: rgb(var(--accent));
+    font-size: 24px;
+}
+
+.jf-request-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: rgb(var(--white));
+    font: 500 18px/1.2 Inter, sans-serif;
+}
+
+.jf-request-search input::placeholder {
+    color: rgba(var(--text), .5);
+}
+
+.jf-request-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: rgba(var(--white-off), .08);
+    color: rgb(var(--text));
+    font-size: 24px;
+}
+
+.jf-request-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px;
+    margin: 0 -4px;
+    scrollbar-width: none;
+}
+
+.jf-request-tabs button {
+    flex: none;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: var(--rounding-circle);
+    background: none;
+    color: rgba(var(--text), .72);
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color .2s ease, color .2s ease;
+}
+
+.jf-request-tabs button[aria-pressed="true"] {
+    background: rgba(var(--accent), .16);
+    color: rgb(var(--accent));
+}
+
+.jf-request-title {
+    margin: 22px 0 14px;
+    font-size: 20px;
+    font-weight: 600;
+    color: rgb(var(--white));
+    overflow-wrap: anywhere;
+}
+
+.jf-request-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+    gap: 24px 18px;
+}
+
+.jf-request-card {
+    min-width: 0;
+    animation: jf-request-card .42s cubic-bezier(.2, .8, .2, 1) calc(var(--n, 0) * 18ms) backwards;
+}
+
+@keyframes jf-request-card {
+    from { opacity: 0; transform: translateY(16px); }
+}
+
+.jf-request-art,
+.jf-request-wait {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--rounding);
+}
+
+.jf-request-poster {
+    position: absolute;
+    isolation: isolate; /* the filling poster stays under the button */
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    background: rgb(var(--dark));
+    color: rgba(var(--text), .25);
+    font-size: 48px;
+}
+
+.jf-request-poster img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity .3s ease, transform .35s ease;
+}
+
+.jf-request-poster img.jf-on {
+    opacity: 1;
+}
+
+/* Shade under the button, so that it reads on every poster */
+.jf-request-poster::after {
+    content: "";
+    position: absolute;
+    inset: 55% 0 0;
+    background: linear-gradient(transparent, rgba(var(--darkest), .82));
+}
+
+.jf-request-do.jf-request-do {
+    position: absolute;
+    inset: auto 10px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 38px;
+    padding: 0 8px;
+    border-radius: var(--rounding-circle);
+    background: rgba(var(--darkest), .78);
+    color: rgb(var(--text));
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color .2s ease, transform .15s ease;
+}
+
+.jf-request-do[hidden] {
+    display: none;
+}
+
+.jf-request-do .material-icons {
+    font-size: 19px;
+}
+
+.jf-request-do.jf-ask {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+.jf-request-do[aria-disabled="true"] {
+    cursor: default;
+}
+
+.jf-request-do:not([aria-disabled="true"]):active {
+    transform: scale(.96);
+}
+
+.jf-request-do.jf-busy .material-icons {
+    animation: jf-row-refresh-spin .8s linear infinite;
+}
+
+.jf-request-name {
+    margin-top: 10px;
+    overflow: hidden;
+    color: rgb(var(--white));
+    font-size: 14px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.jf-request-about {
+    margin-top: 3px;
+    color: rgba(var(--text), .6);
+    font-size: 13px;
+}
+
+.jf-request :is(button, input):focus {
+    outline: none;
+}
+
+.jf-request button:focus-visible {
+    box-shadow: 0 0 0 2px rgb(var(--darkest)), 0 0 0 4px rgb(var(--accent));
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .jf-request-close:hover,
+    .jf-request-tabs button:not([aria-pressed="true"]):hover {
+        background: rgba(var(--white-off), .14);
+        color: rgb(var(--white));
+    }
+
+    .jf-request-poster:hover img {
+        transform: scale(1.04);
+    }
+
+    .jf-request-do:not(.jf-ask):not([aria-disabled="true"]):hover {
+        background: rgb(var(--dark));
+    }
+
+    .jf-request-do.jf-ask:hover {
+        background: color-mix(in srgb, rgb(var(--accent)), #fff 22%);
+    }
+}
+
+.jf-request-wait {
+    background: rgba(var(--white-off), .06);
+    animation: jf-request-wait 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes jf-request-wait {
+    to { opacity: .45; }
+}
+
+.jf-request-note {
+    padding: 0 1em;
+    color: rgba(var(--text), .75);
+    font-size: 16px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.jf-request-note p {
+    max-width: 32em;
+    margin: 3em auto 1.2em;
+}
+
+.jf-request-note button {
+    height: 42px;
+    padding: 0 22px;
+    border-radius: var(--rounding-circle);
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* My requests: a list */
+.jf-request-grid.jf-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+    gap: 10px;
+}
+
+.jf-list .jf-request-wait {
+    height: 84px;
+    aspect-ratio: auto;
+}
+
+.jf-request button.jf-request-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 10px 16px 10px 10px;
+    border-radius: var(--rounding);
+    background: rgba(var(--dark), .85);
+    color: inherit;
+    text-align: start;
+}
+
+.jf-request-thumb {
+    flex: none;
+    width: 44px;
+    height: 64px;
+    border-radius: 7px;
+    background: rgba(var(--white-off), .08) center / cover;
+}
+
+.jf-request-words {
+    display: grid;
+    flex: 1;
+    gap: 5px;
+    min-width: 0;
+}
+
+.jf-request-words b {
+    overflow: hidden;
+    color: rgb(var(--white));
+    font-size: 15px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.jf-request-words small {
+    color: rgba(var(--text), .6);
+    font-size: 13px;
+}
+
+.jf-request-state {
+    flex: none;
+    padding: 6px 12px;
+    border-radius: var(--rounding-circle);
+    background: rgba(var(--white-off), .09);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.jf-request-state.jf-ready {
+    background: rgba(var(--accent), .16);
+    color: rgb(var(--accent));
+}
+
+/* Phones: three posters in a row */
+
+@media (max-width: 600px) {
+    .jf-request-inner {
+        padding-inline: 14px;
+        padding-bottom: calc(3em + env(safe-area-inset-bottom));
+    }
+
+    .jf-request-top {
+        gap: 8px;
+        margin-inline: -14px;
+        padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
+    }
+
+    .jf-request-search {
+        flex: 1;
+        height: 48px;
+        padding: 0 16px;
+    }
+
+    .jf-request-search input {
+        font-size: 16px;
+    }
+
+    .jf-request-tabs {
+        justify-content: flex-start;
+    }
+
+    .jf-request-tabs button {
+        padding: 0 14px;
+    }
+
+    .jf-request-title {
+        margin: 16px 0 12px;
+        font-size: 18px;
+    }
+
+    .jf-request-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px 10px;
+    }
+
+    .jf-request-do.jf-request-do {
+        inset: auto 6px 6px;
+        gap: 3px;
+        height: 34px;
+        padding: 0 4px;
+        font-size: 12px;
+    }
+
+    .jf-request-do .material-icons {
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 359px) {
+    .jf-request-do .material-icons {
+        display: none;
+    }
+}
+
+/* TVs: larger, and the focus is what you see first */
+.layout-tv .jf-request-grid:not(.jf-list) {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 38px 28px;
+}
+
+.layout-tv .jf-request-search {
+    height: 66px;
+}
+
+.layout-tv .jf-request-search input {
+    font-size: 24px;
+}
+
+.layout-tv .jf-request-tabs button {
+    height: 50px;
+    padding: 0 26px;
+    font-size: 19px;
+}
+
+.layout-tv .jf-request-title {
+    font-size: 27px;
+}
+
+.layout-tv .jf-request-do.jf-request-do {
+    height: 50px;
+    font-size: 19px;
+}
+
+.layout-tv .jf-request-name {
+    font-size: 21px;
+}
+
+.layout-tv .jf-request-about,
+.layout-tv .jf-request-state {
+    font-size: 18px;
+}
+
+.layout-tv .jf-request-words b {
+    font-size: 21px;
+}
+
+.layout-tv .jf-request button:focus {
+    box-shadow: 0 0 0 3px rgb(var(--darkest)), 0 0 0 7px rgb(var(--accent));
+}
+
+/* The plugin's own windows (which seasons, details) in the theme's colours instead of navy and purple. Everywhere, not only from here */
+.jellyseerr-season-modal.jellyseerr-season-modal {
+    background: rgba(var(--darkest), .86);
+    font-family: Inter, sans-serif;
+}
+
+.jellyseerr-season-modal .jellyseerr-season-content {
+    border-color: rgba(var(--white-off), .1);
+    border-radius: var(--rounding-large);
+    background: rgb(var(--dark));
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+}
+
+.jellyseerr-season-modal .jellyseerr-season-header {
+    border-radius: var(--rounding-large) var(--rounding-large) 0 0;
+}
+
+.jellyseerr-season-modal .jellyseerr-season-header::before {
+    background: linear-gradient(rgba(var(--dark), .2), rgba(var(--dark), .7) 60%, rgb(var(--dark)));
+}
+
+.jellyseerr-season-modal .jellyseerr-season-title {
+    color: rgb(var(--accent));
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-shadow: none;
+    text-transform: none;
+}
+
+.jellyseerr-season-modal .jellyseerr-auto-approve {
+    border: 0;
+    background: rgba(var(--accent), .12);
+    color: rgb(var(--text));
+}
+
+.jellyseerr-season-modal .jellyseerr-auto-approve .material-icons {
+    color: rgb(var(--accent));
+}
+
+.jellyseerr-season-modal :is(.jellyseerr-season-header-row, .jellyseerr-season-item, .jellyseerr-collection-header-row, .jellyseerr-collection-movie-row, .jellyseerr-tvdb-match, .jellyseerr-tvdb-match-row) {
+    border-color: transparent;
+    background: rgba(var(--white-off), .06);
+}
+
+.jellyseerr-season-modal :is(.jellyseerr-season-item, .jellyseerr-collection-movie-row, .jellyseerr-tvdb-match-row):hover:not(.disabled) {
+    border-color: rgba(var(--accent), .35);
+    background: rgba(var(--white-off), .1);
+}
+
+.jellyseerr-season-modal :is(.jellyseerr-season-header-label, .jellyseerr-collection-header-label) {
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.jellyseerr-season-modal :is(.jellyseerr-season-checkbox, .jellyseerr-collection-checkbox):checked {
+    background: rgb(var(--accent));
+}
+
+.jellyseerr-season-modal :is(.jellyseerr-season-checkbox, .jellyseerr-collection-checkbox):focus-visible,
+.layout-tv .jellyseerr-season-modal :is(.jellyseerr-season-checkbox, .jellyseerr-collection-checkbox):focus {
+    outline-color: rgb(var(--accent));
+}
+
+.jellyseerr-season-modal [class*="jellyseerr-season-status"] {
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.jellyseerr-season-modal .jellyseerr-season-status-not-requested {
+    border-color: transparent;
+    background: rgba(var(--white-off), .08);
+    color: rgba(var(--text), .75);
+}
+
+.jellyseerr-season-modal .jellyseerr-season-status-processing {
+    border-color: transparent;
+    background: rgba(var(--accent), .16);
+    color: rgb(var(--accent));
+}
+
+.jellyseerr-season-modal .jellyseerr-modal-footer {
+    border-color: rgba(var(--white-off), .08);
+    background: none;
+}
+
+.jellyseerr-season-modal .jellyseerr-modal-button {
+    border: 0;
+    border-radius: var(--rounding-circle);
+    font-family: inherit;
+}
+
+.jellyseerr-season-modal .jellyseerr-modal-button-secondary,
+.jellyseerr-season-modal .jellyseerr-modal-button-secondary:hover {
+    background: rgba(var(--white-off), .1);
+    color: rgb(var(--text));
+}
+
+.jellyseerr-season-modal .jellyseerr-modal-button-primary.jellyseerr-modal-button-primary,
+.jellyseerr-season-modal .jellyseerr-modal-button-primary.jellyseerr-modal-button-primary:hover:not(:disabled) {
+    background: rgb(var(--accent));
+    box-shadow: none;
+    color: rgb(var(--darkest));
+}
+
+.jellyseerr-season-modal .jellyseerr-modal-button:focus-visible,
+.layout-tv .jellyseerr-season-modal .jellyseerr-modal-button:focus {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 3px;
+}
+
+.layout-tv .jellyseerr-season-modal .jellyseerr-season-title {
+    font-size: 20px;
+}
+
+.je-more-info-modal .modal-container.modal-container {
+    background: rgb(var(--darkest));
+    font-family: Inter, sans-serif;
+}
+
+.je-more-info-modal .je-modal-backdrop-overlay.je-modal-backdrop-overlay {
+    background: linear-gradient(rgba(var(--darkest), .35), rgba(var(--darkest), 0) 28%, rgba(var(--darkest), .55) 62%, rgba(var(--darkest), .92) 86%, rgb(var(--darkest)));
+}
+
+.je-more-info-modal .jellyseerr-request-button.jellyseerr-button-request.jellyseerr-button-request.jellyseerr-button-request:not(:disabled) {
+    border-radius: var(--rounding-circle);
+    background: rgb(var(--accent)) !important;
+    box-shadow: none;
+    color: rgb(var(--darkest)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jf-request,
+    .jf-request * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* #####################################################################################################################
+   ON THE WAY (requires on-the-way.js): requested titles among the other posters. The poster is grey and fills up with its own
+   colours like a glass, with a wave on top. The level is moved, not redrawn: "level" goes up, "still" goes down by as much,
+   so that the picture stands still. The wave drifts sideways in the same way.
+   ##################################################################################################################### */
+button.card.jf-way {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+}
+
+.jf-way {
+    outline: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.jf-way-new {
+    animation: jf-way-in .5s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+
+@keyframes jf-way-in {
+    from { opacity: 0; transform: translateY(14px) scale(.96); }
+}
+
+/* The handover: ours lies on Jellyfin's poster while that loads, then fades */
+.jf-way-over.jf-way-over {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    aspect-ratio: auto;
+    pointer-events: none;
+    transition: opacity .9s ease;
+}
+
+.jf-way-gone.jf-way-gone {
+    opacity: 0;
+}
+
+/* Jellyfin's own poster waits until ours has had its moment */
+.jf-way-twin.jf-way-twin.jf-way-twin {
+    display: none !important;
+}
+
+.jf-way .cardScalable > .jf-way-art {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+}
+
+.jf-way-art {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--rounding);
+    background: rgb(var(--dark));
+    color: rgba(var(--text), .25);
+    font-size: 40px;
+    isolation: isolate;
+    transition: box-shadow .2s ease;
+}
+
+/* In the request panel, over the poster that is there */
+:is(.jf-request-poster, .jf-request-thumb, .jellyseerr-poster-image) > .jf-way-art {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    aspect-ratio: auto;
+    border-radius: inherit;
+}
+
+.jf-request-thumb {
+    position: relative;
+    overflow: hidden;
+}
+
+.jf-way-art img,
+.jf-request-poster .jf-way-art img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 1;
+    transform: none;
+    transition: none;
+}
+
+.jf-way-art .jf-way-dim.jf-way-dim {
+    filter: grayscale(1) brightness(.5) contrast(.9);
+}
+
+.jf-way-level,
+.jf-way-still {
+    position: absolute;
+    inset: 0;
+    transition: transform 1s linear;
+}
+
+.jf-way-level {
+    transform: translateY(100%);
+}
+
+.jf-way-still {
+    transform: translateY(-100%);
+}
+
+.jf-far :is(.jf-way-level, .jf-way-still) {
+    transition: transform 1.4s cubic-bezier(.3, .7, .2, 1);
+}
+
+.jf-way-wave,
+.jf-way-back {
+    position: absolute;
+    top: -12px;
+    left: 0;
+    width: 200%;
+    height: calc(100% + 12px);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 14' preserveAspectRatio='none'%3E%3Cpath d='M0 7Q25-4 50 7T100 7V14H0Z'/%3E%3C/svg%3E") 0 0 / 50% 14px repeat-x, linear-gradient(#000 0 0) 0 13px / 100% 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 14' preserveAspectRatio='none'%3E%3Cpath d='M0 7Q25-4 50 7T100 7V14H0Z'/%3E%3C/svg%3E") 0 0 / 50% 14px repeat-x, linear-gradient(#000 0 0) 0 13px / 100% 100% no-repeat;
+    animation: jf-way-drift 4.5s linear infinite;
+}
+
+/* A second wave behind it, in the accent colour, going the other way */
+.jf-way-back {
+    top: -17px;
+    height: 40px;
+    background: rgb(var(--accent));
+    opacity: .75;
+    transition: opacity .6s ease .6s;
+    animation-duration: 6.5s;
+    animation-direction: reverse;
+}
+
+.jf-way-hold {
+    position: absolute;
+    top: 12px;
+    left: 0;
+    width: 50%;
+    height: calc(100% - 12px);
+    animation: jf-way-hold 4.5s linear infinite;
+}
+
+@keyframes jf-way-drift {
+    to { transform: translateX(-50%); }
+}
+
+@keyframes jf-way-hold {
+    to { transform: translateX(100%); }
+}
+
+/* The water only moves while something is coming in */
+.jf-way-art:not([data-state="loading"]) :is(.jf-way-wave, .jf-way-back, .jf-way-hold) {
+    animation-play-state: paused;
+}
+
+.jf-way-art:is([data-state="requested"], [data-state="waiting"], [data-state="searching"]) .jf-way-level {
+    visibility: hidden;
+}
+
+.jf-way-art:is([data-state="landing"], [data-state="ready"]) .jf-way-back {
+    opacity: 0;
+}
+
+/* Shade under the number. At the top: the bottom of a poster is where its title is printed */
+.jf-way-art::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 60%;
+    background: linear-gradient(rgba(var(--darkest), .65), transparent);
+    transition: opacity .5s ease;
+}
+
+.jf-way-number {
+    position: absolute;
+    z-index: 1;
+    top: 12px;
+    left: 13px;
+    color: #fff;
+    font-size: clamp(26px, 2.6vw, 40px);
+    line-height: 1;
+    letter-spacing: -.03em;
+    font-variant-numeric: tabular-nums;
+    transition: opacity .3s ease;
+}
+
+.jf-way-number b {
+    font-weight: 700;
+}
+
+.jf-way-number small {
+    margin-left: .12em;
+    font-size: .5em;
+    font-weight: 600;
+    opacity: .75;
+}
+
+.jf-way-art:not([data-state="loading"], [data-state="paused"], [data-state="stuck"]) .jf-way-number {
+    opacity: 0;
+}
+
+/* Nothing to count yet, or being put away: light passes over it */
+.jf-way-light {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .16) 50%, transparent 65%);
+    opacity: 0;
+    transform: translateX(-100%);
+}
+
+.jf-way-art:is([data-state="requested"], [data-state="queued"], [data-state="landing"]) .jf-way-light,
+.jf-way-art[data-state="searching"]:not(:has(.jf-way-dim)) .jf-way-light {
+    opacity: 1;
+    animation: jf-way-light 3.2s ease-in-out infinite;
+}
+
+@keyframes jf-way-light {
+    60%, 100% { transform: translateX(100%); }
+}
+
+.jf-way-play {
+    position: absolute;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+    font-size: 32px;
+    opacity: 0;
+    transform: scale(.6);
+    transition: opacity .35s ease .35s, transform .5s cubic-bezier(.3, 1.5, .5, 1) .35s;
+}
+
+.jf-way-play .material-icons {
+    font-size: inherit;
+}
+
+.jf-way-art[data-state="ready"] .jf-way-play {
+    opacity: 1;
+    transform: none;
+}
+
+.jf-way-art[data-state="ready"]::after {
+    opacity: 0;
+}
+
+/* Among the other posters it looks and sits like Jellyfin's own: on phones small in the corner, on computers in the
+   middle while the mouse is there. TVs have none */
+.layout-mobile .jf-way .jf-way-play {
+    right: 9.5px;
+    bottom: 9.5px;
+    width: 32px;
+    height: 32px;
+    background: rgba(0, 0, 0, .45);
+    color: rgb(var(--accent));
+    font-size: 21px;
+}
+
+.layout-desktop .jf-way .jf-way-play {
+    width: 48px;
+    height: 48px;
+    background: rgba(17, 17, 27, .78);
+    color: #fff;
+    font-size: 28px;
+}
+
+.layout-desktop .jf-way:not(:hover, :focus-visible) .jf-way-play {
+    opacity: 0;
+    transform: scale(.6);
+    transition-delay: 0s;
+}
+
+.layout-desktop .jf-way .jf-way-play:hover {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+.layout-tv .jf-way .jf-way-play {
+    display: none;
+}
+
+.jf-way .cardPadder {
+    background: none;
+}
+
+/* It has just arrived: one bright pass of light and a ring that fades */
+.jf-way-art.jf-fresh {
+    animation: jf-way-ring 1.6s ease-out .3s;
+}
+
+.jf-way-art.jf-fresh .jf-way-light {
+    background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .5) 50%, transparent 70%);
+    opacity: 1;
+    animation: jf-way-light 1.6s ease-in-out .2s 1 backwards;
+    transform: translateX(100%);
+}
+
+@keyframes jf-way-ring {
+    0% { box-shadow: 0 0 0 0 rgba(var(--accent), .9); }
+    100% { box-shadow: 0 0 0 16px rgba(var(--accent), 0); }
+}
+
+/* Under the plugin's own mark there */
+.jellyseerr-poster-image .jf-way-number {
+    top: 42px;
+}
+
+/* The panel's cards have their own button at the bottom, the list's thumbnails are too small for words */
+.jf-request-poster .jf-way-play,
+.jf-request-thumb :is(.jf-way-number, .jf-way-play, .jf-way-art > .material-icons) {
+    display: none;
+}
+
+.jf-way-note {
+    font-variant-numeric: tabular-nums;
+}
+
+.jf-way .cardBox:has([data-state="ready"]) .jf-way-note {
+    color: rgb(var(--accent));
+}
+
+/* A show that is there already, with more of it coming */
+.jf-way-chip {
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    left: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 10px 0 6px;
+    border-radius: var(--rounding-circle);
+    background: rgba(var(--darkest), .82);
+    color: rgb(var(--white));
+    font: 600 12px/1 Inter, sans-serif;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+.jf-way-chip .material-icons {
+    color: rgb(var(--accent));
+    font-size: 16px;
+}
+
+.layout-tv .jf-way-chip {
+    height: 36px;
+    font-size: 17px;
+}
+
+/* A copy is being looked for: a light wanders over the grey poster and shows its colours. The picture inside goes the other
+   way by as much, so that it stands still */
+.jf-way-lens,
+.jf-way-lens > span {
+    position: absolute;
+    inset: 0;
+}
+
+.jf-way-lens {
+    opacity: 0;
+    -webkit-mask: radial-gradient(circle closest-side, #000 48%, transparent 72%);
+    mask: radial-gradient(circle closest-side, #000 48%, transparent 72%);
+    transition: opacity .6s ease;
+}
+
+.jf-way-art[data-state="searching"] .jf-way-lens {
+    opacity: 1;
+    animation: jf-way-lens 8s ease-in-out var(--way-off, 0s) infinite;
+}
+
+.jf-way-art[data-state="searching"] .jf-way-lens > span {
+    animation: jf-way-lens-back 8s ease-in-out var(--way-off, 0s) infinite;
+}
+
+@keyframes jf-way-lens {
+    0%, 100% { transform: translate(-22%, -24%); }
+    25% { transform: translate(20%, -10%); }
+    50% { transform: translate(-14%, 14%); }
+    75% { transform: translate(24%, 26%); }
+}
+
+@keyframes jf-way-lens-back {
+    0%, 100% { transform: translate(22%, 24%); }
+    25% { transform: translate(-20%, 10%); }
+    50% { transform: translate(14%, -14%); }
+    75% { transform: translate(-24%, -26%); }
+}
+
+.layout-tv .card .jf-way-art {
+    border-radius: var(--tv-rounding, 32px);
+}
+
+.jf-way:focus-visible .jf-way-art,
+.layout-tv .jf-way:focus .jf-way-art {
+    box-shadow: 0 0 0 3px rgb(var(--darkest)), 0 0 0 6px rgb(var(--accent));
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .jf-way:hover .jf-way-art {
+        box-shadow: 0 0 0 2px rgba(var(--accent), .7);
+    }
+}
+
+/* The button of a title's own window or page: fills from the left, then becomes Play */
+.jf-way-pill {
+    position: relative;
+    display: grid;
+    align-items: center;
+    overflow: hidden;
+    box-sizing: border-box;
+    width: min(100%, 330px);
+    height: 54px;
+    margin: 16px 0 4px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rounding-circle);
+    outline: none;
+    background: rgba(var(--white-off), .1);
+    color: rgb(var(--white));
+    font-family: Inter, sans-serif;
+    cursor: default;
+    isolation: isolate;
+    animation: jf-way-in .45s cubic-bezier(.2, .8, .2, 1) backwards;
+    transition: box-shadow .2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.jf-way-bar {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(var(--accent), .3), rgba(var(--accent), .5) 88%, rgba(var(--accent), .95));
+    transform: translateX(-100%);
+    transition: transform 1s linear;
+}
+
+.jf-way-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(var(--accent));
+    opacity: 0;
+    transition: opacity .5s ease;
+}
+
+.jf-way-pill[data-state="ready"] .jf-way-bar::after {
+    opacity: 1;
+}
+
+.jf-way-going,
+.jf-way-go {
+    display: flex;
+    grid-area: 1 / 1;
+    align-items: center;
+    transition: opacity .4s ease, transform .5s cubic-bezier(.3, .8, .2, 1);
+}
+
+.jf-way-going {
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+    padding: 0 22px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.jf-way-going b {
+    font-weight: 600;
+}
+
+.jf-way-going span {
+    overflow: hidden;
+    color: rgba(var(--text), .85);
+    font-size: 13px;
+    text-overflow: ellipsis;
+}
+
+.jf-way-go {
+    justify-content: center;
+    gap: 6px;
+    color: rgb(var(--darkest));
+    font-size: 16px;
+    font-weight: 700;
+    opacity: 0;
+    transform: translateY(12px);
+}
+
+.jf-way-go .material-icons {
+    font-size: 26px;
+}
+
+.jf-way-pill[data-state="ready"] {
+    cursor: pointer;
+}
+
+.jf-way-pill.jf-way-more {
+    width: min(100%, 390px);
+    margin: 14px 0 0;
+}
+
+/* As wide as Play above it */
+.layout-mobile .jf-way-pill.jf-way-more {
+    width: calc(100% - 32px);
+    margin: 14px 16px 0;
+}
+
+.jf-way-pill[data-state="ready"] .jf-way-going {
+    opacity: 0;
+    transform: translateY(-12px);
+}
+
+.jf-way-pill[data-state="ready"] .jf-way-go {
+    opacity: 1;
+    transform: none;
+    transition-delay: .3s;
+}
+
+.jf-way-pill:is([data-state="searching"], [data-state="requested"], [data-state="queued"], [data-state="landing"]) .jf-way-light {
+    opacity: 1;
+    animation: jf-way-light 3.2s ease-in-out infinite;
+}
+
+.jf-way-pill:focus-visible,
+.layout-tv .jf-way-pill:focus {
+    box-shadow: 0 0 0 3px rgb(var(--darkest)), 0 0 0 6px rgb(var(--accent));
+}
+
+.layout-tv .jf-way-pill.jf-way-pill {
+    width: min(100%, 540px);
+    height: 66px;
+}
+
+.layout-tv :is(.jf-way-going, .jf-way-going span, .jf-way-go) {
+    font-size: 19px;
+}
+
+.layout-mobile .je-more-info-modal .jf-way-going {
+    gap: 8px;
+    padding: 0 16px;
+    font-size: 13px;
+}
+
+.layout-mobile .je-more-info-modal .jf-way-going span {
+    font-size: 12px;
+}
+
+/* In the plugin's window it stands for the plugin's own mark and download list, which do not move on */
+.je-more-info-modal .header-info:has(> .jf-way-pill) :is(.title-chip, .je-downloads) {
+    display: none;
+}
+
+.je-more-info-modal .header-poster {
+    position: relative;
+}
+
+.header-poster > .jf-way-art {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    aspect-ratio: auto;
+    border-radius: inherit;
+}
+
+.header-poster :is(.jf-way-number, .jf-way-play) {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jf-way,
+    .jf-way-pill,
+    .jf-way-pill *,
+    .jf-way-art,
+    .jf-way-art * {
+        animation: none !important;
+    }
 }

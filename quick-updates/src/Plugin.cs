@@ -1,0 +1,58 @@
+using MediaBrowser.Common.Configuration;
+using MediaBrowser.Common.Plugins;
+using MediaBrowser.Controller;
+using MediaBrowser.Controller.Plugins;
+using MediaBrowser.Model.Plugins;
+using MediaBrowser.Model.Serialization;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace QuickUpdates;
+
+/// <summary>There is nothing to set: the addresses and keys of Sonarr and Radarr are Jellyfin Enhanced's.</summary>
+public sealed class Plugin(IApplicationPaths paths, IXmlSerializer xml) : BasePlugin<BasePluginConfiguration>(paths, xml)
+{
+    public override string Name => "Quick Updates";
+
+    public override Guid Id => new("5f0c1f39-0f5b-4b9e-9a5e-3a4d6c0b7e21");
+
+    public override string Description => "Shows downloads and new films and shows within seconds.";
+}
+
+public sealed class Registrator : IPluginServiceRegistrator
+{
+    public void RegisterServices(IServiceCollection services, IServerApplicationHost host)
+    {
+        services.AddSingleton<Library>();
+        services.AddSingleton<Watcher>();
+        services.AddHostedService(p => p.GetRequiredService<Watcher>());
+    }
+}
+
+/// <summary>What the theme asks every few seconds, for the titles that its user waits for.</summary>
+[ApiController]
+[Authorize]
+[Route("QuickUpdates")]
+public sealed class QuickUpdatesController(Watcher watcher) : ControllerBase
+{
+    /// <summary>The downloads of some titles.</summary>
+    /// <param name="titles">TMDB numbers, as "movie:603,tv:1399".</param>
+    [HttpGet("News")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult<News> Get([FromQuery] string? titles)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return watcher.Ask((titles ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries).Take(100).ToHashSet(StringComparer.Ordinal));
+    }
+}
+
+/// <summary>News for a page.</summary>
+/// <param name="On">Whether every enabled Sonarr and Radarr answers. Without that a missing download says nothing.</param>
+/// <param name="Library">Another number once something new is in the library.</param>
+/// <param name="Downloads">What is being downloaded of the titles asked for.</param>
+public sealed record News(bool On, long Library, IReadOnlyList<Download> Downloads);
+
+/// <summary>One download, of a film or an episode.</summary>
+public sealed record Download(string Source, string Service, int TmdbId, int? SeasonNumber, int? EpisodeNumber, string Status, double Progress, long TotalSize, string? TimeRemaining);
