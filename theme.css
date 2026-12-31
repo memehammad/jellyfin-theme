@@ -9213,3 +9213,283 @@ button.card.jf-way {
         animation: none !important;
     }
 }
+
+/* =====================================================================================================================
+   REPORT (requires report.js): "Something's wrong" on the pages of films and episodes. A small window in the page's own
+   colour, on phones a sheet from below.
+   ===================================================================================================================== */
+.mainDetailButtons > .jf-report-open {
+    order: 3;
+    animation: jf-report-come .5s ease-out;
+}
+
+.layout-mobile #itemDetailPage .mainDetailButtons.jf-tight.jf-tight {
+    column-gap: 6px;
+}
+
+.layout-mobile #itemDetailPage .mainDetailButtons.jf-tight.jf-tight > button:not(.btnPlay) {
+    width: 42px !important;
+    min-width: 42px !important;
+    height: 42px !important;
+}
+
+@keyframes jf-report-come {
+    from { opacity: 0; }
+}
+
+dialog.jf-report {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 1em;
+    border: 0;
+    box-sizing: border-box;
+    background: none;
+    color: rgb(var(--text));
+    overflow: hidden;
+}
+
+dialog.jf-report::backdrop {
+    background: rgba(0, 0, 0, .55);
+    opacity: 0;
+    transition: opacity .26s ease-out;
+}
+
+dialog.jf-report.jf-on::backdrop {
+    opacity: 1;
+}
+
+.jf-report-card {
+    width: 100%;
+    max-width: 25em;
+    max-height: 100%;
+    box-sizing: border-box;
+    padding: 1.3em;
+    overflow: hidden auto;
+    border-radius: 24px;
+    background: rgb(var(--jf-ground, var(--darkest)));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09), 0 24px 70px rgba(0, 0, 0, .55);
+    opacity: 0;
+    transform: translateY(14px) scale(.97);
+    transition: opacity .24s ease-out, transform .26s ease-in;
+}
+
+.jf-report.jf-on > .jf-report-card {
+    opacity: 1;
+    transform: none;
+    transition: opacity .24s ease-out, transform .5s cubic-bezier(.16, 1, .3, 1);
+}
+
+.jf-report-head {
+    display: flex;
+    gap: 1em;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1.1em;
+}
+
+.jf-report-head > div {
+    min-width: 0;
+}
+
+.jf-report-head h2 {
+    margin: 0;
+    font-size: 1.3em;
+    font-weight: 650;
+}
+
+.jf-report-head p {
+    margin: .25em 0 0;
+    font-size: .92em;
+    opacity: .7;
+    overflow-wrap: anywhere;
+}
+
+.jf-report button {
+    border: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color .2s, transform .2s;
+}
+
+.jf-report button:active {
+    transform: scale(.98);
+}
+
+.jf-report button:focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+}
+
+.jf-report .jf-report-close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.5em;
+    height: 2.5em;
+    margin: -.3em -.3em 0 0;
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .07);
+}
+
+.jf-report-close > .material-icons {
+    font-size: 1.3em;
+}
+
+.jf-report-list {
+    display: grid;
+    gap: .5em;
+}
+
+.jf-report .jf-report-choice {
+    display: flex;
+    gap: 1em;
+    align-items: center;
+    width: 100%;
+    padding: .85em 1em;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .06);
+    text-align: start;
+}
+
+.jf-report-choice > .material-icons {
+    flex: none;
+    font-size: 1.5em;
+    opacity: .85;
+}
+
+.jf-report-choice b,
+.jf-report-choice small {
+    display: block;
+}
+
+.jf-report-choice b {
+    font-weight: 600;
+}
+
+.jf-report-choice small {
+    margin-top: .15em;
+    font-size: .86em;
+    opacity: .68;
+}
+
+.jf-report-choice:disabled {
+    cursor: default;
+    opacity: .6;
+}
+
+@media (hover: hover) {
+    .jf-report :is(.jf-report-choice:enabled, .jf-report-close):hover {
+        background: rgba(255, 255, 255, .13);
+    }
+}
+
+.jf-report-said {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: .4em .4em 0;
+    text-align: center;
+}
+
+.jf-report-said h3 {
+    margin: 1em 0 .35em;
+    font-size: 1.15em;
+    font-weight: 650;
+}
+
+.jf-report-said p {
+    margin: 0;
+    font-size: .94em;
+    line-height: 1.5;
+    opacity: .75;
+    text-wrap: balance;
+}
+
+.jf-report-mark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 4em;
+    height: 4em;
+    border-radius: 50%;
+    background: rgba(var(--accent), .16);
+    color: rgb(var(--accent));
+}
+
+.jf-report-mark > .material-icons {
+    font-size: 1.8em;
+}
+
+/* An arc that goes round while the server reads */
+.jf-checking > .jf-report-mark::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(transparent 35%, rgb(var(--accent)));
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+    mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+    animation: jf-report-round 1.1s linear infinite;
+}
+
+@keyframes jf-report-round {
+    to { transform: rotate(1turn); }
+}
+
+.jf-checking {
+    padding-bottom: .8em;
+}
+
+.jf-report .jf-report-done {
+    width: 100%;
+    margin-top: 1.5em;
+    padding: .8em;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .1);
+    font-weight: 600;
+}
+
+.layout-mobile dialog.jf-report {
+    place-items: end center;
+    padding: 0;
+}
+
+.layout-mobile .jf-report-card {
+    max-width: 34em;
+    padding-bottom: calc(1.3em + env(safe-area-inset-bottom, 0px));
+    border-radius: 26px 26px 0 0;
+    opacity: 1;
+    transform: translateY(100%);
+}
+
+.layout-tv .jf-report-card {
+    max-width: 24em;
+}
+
+.layout-tv .jf-report button:focus {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+    outline: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jf-report-card,
+    .jf-report.jf-on > .jf-report-card,
+    dialog.jf-report::backdrop,
+    .jf-report button {
+        transition: none;
+    }
+
+    .jf-checking > .jf-report-mark::after {
+        animation-duration: 4s;
+    }
+}
