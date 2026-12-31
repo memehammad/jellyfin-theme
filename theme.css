@@ -4232,25 +4232,8 @@ html:not(.layout-tv) .userPreferencesPage form .sectionTitle {
 }
 
 /* #####################################################################################################################
-   SIGN IN  (the picture comes from extras.js: one of your own titles, remembered from the last visit)
+   SIGN IN
    ##################################################################################################################### */
-#loginPage::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    background: linear-gradient(90deg, rgba(var(--darkest), .92), rgba(var(--darkest), .35) 60%, rgba(var(--darkest), .55)), var(--jf-login, none) center / cover;
-    opacity: 0;
-    transition: opacity 1s ease;
-}
-
-#loginPage.jf-has-picture::before {
-    opacity: 1;
-}
-
-#loginPage > * {
-    position: relative;
-}
-
 html:not(.layout-tv) #loginPage .padded-left.padded-right.padded-bottom-page {
     padding: 1.6em 2em 2em !important;
     border-radius: 28px;
@@ -4871,7 +4854,6 @@ html:not(.layout-tv) #loginPage form {
     }
 
     .jf-music-glow,
-    #loginPage::before,
     .jf-search-tiles > a > i {
         transition: none;
     }

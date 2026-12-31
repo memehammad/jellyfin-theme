@@ -5,8 +5,7 @@
    3. Search page: last searches, and Jellyfin's suggestions with their pictures
    4. Quick jump: Ctrl+K / Cmd+K opens a small search from anywhere
    5. Music: the colours of the cover behind what is playing
-   6. Sign in: a picture from the last visit
-   7. TV guide: a line at the present time
+   6. TV guide: a line at the present time
    Loaded by glass/glass.js. Works without the glass.
    ===================================================================================================================== */
 (function () {
@@ -370,32 +369,7 @@
         img.src = src.replace(/maxHeight=\d+/, 'maxHeight=60').replace(/([?&])height=\d+/, '$1height=60');
     }
 
-    /* ---------- 6. sign in ---------- */
-    var LOGIN = 'jfLoginPictures';
-    /* Pictures can be read without signing in, but which titles there are cannot: that has to come from the visit before */
-    function keepPictures() {
-        var a = api(), kept = read(LOGIN, {});
-        if (!a || isTv() || document.hidden || Date.now() - (kept.at || 0) < 24 * 3600e3) return;
-        a.getItems(a.getCurrentUserId(), { SortBy: 'Random', Limit: 6, Recursive: true, IncludeItemTypes: 'Movie,Series', ImageTypes: 'Backdrop',
-            EnableUserData: false, EnableTotalRecordCount: false, ImageTypeLimit: 1, EnableImageTypes: 'Backdrop' }).then(function (r) {
-            write(LOGIN, { at: Date.now(), urls: r.Items.map(function (i) {
-                return a.getUrl('Items/' + i.Id + '/Images/Backdrop/0', { maxWidth: 1920, quality: 80, tag: i.BackdropImageTags[0] });
-            }) });
-        }, function () { /* next visit */ });
-    }
-    function loginPicture() {
-        var p = page('loginPage'), urls = read(LOGIN, {}).urls;
-        if (!p || p.dataset.jfPicture || !urls || !urls.length) return;
-        p.dataset.jfPicture = '1';
-        var url = urls[Math.floor(Math.random() * urls.length)], img = new Image();
-        img.onload = function () {
-            p.style.setProperty('--jf-login', 'url("' + url + '")');
-            p.classList.add('jf-has-picture');
-        };
-        img.src = url;
-    }
-
-    /* ---------- 7. TV guide ---------- */
+    /* ---------- 6. TV guide ---------- */
     var DAY = 24 * 3600e3;
     function nowLine() {
         var grid = document.querySelector('.page:not(.hide) .programGrid');
@@ -417,7 +391,6 @@
         markLeft();
         searchStart();
         glow();
-        loginPicture();
         nowLine();
     }
     var timer = 0;
@@ -433,5 +406,4 @@
     document.addEventListener('viewshow', soon);
     window.addEventListener('hashchange', soon);
     soon();
-    setTimeout(keepPictures, 15000);
 }());
