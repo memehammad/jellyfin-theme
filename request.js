@@ -446,7 +446,7 @@
             document.removeEventListener('jellyseerr-media-requested', requested);
             root.classList.remove('jf-request-on');
             box.classList.remove('jf-on');
-            setTimeout(function () { box.remove(); }, 220);
+            setTimeout(function () { box.remove(); if (window.jfOnTheWay) window.jfOnTheWay.draw(); }, 220);
             root.classList.remove('jf-request-new');
             addButton();
             /* (The large button is on its way out: the focus goes on to what stays) */

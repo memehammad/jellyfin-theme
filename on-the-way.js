@@ -59,7 +59,7 @@
         } catch (e) { /* nothing kept */ }
     }
     function keep() {
-        try { localStorage.setItem('jfOnTheWay.' + owner, JSON.stringify(titles, function (k, v) { return /^(fresh|pic|held|born|sought)$/.test(k) ? undefined : v; })); } catch (e) { /* full or not allowed */ }
+        try { localStorage.setItem('jfOnTheWay.' + owner, JSON.stringify(titles, function (k, v) { return /^(fresh|pic|held|born|met|sought)$/.test(k) ? undefined : v; })); } catch (e) { /* full or not allowed */ }
     }
 
     /* ---------- where a title stands ---------- */
@@ -489,8 +489,32 @@
         var stay = open.filter(function (t) { return t.queue || t.state === 'landing'; }).concat(open.filter(function (t) { return !t.queue && t.state !== 'landing'; })).slice(0, 5);
         return list.filter(function (t) { return t.state === 'ready' || stay.indexOf(t) >= 0; });
     }
+    function put(box, c, next, coming) {
+        if (coming) glide(box, function () { box.insertBefore(c, next); }); else box.insertBefore(c, next);
+    }
+    /* When a new one comes in, the others glide aside. Those that go on to another line fade in there */
+    function glide(box, change) {
+        var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, was = [];
+        if (!still) [].forEach.call(box.children, function (c) {
+            var r = c.getBoundingClientRect();
+            if (r.width && r.bottom > -300 && r.top < innerHeight + 300 && r.right > -300 && r.left < innerWidth + 300) was.push([c, r]);
+        });
+        change();
+        was.map(function (w) { var r = w[0].getBoundingClientRect(); return [w[0], w[1].left - r.left, w[1].top - r.top]; }).forEach(function (m) {
+            if (!m[0].animate || !m[0].isConnected || (Math.abs(m[1]) < 1 && Math.abs(m[2]) < 1)) return;
+            m[0].animate(Math.abs(m[2]) < 1 ? [{ transform: 'translateX(' + m[1] + 'px)' }, { transform: 'none' }] : [{ opacity: 0, transform: 'translateX(-24px)' }, { opacity: 1, transform: 'none' }],
+                { duration: 520, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+        });
+    }
     function place() {
-        var list = spots(), used = {}, now = Date.now();
+        var list = spots(), covered = document.documentElement.classList.contains('jf-request-on'), coming = {};
+        /* What was just requested comes in once the panel is closed, so that it is seen */
+        if (list.length) all().forEach(function (t) {
+            if (!t.born || t.met) return;
+            if (covered) coming[keyOf(t.type, t.id)] = 'wait';
+            else { t.met = true; t.born = Date.now(); coming[keyOf(t.type, t.id)] = 'now'; }
+        });
+        var used = {}, now = Date.now();
         if (list.length !== guarded.length || list.some(function (s, i) { return s.box !== guarded[i]; })) {
             guard.disconnect();
             guarded = list.map(function (s) { guard.observe(s.box, { childList: true }); return s.box; });
@@ -510,6 +534,7 @@
                     chips[id] = t;
                     return;
                 }
+                if (coming[keyOf(t.type, t.id)] === 'wait') return;
                 var next = spot.names ? follower(spot, t) : undefined;
                 if (next === false) return;
                 if (twin) twins.push(twin);
@@ -518,14 +543,14 @@
                 if (!v || v.poster !== t.poster) { if (c) c.remove(); c = own[k] = card(t, spot.shape); }
                 used[k] = true;
                 if (next !== undefined) { line.push({ card: c, next: next }); return; }
-                if (c.parentNode !== spot.box) spot.box.insertBefore(c, spot.box.children[at] || null);
+                if (c.parentNode !== spot.box) put(spot.box, c, spot.box.children[at] || null, coming[c.dataset.key]);
                 at = Math.max(at, [].indexOf.call(spot.box.children, c) + 1);
             });
             /* From the end, so that those before the same poster are in order too */
             for (var i = line.length - 1; i >= 0; i--) {
                 var c = line[i].card, next = line[i + 1] && line[i + 1].next === line[i].next ? line[i + 1].card : line[i].next, after = c.nextElementSibling;
                 while (after && twins.indexOf(after) >= 0) after = after.nextElementSibling;
-                if (c.parentNode !== spot.box || after !== next) spot.box.insertBefore(c, next);
+                if (c.parentNode !== spot.box || after !== next) put(spot.box, c, next, coming[c.dataset.key]);
             }
             [].forEach.call(spot.box.querySelectorAll('.jf-way-twin'), function (c) { if (twins.indexOf(c) < 0) c.classList.remove('jf-way-twin'); });
             twins.forEach(function (c) { c.classList.add('jf-way-twin'); });
@@ -716,6 +741,7 @@
         if (out && Date.parse(out) > Date.now()) return;
         if (!t || t.state === 'ready') t = titles[k] = { type: type, id: item.id, lib: info.jellyfinMediaId, had: info.status === 4 || info.status === 5 || !!info.jellyfinMediaId };
         t.at = t.born = Date.now();
+        delete t.met;
         delete t.held;
         t.name = item.title || item.name || t.name;
         if (/^\/[\w.-]+$/.test(item.posterPath || '')) t.poster = 'https://image.tmdb.org/t/p/w342' + item.posterPath;
@@ -737,6 +763,7 @@
     window.jfOnTheWay = {
         add: add,
         attach: attach,
+        draw: function () { if (user()) draw(); },
         early: early,
         get: function (type, id) {
             read();
