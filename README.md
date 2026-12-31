@@ -236,7 +236,7 @@ page, and in the Movies and Shows libraries where they will stand later (sorted 
 
 In Jellyfin: Dashboard > Plugins > Repositories (or Catalog > the gear), add
 `https://memehammad.github.io/jellyfin-theme/quick-updates/manifest.json`, install "Quick Updates" and restart Jellyfin.
-There is nothing to set: it uses every Sonarr and Radarr that is entered in Jellyfin Enhanced, and no key leaves the server.
+For quick updates there is nothing to set: it uses every Sonarr and Radarr that is entered in Jellyfin Enhanced, and no key leaves the server.
 
 - While somebody has a page open that waits for a title, it presses the "Refresh" of Sonarr's and Radarr's queue whenever a
   page asks: every 2 seconds after a request, every 3 while it downloads, slowly less often (8 at most), and more often again
@@ -245,6 +245,20 @@ There is nothing to set: it uses every Sonarr and Radarr that is entered in Jell
   version of something that is there is left to Jellyfin.
 - Paths may differ between Sonarr/Radarr and Jellyfin (`/library/movies` and `/media/movies`) as long as the film's folder has the
   same name. Otherwise use "Path mappings" in Jellyfin Enhanced.
+
+##### A second Seerr, for another language
+
+Seerr knows one state for each title, so films in two languages need two Seerrs, each with its own Sonarr and Radarr.
+Jellyfin Enhanced knows one of them; the other goes into the add-on: Dashboard > Plugins > Quick Updates.
+
+- Enter its address and API key, press "Test", tick its libraries ("Filme" and "Serien" are already ticked) and save. Its Sonarr and
+  Radarr must be entered in Jellyfin Enhanced too, as for the first. No key reaches a browser other than on that settings page.
+- The Request window then has a switch, English | German. A title that is here in English can still be requested in German. The
+  switch stays as it was left. "My requests" has both.
+- Posters from the second Seerr have a mark (DE) and stand in its own libraries and their rows on the home page only.
+- People ask as themselves, with that Seerr's limits and approvals. It must know them: import the Jellyfin users there, or let the
+  add-on do it with somebody's first request (off by default). Who can't see its libraries, or has a parental limit, gets no switch.
+- Sonarrs and Radarrs that share a download program each need a category of their own there. Otherwise they take away each other's downloads.
 
 `quick-updates/build.sh 1.0.1.0` builds a new version with Docker. Jellyfin offers it as an update once it is on `main`.
 

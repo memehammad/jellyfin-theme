@@ -7851,6 +7851,258 @@ html.jf-request-lock body {
     color: rgb(var(--accent));
 }
 
+/* Two languages: a mark slides between two words */
+.jf-request-pick {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: max-content;
+    margin: 0 auto 10px;
+    padding: 3px;
+    border-radius: 99px;
+    background: rgba(var(--white-off), .1);
+    transition: opacity .2s ease;
+}
+
+.jf-request-pick[hidden] {
+    display: none;
+}
+
+/* (The list of requests has both) */
+.jf-request-pick.jf-rest {
+    display: none;
+}
+
+.jf-request-pick::before {
+    content: "";
+    position: absolute;
+    inset: 3px 50% 3px 3px;
+    border-radius: 99px;
+    background: rgb(var(--accent));
+    transition: transform .34s cubic-bezier(.3, 1.2, .4, 1);
+}
+
+.jf-request-pick.jf-second::before {
+    transform: translateX(100%);
+}
+
+.jf-request-pick button {
+    position: relative;
+    min-width: 92px;
+    height: 34px;
+    padding: 0 18px;
+    border-radius: 99px;
+    background: none;
+    color: rgba(var(--text), .8);
+    font-size: 14px;
+    font-weight: 600;
+    transition: color .2s ease;
+}
+
+.jf-request-pick button[aria-pressed="true"] {
+    color: rgb(var(--darkest));
+}
+
+.layout-tv .jf-request-pick button {
+    min-width: 150px;
+    height: 48px;
+    font-size: 20px;
+}
+
+/* The seasons, for the second language */
+.jf-request-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, .5);
+    opacity: 0;
+    transition: opacity .22s ease;
+}
+
+.jf-request-sheet.jf-on {
+    opacity: 1;
+}
+
+.jf-request-seasons {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(440px, 100%);
+    max-height: min(620px, 100%);
+    padding: 22px;
+    border-radius: 24px;
+    background: rgb(var(--dark));
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .5);
+    transform: translateY(14px) scale(.97);
+    transition: transform .3s cubic-bezier(.3, 1.2, .4, 1);
+}
+
+.jf-request-sheet.jf-on .jf-request-seasons {
+    transform: none;
+}
+
+.jf-request-seasons :is(h3, p) {
+    margin: 0;
+}
+
+.jf-request-seasons h3 {
+    font-size: 19px;
+    font-weight: 600;
+    color: rgb(var(--white));
+}
+
+.jf-request-seasons p {
+    margin-top: 2px;
+    color: rgba(var(--text), .72);
+    font-size: 14px;
+}
+
+.jf-request-list {
+    display: grid;
+    gap: 6px;
+    margin: 16px -8px;
+    padding: 4px 8px;
+    overflow-y: auto;
+}
+
+.jf-request-list button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 16px;
+    border-radius: 14px;
+    background: rgba(var(--white-off), .08);
+    color: rgb(var(--text));
+    text-align: start;
+    transition: background-color .2s ease;
+}
+
+.jf-request-list b,
+.jf-request-list small {
+    display: block;
+}
+
+.jf-request-list b {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.jf-request-list small,
+.jf-request-hush {
+    color: rgba(var(--text), .68);
+    font-size: 13px;
+}
+
+.jf-request-list .material-icons {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px rgba(var(--text), .35);
+    color: transparent;
+    font-size: 18px;
+    transition: background-color .2s ease, box-shadow .2s ease, color .2s ease;
+}
+
+.jf-request-list [aria-pressed="true"] {
+    background: rgba(var(--accent), .16);
+}
+
+.jf-request-list [aria-pressed="true"] .material-icons {
+    background: rgb(var(--accent));
+    box-shadow: none;
+    color: rgb(var(--darkest));
+}
+
+.jf-request-list [aria-disabled="true"] {
+    background: none;
+}
+
+.jf-request-list [aria-disabled="true"] .material-icons {
+    box-shadow: none;
+    color: rgb(var(--accent));
+}
+
+.jf-request-feet {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.jf-request-feet button {
+    height: 44px;
+    padding: 0 20px;
+    border-radius: 99px;
+    background: rgba(var(--white-off), .1);
+    color: rgb(var(--text));
+    font-size: 15px;
+    font-weight: 600;
+    transition: background-color .2s ease, opacity .2s ease;
+}
+
+.jf-request-feet .jf-request-yes {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+.jf-request-feet [aria-disabled="true"] {
+    opacity: .45;
+}
+
+.layout-tv .jf-request-seasons {
+    width: 720px;
+    max-height: 860px;
+    padding: 36px;
+}
+
+.layout-tv .jf-request-seasons h3 {
+    font-size: 32px;
+}
+
+.layout-tv .jf-request-seasons p,
+.layout-tv .jf-request-list small,
+.layout-tv .jf-request-hush {
+    font-size: 21px;
+}
+
+.layout-tv .jf-request-list {
+    margin: 22px -12px;
+    padding: 6px 12px;
+}
+
+.layout-tv .jf-request-list button {
+    min-height: 82px;
+    padding: 10px 24px;
+}
+
+.layout-tv .jf-request-list b {
+    font-size: 25px;
+}
+
+.layout-tv .jf-request-list .material-icons {
+    width: 38px;
+    height: 38px;
+    font-size: 27px;
+}
+
+.layout-tv .jf-request-feet button {
+    height: 62px;
+    padding: 0 32px;
+    font-size: 23px;
+}
+
+/* The plugin's window asks the usual Seerr: no button of its own while it is about the other language */
+.jf-request-two .je-more-info-actions-row {
+    display: none !important;
+}
+
 .jf-request-title {
     margin: 22px 0 14px;
     font-size: 20px;
@@ -8600,6 +8852,33 @@ button.card.jf-way {
 
 .jf-way-art[data-state="ready"]::after {
     opacity: 0;
+}
+
+/* Which language, where there are two */
+.jf-way-mark {
+    position: absolute;
+    z-index: 1;
+    top: 10px;
+    right: 10px;
+    padding: 3px 7px;
+    border-radius: 7px;
+    background: rgba(17, 17, 27, .78);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: .04em;
+}
+
+.jf-way-mark:empty,
+.jf-request-thumb .jf-way-mark {
+    display: none;
+}
+
+.layout-tv .jf-way-mark {
+    padding: 5px 11px;
+    border-radius: 10px;
+    font-size: 19px;
 }
 
 /* Among the other posters it looks and sits like Jellyfin's own: on phones small in the corner, on computers in the

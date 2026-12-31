@@ -1,0 +1,61 @@
+<div id="quickUpdatesPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+  <div data-role="content"><div class="content-primary">
+    <form id="quickUpdatesForm">
+      <h1>Quick Updates</h1>
+      <p>Faster updates need no settings: Sonarr and Radarr are taken from Jellyfin Enhanced.</p>
+      <h2>A second Seerr, for another language</h2>
+      <p class="fieldDescription">The Request window then gets a switch between the two. Leave the address empty for no switch.</p>
+      <div class="inputContainer"><input is="emby-input" type="url" id="quUrl" label="Address" placeholder="http://192.168.1.10:5056" autocomplete="off"><div class="fieldDescription">As the Jellyfin server reaches it.</div></div>
+      <div class="inputContainer"><input is="emby-input" type="password" id="quKey" label="API key" autocomplete="new-password"><div class="fieldDescription">In that Seerr: Settings, General, API Key. It stays on this server.</div></div>
+      <button is="emby-button" type="button" id="quTest" class="raised"><span>Test</span></button> <span id="quSaid" role="status"></span>
+      <h3>Its libraries</h3>
+      <div id="quLibraries" class="checkboxList"></div>
+      <div class="fieldDescription">Only people who may see one of them get the switch.</div>
+      <div class="inputContainer" style="margin-top:1.5em"><input is="emby-input" type="text" id="quFirst" label="Name of the usual language"></div>
+      <div class="inputContainer"><input is="emby-input" type="text" id="quName" label="Name of the second language"></div>
+      <div class="inputContainer"><input is="emby-input" type="text" id="quMark" label="Mark on its posters" maxlength="4"></div>
+      <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="quAccounts"><span>Make an account there with somebody's first request</span></label>
+      <div class="fieldDescription">Otherwise people without one are told to ask you. The account gets that Seerr's default permissions.</div>
+      <div style="margin-top:1.5em"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
+    </form>
+  </div></div>
+  <script type="text/javascript">
+    (function () {
+      var id = '5f0c1f39-0f5b-4b9e-9a5e-3a4d6c0b7e21', page = document.querySelector('#quickUpdatesPage'), $ = function (n) { return page.querySelector('#qu' + n); };
+      var fields = { Url: 'SecondUrl', Key: 'SecondKey', First: 'FirstName', Name: 'SecondName', Mark: 'SecondMark' };
+      page.addEventListener('pageshow', function () {
+        Dashboard.showLoadingMsg();
+        Promise.all([ApiClient.getPluginConfiguration(id), ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders'))]).then(function (r) {
+          Object.keys(fields).forEach(function (f) { $(f).value = r[0][fields[f]] || ''; });
+          $('Accounts').checked = r[0].SecondAccounts;
+          var on = (r[0].SecondLibraries || '').toLowerCase().split('\n').map(function (n) { return n.trim(); }), box = $('Libraries');
+          box.textContent = '';
+          r[1].filter(function (v) { return /^(movies|tvshows)$/.test(v.CollectionType || ''); }).forEach(function (v) {
+            var l = document.createElement('label'), i;
+            l.innerHTML = '<input is="emby-checkbox" type="checkbox"><span></span>';
+            i = l.querySelector('input');
+            i.value = v.Name;
+            i.checked = on.indexOf(v.Name.toLowerCase()) >= 0;
+            l.querySelector('span').textContent = v.Name;
+            box.appendChild(l);
+          });
+        }).then(null, function () { $('Said').textContent = 'The settings could not be read. Reload the page.'; }).then(function () { Dashboard.hideLoadingMsg(); });
+      });
+      $('Test').addEventListener('click', function () {
+        $('Said').textContent = 'Asking…';
+        ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('QuickUpdates/Second/Test'), dataType: 'json', contentType: 'application/json', data: JSON.stringify({ Url: $('Url').value, Key: $('Key').value }) })
+          .then(function (r) { $('Said').textContent = r.Text; }, function () { $('Said').textContent = 'That did not work. Try again.'; });
+      });
+      page.querySelector('form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        Dashboard.showLoadingMsg();
+        ApiClient.getPluginConfiguration(id).then(function (c) {
+          Object.keys(fields).forEach(function (f) { c[fields[f]] = $(f).value.trim(); });
+          c.SecondAccounts = $('Accounts').checked;
+          c.SecondLibraries = [].map.call(page.querySelectorAll('#quLibraries input:checked'), function (i) { return i.value; }).join('\n');
+          return ApiClient.updatePluginConfiguration(id, c);
+        }).then(Dashboard.processPluginConfigurationUpdateResult);
+      });
+    }());
+  </script>
+</div>
