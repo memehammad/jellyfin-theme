@@ -186,7 +186,7 @@
         var mine = picture && tagOf(picture.url), hashes = item.ImageBlurHashes && item.ImageBlurHashes.Backdrop || {}, shown = mine;
         behind.querySelectorAll('.backdropImage').forEach(function (el) {
             var tag = tagOf(el.style.backgroundImage);
-            el.jfOld = tag && tag !== mine && !hashes[tag] ? el.style.backgroundImage : null;
+            el.jfOld = tag && el.jfLast === el.style.backgroundImage && tag !== mine && !hashes[tag] ? el.style.backgroundImage : null;
             el.classList.toggle('jf-old', !!el.jfOld);
         });
         guard = new MutationObserver(function () {
@@ -322,7 +322,19 @@
             filled.disconnect();
             page.jfShown = id;
             page.dataset.jfIn = step && step.id === id ? 'side' : 'new';
+            page.dataset.jfFresh = '';
+            setTimeout(function () { delete page.dataset.jfFresh; }, 700);
         });
+        /* KefinTweaks puts a row of episodes into a show's page a little later: it makes its own room, what is below glides */
+        var box = page.querySelector('.detailSection');
+        if (box && !box.jfSeen) {
+            box.jfSeen = new MutationObserver(function (changes) {
+                changes.forEach(function (c) {
+                    c.addedNodes.forEach(function (n) { if (n.matches && n.matches('.series-episodes-section')) grow(n, 'height', 1, 700); });
+                });
+            });
+            box.jfSeen.observe(box, { childList: true });
+        }
         filled.observe(name, { childList: true, subtree: true });
     }
 
@@ -504,6 +516,7 @@
         else {
             root.classList.add('jf-title');
             drawVeil();
+            document.querySelectorAll('.backdropContainer > .backdropImage').forEach(function (el) { el.jfLast = el.style.backgroundImage; });
             var id = pageId();
             if (step && step.id !== id) step = null;
             e.target.style.removeProperty('--jf-from');

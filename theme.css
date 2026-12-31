@@ -4265,7 +4265,7 @@ html:not(.layout-mobile) #itemDetailPage .nameContainer .button-link.button-link
 
 html:not(.layout-mobile) #itemDetailPage .nameContainer h1 {
     max-width: 17em;
-    font-size: clamp(2.1em, 3.7vw, 3.9em);
+    font-size: clamp(2.1em, 3.2vw, 3.4em);
 }
 
 #itemDetailPage#itemDetailPage .nameContainer :is(h3, h4) {
@@ -4323,6 +4323,11 @@ html:not(.layout-mobile) #itemDetailPage > .detailLogo:not(.hide) + .detailPageW
     font-size: 1em;
     font-weight: 500;
     filter: none;
+}
+
+/* (Jellyfin Enhanced looks them up afterwards: at the end they push nothing aside) */
+#itemDetailPage .itemMiscInfo > .mediaInfoItem-audioLanguage {
+    order: 9;
 }
 
 #itemDetailPage#itemDetailPage .itemMiscInfo > .mediaInfoItem,
@@ -4703,8 +4708,23 @@ html:not(.layout-mobile) #itemDetailPage .itemExternalLinks.itemExternalLinks > 
     font-weight: 550;
 }
 
-html:not(.layout-mobile) #itemDetailPage .series-episodes-section .card.overflowBackdropCard {
-    width: clamp(15em, 19.4vw, 26em) !important;
+/* One size for every poster and one for every wide picture, whichever row they are in */
+#itemDetailPage#itemDetailPage {
+    --poster: calc(var(--u) * 10);
+    --wide: calc(var(--u) * 18.5);
+}
+
+.layout-mobile #itemDetailPage#itemDetailPage {
+    --poster: calc(var(--u) * 8);
+    --wide: calc(var(--u) * 15);
+}
+
+#itemDetailPage#itemDetailPage#itemDetailPage .itemsContainer .card:is(.portraitCard, .squareCard, .overflowPortraitCard, .overflowSquareCard):not(.personCard) {
+    width: var(--poster) !important;
+}
+
+#itemDetailPage#itemDetailPage#itemDetailPage .itemsContainer .card:is(.backdropCard, .smallBackdropCard, .overflowBackdropCard, .overflowSmallBackdropCard, .chapterCard) {
+    width: var(--wide) !important;
 }
 
 html:not(.layout-mobile) #itemDetailPage .detailSection > .series-episodes-section {
@@ -4824,7 +4844,7 @@ html:not(.layout-mobile) #itemDetailPage #listChildrenCollapsible {
 
 html:not(.layout-mobile) #itemDetailPage #childrenContent > .vertical-list:has(> .listItem-largeImage) {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(20.5em, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(17em, 100%), 1fr));
     gap: 2em 1.4em;
     padding: 0 !important;
 }
@@ -5190,6 +5210,30 @@ html.jf-title {
     #itemDetailPage[data-jf-in="new"] .detailSection > .itemDetailsGroup { animation-delay: .24s; }
     #itemDetailPage[data-jf-in="new"] .jf-seasons { animation-delay: .22s; }
 
+    /* What comes later than the rest is not suddenly there either: the logo, ratings and languages from plugins, each
+       row's cards. A row's name waits for them. */
+    #itemDetailPage > .detailLogo.lazy-hidden {
+        opacity: 0;
+    }
+
+    #itemDetailPage#itemDetailPage[data-jf-in="new"] > .detailLogo.detailLogo:is(.lazy-image-fadein, .lazy-image-fadein-fast) {
+        animation: jf-logo .7s var(--jf-out);
+    }
+
+    #itemDetailPage .itemMiscInfo > *,
+    #itemDetailPage .itemsContainer .card {
+        animation: jf-appear .5s ease-out;
+    }
+
+    #itemDetailPage .verticalSection .sectionTitleContainer,
+    #itemDetailPage .verticalSection > .sectionTitle {
+        transition: opacity .5s ease-out;
+    }
+
+    #itemDetailPage .verticalSection:has(.itemsContainer:empty):not(:has(.card, .listItem)) :is(.sectionTitleContainer, .sectionTitle) {
+        opacity: 0;
+    }
+
     /* From season to season only what changes moves, and it comes from the side of the season that was chosen */
     #itemDetailPage[data-jf-in="side"] :is(.nameContainer h3, .itemMiscInfo, .detailSectionContent) {
         animation: jf-appear .4s ease-out;
@@ -5249,6 +5293,10 @@ html.jf-title {
     from { opacity: 0; translate: 0 22px; }
 }
 
+@keyframes jf-logo {
+    from { opacity: 0; translate: 0 22px; }
+}
+
 @keyframes jf-appear {
     from { opacity: 0; }
 }
@@ -5290,8 +5338,9 @@ html.jf-title {
     transition: none;
 }
 
-/* The buttons of the last season stand there already: they do not grow in again */
-#itemDetailPage[data-jf-in="carried"] .mainDetailButtons > .detailButton {
+/* The buttons of the last season stand there already: they do not grow in again. On a new title they arrive as one row. */
+#itemDetailPage[data-jf-in="carried"] .mainDetailButtons > .detailButton,
+#itemDetailPage[data-jf-fresh] .mainDetailButtons > .detailButton {
     transition: none;
 }
 
