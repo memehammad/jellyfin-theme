@@ -1492,84 +1492,6 @@ summary.sectionTitle {
     max-width: 100vw;
 }
 
-.tmdb-reviews-section summary.sectionTitle {
-    background-color: rgba(var(--darkest), 0.3) !important;
-    backdrop-filter: blur(10px) !important;
-    -webkit-backdrop-filter: blur(10px) !important;
-    color: #cdd6f4 !important;
-    border: 2px solid rgba(137, 180, 250, 0.2) !important;
-    border-radius: 8px !important;
-    padding: 12px 16px !important;
-    margin: 10px 0 !important;
-    cursor: pointer !important;
-    transition: all 0.3s ease !important;
-}
-
-.tmdb-reviews-section summary.sectionTitle:hover {
-    background-color: rgba(49, 50, 68, 0.8) !important;
-    border-color: rgba(180, 190, 254, 0.5) !important;
-    box-shadow: 0 4px 8px rgba(137, 180, 250, 0.2) !important;
-}
-
-.tmdb-review-card {
-    background-color: rgba(24, 24, 37, 0.6) !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
-    border: 1px solid rgba(49, 50, 68, 0.5) !important;
-    border-radius: 8px !important;
-    padding: 16px !important;
-    margin: 12px 0 !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-}
-
-.tmdb-review-header {
-    display: flex !important;
-    justify-content: space-between !important;
-    align-items: center !important;
-    margin-bottom: 12px !important;
-    padding-bottom: 8px !important;
-    border-bottom: 1px solid rgba(49, 50, 68, 0.5) !important;
-}
-
-.tmdb-review-author {
-    color: #89b4fa !important;
-    font-weight: 600 !important;
-}
-
-.tmdb-review-date {
-    color: #6c7086 !important;
-    font-size: 0.9em !important;
-    margin-left: 8px !important;
-}
-
-.tmdb-review-rating {
-    color: #f9e2af !important;
-    font-weight: 600 !important;
-}
-
-.tmdb-review-text {
-    color: #cdd6f4 !important;
-    line-height: 1.6 !important;
-    margin: 0 !important;
-}
-
-.tmdb-review-toggle {
-    color: #89b4fa !important;
-    cursor: pointer !important;
-    font-weight: 600 !important;
-    text-decoration: underline !important;
-}
-
-.tmdb-review-toggle:hover {
-    color: #b4befe !important;
-}
-
-.tmdb-reviews-section {
-    width: 100% !important;
-    margin: 10px auto !important;
-}
-
 h1.itemName {
     margin-top: 8em !important;
 }
@@ -3548,25 +3470,6 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
     margin-top: 0.6em;
 }
 
-/* Reviews: name and date must not run under the score */
-.layout-mobile .tmdb-review-header {
-    align-items: flex-start !important;
-    gap: 10px;
-}
-
-.layout-mobile .tmdb-review-rating {
-    position: static !important;
-    flex: none;
-}
-
-.layout-mobile .tmdb-review-date {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 4px;
-    margin-left: 0 !important;
-}
-
 /* #####################################################################################################################
    TITLE PAGES IN EVERY LAYOUT
    ##################################################################################################################### */
@@ -5235,13 +5138,6 @@ html.jf-glass.jf-dock :is(.jf-dock-tabs, .jf-dock-search, .appfooter > .nowPlayi
     box-shadow: 0 0 0 0.35em rgba(var(--accent), .75) !important;
 }
 
-/* Reviews: wide enough to read */
-.layout-tv .tmdb-review-card {
-    width: min(26em, 80vw) !important;
-    max-width: none !important;
-    flex: none !important;
-}
-
 /* All five tabs fit next to the buttons on the right in a 1920px wide window */
 .layout-tv .headerTabs .emby-tab-button {
     font-size: min(1em, 1.25vw) !important;
@@ -6857,6 +6753,343 @@ html.jf-title[data-jf-picture="portrait"].layout-mobile #itemDetailPage .itemBac
     box-shadow: 0 0 0 .2em rgb(var(--jf-ground)), 0 0 0 .45em rgb(var(--accent));
 }
 
+/* ---------- reviews, awards and content warnings (Jellyfin Enhanced) ----------
+   The plugin puts them into the text column, where a row of reviews ran below the facts on its right. title-page.js moves
+   them down to the rows, before "More Like This". */
+#itemDetailPage#itemDetailPage details.detailSection {
+    width: auto;
+    align-items: stretch;
+    margin: 0;
+    padding: 2.2em 0 0;
+}
+
+.layout-mobile #itemDetailPage#itemDetailPage details.detailSection {
+    padding-top: 1.6em;
+}
+
+/* Nothing written and nothing to write: no row (it said "Reviews (0)" and opened to nothing) */
+#itemDetailPage#itemDetailPage .tmdb-reviews-section:not(:has(.tmdb-review-card, .je-review-btn, .je-review-unavailable)) {
+    display: none !important;
+}
+
+/* A heading like that of the other rows, with an arrow */
+#itemDetailPage#itemDetailPage details.detailSection > summary:not(.je-awards-summary) {
+    width: fit-content;
+    max-width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .3em;
+    margin: 0;
+    padding: 0;
+    border-radius: .3em;
+    color: #fff;
+    font-size: 1.3em;
+    font-weight: 650;
+    letter-spacing: -.01em;
+    line-height: 1.35;
+    list-style: none;
+}
+
+#itemDetailPage#itemDetailPage details.detailSection > summary .expand-icon {
+    color: rgba(255, 255, 255, .62);
+    font-size: 1.25em;
+    transition: transform .5s var(--jf-out), color .2s;
+}
+
+#itemDetailPage#itemDetailPage details.detailSection > summary:hover .expand-icon {
+    color: #fff;
+}
+
+#itemDetailPage#itemDetailPage details.detailSection > summary:focus-visible,
+.layout-tv #itemDetailPage#itemDetailPage details.detailSection > summary:focus {
+    outline: 0;
+    box-shadow: 0 0 0 .35em rgb(var(--jf-ground)), 0 0 0 .5em rgb(var(--accent));
+}
+
+/* It opens and closes at the pace of everything else here */
+@media (prefers-reduced-motion: no-preference) {
+    @supports selector(::details-content) and (interpolate-size: allow-keywords) {
+        #itemDetailPage details.detailSection {
+            interpolate-size: allow-keywords;
+        }
+
+        #itemDetailPage details.detailSection::details-content {
+            block-size: 0;
+            opacity: 0;
+            overflow-y: clip;
+            transition: block-size .5s var(--jf-out), opacity .3s ease-out, content-visibility .5s allow-discrete;
+        }
+
+        #itemDetailPage details.detailSection[open]::details-content {
+            block-size: auto;
+            opacity: 1;
+        }
+    }
+}
+
+/* The reviews: cards in the page's own colour, in a row that runs to the edge of the window */
+#itemDetailPage#itemDetailPage .tmdb-review-swipe-container {
+    gap: 1em;
+    padding: .9em var(--side) .3em 0;
+    box-sizing: border-box;
+    scroll-snap-type: none;
+    scrollbar-width: none;
+}
+
+/* (A mouse needs something to hold) */
+@media (hover: hover) and (pointer: fine) {
+    html:not(.layout-tv, .layout-mobile) #itemDetailPage#itemDetailPage .tmdb-review-swipe-container {
+        padding-bottom: 1em;
+        scrollbar-color: rgba(var(--jf-tint), .35) transparent;
+        scrollbar-width: thin;
+    }
+}
+
+#itemDetailPage#itemDetailPage .tmdb-review-swipe-container:has(.tmdb-review-text.expanded) {
+    align-items: flex-start;
+}
+
+#itemDetailPage#itemDetailPage .tmdb-review-card {
+    width: calc(var(--u) * 24);
+    max-width: 82vw;
+    flex: none;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 1.15em 1.25em;
+    border: 0;
+    border-radius: var(--rounding);
+    background: rgba(var(--jf-tint), .13);
+    box-shadow: none;
+}
+
+#itemDetailPage#itemDetailPage .tmdb-review-header {
+    flex-wrap: wrap;                       /* (narrow phones: one's own stars and buttons go below the name) */
+    align-items: flex-start;
+    gap: .4em .8em;
+    margin: 0 0 .7em;
+}
+
+#itemDetailPage#itemDetailPage .tmdb-review-author-info {
+    min-width: 0;
+    flex: 1 1 6.5em;
+    gap: .15em;
+}
+
+#itemDetailPage#itemDetailPage .tmdb-review-author {
+    overflow: hidden;
+    color: #fff;
+    font-size: 1em;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#itemDetailPage#itemDetailPage :is(.tmdb-review-date, .je-review-source, .je-review-char-counter) {
+    color: rgba(255, 255, 255, .62);
+    font-size: .92em;
+}
+
+#itemDetailPage#itemDetailPage .tmdb-review-date .je-review-source {
+    font-size: 1em;
+}
+
+#itemDetailPage#itemDetailPage .tmdb-review-rating {
+    flex: none;
+    padding: 0;
+    background: none;
+    color: rgb(var(--honey-yellow));
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+#itemDetailPage#itemDetailPage :is(.je-star-icon-fill, .je-star-label) {
+    color: rgb(var(--honey-yellow));
+}
+
+#itemDetailPage#itemDetailPage .tmdb-review-content-wrapper {
+    color: rgba(255, 255, 255, .84);
+    font-size: 1em;
+    line-height: 1.55;
+}
+
+#itemDetailPage#itemDetailPage .tmdb-review-text {
+    margin: 0;
+}
+
+#itemDetailPage#itemDetailPage .tmdb-review-text blockquote {
+    margin: .6em 0;
+    padding-left: .9em;
+    border-left: 2px solid rgba(var(--jf-tint), .6);
+    color: rgba(255, 255, 255, .7);
+}
+
+#itemDetailPage#itemDetailPage .tmdb-review-text a {
+    color: #fff;
+    text-decoration-color: rgba(255, 255, 255, .4);
+    text-underline-offset: .2em;
+}
+
+/* (The same words as "Show more" further up) */
+#itemDetailPage#itemDetailPage :is(.tmdb-review-toggle, .je-review-translate) {
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+#itemDetailPage#itemDetailPage .je-review-translate-label {
+    text-decoration: none;
+}
+
+#itemDetailPage#itemDetailPage .je-user-avatar {
+    width: 2.5em;
+    height: 2.5em;
+    border: 0;
+}
+
+/* (Without a picture there is no gap for one) */
+#itemDetailPage .je-user-review-avatar-wrapper:not(:has(img:not([style*="none"]))) {
+    display: none;
+}
+
+/* One's own review */
+#itemDetailPage#itemDetailPage .je-review-action-bar:empty {
+    display: none;
+}
+
+#itemDetailPage#itemDetailPage :is(.je-review-action-bar, .je-review-form-placeholder) {
+    padding: .9em 0 0;
+}
+
+#itemDetailPage#itemDetailPage .je-review-form-placeholder {
+    padding: 0 var(--side) 0 0;
+}
+
+#itemDetailPage#itemDetailPage :is(.je-review-btn, .je-star-clear-btn) {
+    border: 0;
+    border-radius: 99px;
+    background: rgba(var(--jf-tint), .2);
+    color: #fff;
+}
+
+#itemDetailPage#itemDetailPage .je-review-write-btn {
+    padding: .5em 1.1em;
+    font: inherit;
+    font-size: .92em;
+    font-weight: 600;
+}
+
+#itemDetailPage#itemDetailPage :is(.je-review-btn, .je-star-clear-btn):is(:hover, :focus-visible) {
+    background: rgba(var(--jf-tint), .4);
+}
+
+#itemDetailPage#itemDetailPage .je-review-submit-btn {
+    background: rgb(var(--accent));
+}
+
+#itemDetailPage#itemDetailPage .je-review-form {
+    max-width: 41em;
+    margin: .9em 0 0;
+    padding: 1.15em 1.25em;
+    border: 0;
+    border-radius: var(--rounding);
+    background: rgba(var(--jf-tint), .13);
+}
+
+#itemDetailPage#itemDetailPage .je-review-textarea {
+    border: 0;
+    border-radius: calc(var(--rounding) * .6);
+    background: rgba(0, 0, 0, .25);
+}
+
+#itemDetailPage#itemDetailPage .je-review-textarea:focus {
+    box-shadow: 0 0 0 2px rgb(var(--accent));
+}
+
+.layout-tv #itemDetailPage#itemDetailPage details.detailSection :is(button, a):focus {
+    outline: 0;
+    border-radius: .3em;
+    box-shadow: 0 0 0 .18em rgb(var(--jf-ground)), 0 0 0 .38em rgb(var(--accent));
+}
+
+.layout-tv #itemDetailPage#itemDetailPage details.detailSection :is(.je-review-btn, .je-star-clear-btn):focus {
+    border-radius: 99px;
+}
+
+#itemDetailPage#itemDetailPage .je-ddd-foot a {
+    margin: 0;
+    padding: 0;
+}
+
+/* Awards: a band in the page's colour instead of a blue one */
+#itemDetailPage#itemDetailPage details.je-awards-section {
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+}
+
+#itemDetailPage#itemDetailPage .je-awards-section > .je-awards-summary {
+    width: fit-content;
+    max-width: calc(100% - var(--side));
+    box-sizing: border-box;
+    border-radius: var(--rounding);
+    background: rgba(var(--jf-tint), .13);
+}
+
+/* (Its largest stars lay on the arrow) */
+#itemDetailPage#itemDetailPage .je-spark-wide {
+    display: none;
+}
+
+#itemDetailPage#itemDetailPage .je-awards-wordmark {
+    font: inherit;
+    font-size: 1.05em;
+    font-weight: 650;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+#itemDetailPage#itemDetailPage :is(.je-awards-star, .je-awards-badge-won) {
+    color: rgb(var(--honey-yellow));
+}
+
+#itemDetailPage#itemDetailPage .je-awards-stats {
+    font-size: .92em;
+}
+
+#itemDetailPage#itemDetailPage .je-awards-list {
+    max-width: 46em;
+    padding: .5em var(--side) 0 0;
+}
+
+#itemDetailPage#itemDetailPage .je-awards-row {
+    padding: .7em 0;
+}
+
+#itemDetailPage#itemDetailPage .je-awards-row-name {
+    font-size: 1em;
+}
+
+#itemDetailPage#itemDetailPage :is(.je-awards-recipients, .je-awards-row-year) {
+    color: rgba(255, 255, 255, .62);
+    font-size: .92em;
+}
+
+#itemDetailPage#itemDetailPage .je-awards-badge {
+    min-width: 7.6em;
+    margin-top: .25em;
+    padding: .2em .6em;
+    font-size: .72em;
+}
+
+#itemDetailPage#itemDetailPage :is(.je-review-btn, .je-star-clear-btn) .material-icons {
+    font-size: 1.35em;
+}
+
+#itemDetailPage#itemDetailPage .je-awards-row:first-child {
+    border: 0;
+}
+
 /* ---------- motion ----------
    One curve for everything: quick to start, long to settle. Only place, size and opacity move, which the graphics chip
    does by itself; nothing runs while the page rests. title-page.js says when a title has arrived (data-jf-in). */
@@ -6883,18 +7116,18 @@ html.jf-title {
         }
 
         /* Rows rise into place as they are scrolled in, at the speed of the finger */
-        #itemDetailPage[data-jf-in] .detailPageSecondaryContainer > .verticalSection:not(#childrenCollapsible, #listChildrenCollapsible, .hide) {
+        #itemDetailPage[data-jf-in] .detailPageSecondaryContainer > :is(.verticalSection, details):not(#childrenCollapsible, #listChildrenCollapsible, .hide) {
             animation: jf-row-in linear both;
             animation-timeline: view(block);
             animation-range: entry 0 entry 180px;
         }
 
         /* (Each row is a layer now: the one in use has to lie on top, for what grows out of it) */
-        #itemDetailPage[data-jf-in] .detailPageSecondaryContainer > .verticalSection {
+        #itemDetailPage[data-jf-in] .detailPageSecondaryContainer > :is(.verticalSection, details) {
             position: relative;
         }
 
-        #itemDetailPage[data-jf-in] .detailPageSecondaryContainer > .verticalSection:is(:hover, :focus-within) {
+        #itemDetailPage[data-jf-in] .detailPageSecondaryContainer > :is(.verticalSection, details):is(:hover, :focus-within) {
             z-index: 1;
         }
     }
