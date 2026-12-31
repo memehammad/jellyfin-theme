@@ -6,6 +6,7 @@
      and people (their portrait).
    - Play says what it starts and how long it still takes: "Resume  S1:E4 · 29 min left".
    - A season's page has a button for each of the other seasons.
+   - Reviews, awards and content warnings from Jellyfin Enhanced become rows of the page.
    Loaded by glass/glass.js, so it updates itself.
    ===================================================================================================================== */
 (function () {
@@ -338,6 +339,25 @@
         filled.observe(name, { childList: true, subtree: true });
     }
 
+    /* Jellyfin Enhanced writes reviews, awards and content warnings into the text column. They are rows, so they go to the rows: after the
+       people, before "More Like This". The plugin finds them there too. */
+    function toRows(page) {
+        var text = page.querySelector('.detailSectionContent'), last = page.querySelector('#guestCastCollapsible');
+        if (!text || !last || text.jfRows) return;
+        function move() {
+            var above = last;
+            ['.je-ddd-section', '.tmdb-reviews-section', '.je-awards-section'].forEach(function (kind) {
+                var row = page.querySelector(kind);
+                if (!row) return;
+                if (row.previousElementSibling !== above) above.after(row);
+                above = row;
+            });
+        }
+        text.jfRows = new MutationObserver(move);
+        text.jfRows.observe(text, { childList: true });
+        move();
+    }
+
     /* "Show more" opens the text instead of jumping */
     document.addEventListener('click', function (e) {
         var more = e.target.closest && e.target.closest('#itemDetailPage .overview-expand');
@@ -523,6 +543,7 @@
             e.target.style.removeProperty('--jf-below');
             if (step) carryOver(e.target);
             answerOnce(e.target);
+            toRows(e.target);
             arrive(e.target, id);
         }
     }, true);
@@ -540,6 +561,7 @@
 
     var open = document.querySelector('#itemDetailPage:not(.hide)');
     if (open) {
+        toRows(open);
         arrive(open, pageId());
         enter(open);
     }
