@@ -1,0 +1,51 @@
+# Tries the theme in Android TV apps that show the web client, on an emulator. By hand, or on this one branch
+name: Android TV test
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-k8wqv0]
+    paths: ['tools/tv-test/**', '.github/workflows/tv-test.yml']
+permissions:
+  contents: read
+jobs:
+  tv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [tanuki, tvplus]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Test server
+        run: |
+          sudo apt-get update -q >/dev/null; sudo apt-get install -y -q ffmpeg >/dev/null
+          cd tools/tv-test && npm i --no-save playwright >/dev/null && npx playwright install --with-deps chromium-headless-shell >/dev/null
+          bash server.sh
+      - name: Apps
+        run: |
+          mkdir -p /tmp/apk && cd /tmp/apk
+          curl -sfLO https://github.com/TRobboJ/Tanukifin/releases/latest/download/Tanukifin.apk
+          curl -sfL -o a.apk https://github.com/w-koller/jellyfin-tv/releases/latest/download/Jellyfin-TV-Plus-v2.5.apk
+          # The emulator is x86 and this app has only ARM parts, for sound: taken out, and signed again
+          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); zip -q -d a.apk 'lib/*' 'META-INF/*' || true; $B/zipalign -f -p 4 a.apk tvplus.apk
+          keytool -genkeypair -keystore k.jks -storepass android -alias a -keyalg RSA -dname CN=t -validity 99; $B/apksigner sign --ks k.jks --ks-pass pass:android tvplus.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          ram-size: 3072M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: bash tools/tv-test/tv.sh ${{ matrix.app }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}
+          path: /tmp/out
