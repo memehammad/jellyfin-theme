@@ -45,6 +45,11 @@
     warm.src = BASE + '../poster-warm.js';
     document.head.appendChild(warm);
 
+    /* Nor these: colour, search page, quick jump and more */
+    var extras = document.createElement('script');
+    extras.src = BASE + '../extras.js';
+    document.head.appendChild(extras);
+
     var unmount = null;
     var host = null;
     var dressedBy = null;
@@ -728,7 +733,7 @@
                 + '<div class="listItemBody"><div class="listItemBodyText"></div></div></div>';
             var text = row.querySelector('.listItemBodyText');
             function label() {
-                text.textContent = name + ': ' + (chosen(key) ? 'On' : 'Off');
+                text.textContent = name;
                 row.setAttribute('aria-checked', String(chosen(key)));
             }
             row.addEventListener('click', function (e) {
@@ -771,7 +776,7 @@
     /* Browsers keep these files for 10 minutes. Ask for newer ones once the page is up, so that a change shows on the
        next reload. Unchanged files are not downloaded again. */
     setTimeout(function () {
-        ['../theme.css', '../tv-backdrop.js', '../poster-warm.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
+        ['../theme.css', '../tv-backdrop.js', '../poster-warm.js', '../extras.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
             fetch(new URL(file, BASE), { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ });
         });
     }, 5000);
