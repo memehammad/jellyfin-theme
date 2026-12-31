@@ -7473,6 +7473,24 @@ html.jf-dock:not(.jf-dock-folded) .jf-request-first:not(.jf-off) {
     transition-delay: 0s;
 }
 
+/* The music bar needs the place. Folded, it also lies over the plus */
+html.jf-dock-music .jf-request-first {
+    display: none;
+}
+
+html.jf-dock-music.jf-dock-folded .jf-request-nav {
+    visibility: hidden;
+}
+
+/* Phones held sideways: only as wide as its words */
+@media (max-height: 500px) {
+    .layout-mobile .jf-request-first {
+        width: auto;
+        height: 44px;
+        padding: 0 20px 0 14px;
+    }
+}
+
 /* On TVs it stands in the page */
 .layout-tv .jf-request-first {
     position: relative;

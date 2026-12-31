@@ -92,7 +92,8 @@
         var JE = plugin(), at = JE && place(), all = document.querySelectorAll('.jf-request-nav'), there = null;
         [].forEach.call(all, function (b) { if (at && !there && b.parentNode === at.box) there = b; else b.remove(); });
         root.classList.toggle('jf-request-has', !!at);
-        var home = document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)'), user = JE && window.ApiClient.getCurrentUserId();
+        /* (Favorites are the home page's second tab) */
+        var home = !/[?&]tab=[1-9]/.test(location.hash) && document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)'), user = JE && window.ApiClient.getCurrentUserId();
         if (at && !there) {
             there = button(at.kind);
             at.box.insertBefore(there, at.before || (at.after ? at.after.nextSibling : null));

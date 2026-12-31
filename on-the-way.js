@@ -161,6 +161,8 @@
                 t.gone = t.gone || Date.now();
                 if (Date.now() - t.gone > 15 * 60e3) { t.state = 'requested'; t.seen = {}; delete t.gone; } else t.state = 'landing';
                 t.queue = null;
+                /* If it comes back, it is another copy, from the start */
+                delete t.held;
             });
             keep();
             draw();
@@ -233,7 +235,7 @@
                     var c = box.querySelector('.card'), pic = c && c.querySelector('.cardImageContainer'), src = pic && pic.getAttribute('data-src');
                     if (!src) return;
                     var img = new Image();
-                    img.onload = function () {
+                    img.onload = img.onerror = function () {
                         pic.style.backgroundImage = 'url("' + src + '")';
                         pic.removeAttribute('data-src');
                         pic.classList.remove('lazy', 'lazy-hidden');
