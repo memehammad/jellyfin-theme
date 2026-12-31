@@ -8,7 +8,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `card-hover-grow.js` | JavaScript Injector plugin, script "hover grow" |
 | `ambient-backdrop.js` | JavaScript Injector plugin, script "ambient backdrop" |
 | `row-refresh.js` | Loaded from GitHub Pages by the JavaScript Injector plugin, script "row refresh", see below |
-| `tv-backdrop.js` | The picture behind title pages in the TV layout (Jellyfin Desktop). Loaded by `glass/glass.js` |
+| `title-page.js` | Colour, picture and motion of the title pages, see below. Loaded by `glass/glass.js` |
 | `banner-boost.js` | JavaScript Injector plugin, script "banner boost", pasted in, see below |
 | `light.js` | A light that shows where things happen, see below. Loaded by `glass/glass.js` |
 | `poster-warm.js` | Makes posters ready on the server ahead of time, see below. Loaded by `glass/glass.js` |
@@ -48,6 +48,22 @@ The list of random titles is therefore one visit old: a title watched in between
 
 Paste the whole file as a new script into the JavaScript Injector plugin. Loading it from GitHub Pages is too late: it has
 to run before the plugin starts. So it does not update itself.
+
+## Title pages
+
+Films, shows, seasons, episodes, people, collections and albums. The styles are in "TITLE PAGES" at the end of `theme.css`,
+`title-page.js` does what CSS cannot:
+
+- The page takes a dark colour from the title's picture, and the picture melts into it. The colour comes from the blurhash
+  that Jellyfin sends along with every title, so nothing is downloaded for it.
+- It brings the picture where Jellyfin shows none: narrow windows, the TV layout, people (their portrait), and collections
+  (their newest film's).
+- Play says what it starts, such as "S1:E4 · 29 min left".
+- A season has a button for each other season. The show's picture and logo stay where they are when it changes.
+- Motion: text arrives in order, rows rise as they are scrolled in, the picture steps back. It only moves place, size
+  and opacity, nothing runs while the page rests, and it is off for people who set their device to reduced motion.
+
+`.jf-veil`, which the picture melts with, is an element and not a `::after`, because the liquid glass does not see those.
 
 ## Liquid glass
 
@@ -163,7 +179,7 @@ On a test server with two processor cores, a screen full of posters took 1.3 sec
   libraries that share an icon. Search is a field in the middle, in windows from 1100 pixels wide. On TVs the
   tabs are words with a line under the one you are on.
 - Phones: a floating bar at the bottom with Home, Favorites, Libraries and search (`phone-bar.js`). It folds up while you scroll
-  down. Libraries opens Jellyfin's menu as a sheet above it. Tablets, TVs, the player and the dashboard keep Jellyfin's bar.
+  down. Libraries opens a sheet above it, with entries of plugins under "More". Tablets, TVs, the player and the dashboard keep Jellyfin's bar.
 - Search page: your last searches (kept in the browser, "Clear" removes them), and Jellyfin's suggestions as posters.
 - Titles you started show how much is left, in front of the year or the episode.
 - What is playing, and the lyrics: the colours of the cover fill the page. It is five by five dots enlarged, so it costs nothing while it stands.

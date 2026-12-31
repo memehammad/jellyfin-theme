@@ -2,7 +2,8 @@
    PHONE BAR: a floating bar at the bottom of phones. Looks and movement are in theme.css ("PHONE BAR").
    Home, Favorites and Libraries, and a round search button beside them. While the page scrolls down it folds up: the tabs
    become one round button and what is playing slides in between. Scrolling up unfolds it.
-   Libraries opens Jellyfin's own menu as a sheet that grows out of the bar, so entries of plugins stay in it.
+   Libraries opens a small sheet above the bar. It is filled from Jellyfin's own menu, which stays closed: the libraries, and
+   behind "More" what plugins added. It is built ahead of time, so opening it only moves something that is already there.
    The bar at the top keeps the plugins' buttons, cast and the profile.
    Loaded by glass/glass.js. Works without the glass. Without this script phones have Jellyfin's bar.
    ===================================================================================================================== */
@@ -21,8 +22,6 @@
 
     function signedIn() { var a = window.ApiClient; return !!(a && a.getCurrentUserId && a.getCurrentUserId()); }
     function top() { return document.querySelector('header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"])'); }
-    function menuButton() { return document.querySelector('header.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root:first-child'); }
-    function drawer() { return document.querySelector('.MuiDrawer-root:not(.MuiModal-hidden)'); }
     function el(tag, className) { var e = document.createElement(tag); if (className) e.className = className; return e; }
 
     /* Jellyfin's words, in the language it shows, where they are on the page */
@@ -53,27 +52,100 @@
         search.type = 'button';
         search.appendChild(el('span', 'material-icons search')).setAttribute('aria-hidden', 'true');
         search.addEventListener('click', function () {
-            closeDrawer();
+            show(false);
             /* Already there: into the field, with the keyboard */
             var field = document.querySelector('#searchPage:not(.hide) #searchTextInput');
             if (field) { window.scrollTo({ top: 0, behavior: 'smooth' }); field.focus(); } else location.hash = '#/search';
         });
         title = el('span', 'jf-dock-title');
+        tabs[2].setAttribute('aria-controls', 'jf-sheet-panel');
+        tabs[2].setAttribute('aria-expanded', 'false');
+        buildSheet();
         document.body.appendChild(bar);
     }
 
-    function closeDrawer() {
-        var d = drawer(), shade = d && d.querySelector('.MuiBackdrop-root');
-        if (shade) shade.click();
-        return !!d;
+    /* The sheet */
+    var sheet = null, panel = null, libs = null, more = null, others = null, opened = false, watcher = null, filled = '';
+
+    function buildSheet() {
+        sheet = el('div', 'jf-sheet');
+        sheet.appendChild(el('div', 'jf-sheet-shade')).addEventListener('click', function () { show(false); });
+        panel = sheet.appendChild(el('nav', 'jf-sheet-panel'));
+        panel.id = 'jf-sheet-panel';
+        libs = panel.appendChild(el('div', 'jf-sheet-list'));
+        more = panel.appendChild(el('button', 'jf-sheet-more'));
+        more.type = 'button';
+        more.appendChild(el('span')).textContent = 'More';
+        more.appendChild(el('span', 'material-icons expand_more')).setAttribute('aria-hidden', 'true');
+        more.addEventListener('click', function () { spread(others.hidden); });
+        others = panel.appendChild(el('div', 'jf-sheet-list jf-sheet-others'));
+        spread(false);
+        document.body.appendChild(sheet);
     }
+    function spread(yes) {
+        others.hidden = !yes;
+        more.setAttribute('aria-expanded', yes);
+        if (yes) others.scrollIntoView({ block: 'nearest' });
+    }
+    function tile(from) {
+        var a = el('a', 'jf-sheet-item'), href = from.getAttribute('href') || '#', icon = from.querySelector('.MuiListItemIcon-root > *');
+        a.href = href;
+        if (icon) a.appendChild(icon.cloneNode(true)).setAttribute('aria-hidden', 'true');
+        a.appendChild(el('span', 'jf-sheet-name')).textContent = (from.querySelector('.MuiListItemText-root') || from).textContent.trim();
+        a.addEventListener('click', function (e) {
+            /* Entries without an address do something in their plugin's script */
+            if (href.length < 3) { e.preventDefault(); from.click(); }
+            show(false);
+        });
+        return a;
+    }
+    function fill() {
+        var all = [].filter.call(document.querySelectorAll('.MuiDrawer-paper .MuiListItem-root > a'), function (a) {
+            /* The server's name, and the two pages that have a tab */
+            return !a.querySelector('.MuiListItemText-multiline') && !/^#\/(home(\?tab=[01])?)?$/.test(a.getAttribute('href'));
+        });
+        var here = location.hash.match(/topParentId=(\w+)/i), key = all.map(function (a) { return a.getAttribute('href') + a.textContent; }).join('|');
+        if (key !== filled || all.some(function (a, i) { return a !== fill.from[i]; })) {
+            filled = key;
+            fill.from = all;
+            libs.textContent = others.textContent = '';
+            all.forEach(function (a) { (a.closest('ul').querySelector('#libraries-subheader') ? libs : others).appendChild(tile(a)); });
+            more.hidden = !others.children.length;
+            if (!libs.children.length) spread(true);
+        }
+        [].forEach.call(panel.querySelectorAll('a'), function (a) {
+            var h = a.getAttribute('href');
+            var on = h.length > 2 && (here && h.indexOf(here[1]) > 0 || h.split('?')[0] === '#/livetv' && /^#\/livetv/.test(location.hash));
+            if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+        });
+        panel.setAttribute('aria-label', word(2));
+    }
+    function show(yes) {
+        if (opened === yes || !sheet) return false;
+        if (yes) {
+            fill();
+            if (!libs.children.length && !others.children.length) return false;
+            if (libs.children.length) spread(false);
+            panel.scrollTop = 0;
+        }
+        opened = yes;
+        sheet.classList.toggle('jf-open', yes);
+        tabs[2].setAttribute('aria-expanded', yes);
+        /* The phone's Back closes the sheet and leaves the page alone, where the browser can do that */
+        if (yes && window.CloseWatcher) {
+            try { watcher = new window.CloseWatcher(); watcher.onclose = function () { watcher = null; show(false); }; } catch (e) { watcher = null; }
+        } else if (!yes && watcher) { var w = watcher; watcher = null; w.destroy(); }
+        mark();
+        return true;
+    }
+    document.addEventListener('keydown', function (e) {
+        if (opened && e.key === 'Escape') { show(false); tabs[2].focus(); }
+    });
+
     function press(i) {
         if (folded) { fold(false); return; }
-        var open = closeDrawer();
-        if (i === 2) {
-            if (!open && menuButton()) menuButton().click();
-            return;
-        }
+        if (i === 2) { show(!opened); return; }
+        show(false);
         var hash = i ? '#/home?tab=1' : '#/home';
         if (tabOf(location.hash) === i) window.scrollTo({ top: 0, behavior: 'smooth' });
         else location.hash = hash;
@@ -87,15 +159,15 @@
     }
 
     function mark() {
-        var tab = tabOf(location.hash), at = drawer() ? 2 : tab === undefined || tab === -1 ? current : tab;
+        var tab = tabOf(location.hash), at = opened ? 2 : tab === undefined || tab === -1 ? current : tab;
         if (tab >= 0) current = tab;
         var from = +bar.dataset.at || 0;
         /* The edge in front goes first, so the mark stretches on its way */
         if (from !== at) bar.dataset.way = at > from ? 'right' : 'left';
         bar.dataset.at = at;
         bar.style.setProperty('--at', at);
-        bar.classList.toggle('jf-searching', tab === -1 && !drawer());
-        bar.classList.toggle('jf-sheet-open', !!drawer());
+        bar.classList.toggle('jf-searching', tab === -1 && !opened);
+        bar.classList.toggle('jf-sheet-open', !!opened);
         tabs.forEach(function (b, i) {
             b.classList.toggle('jf-on', i === at);
             if (i === at && tab !== -1) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -126,8 +198,9 @@
     function look() {
         var row = root.classList.contains('layout-mobile') && small.matches && signedIn() && !WITHOUT.test(location.hash) && top();
         root.classList.toggle('jf-dock', !!row);
-        if (!row) { fold(false); return; }
+        if (!row) { fold(false); show(false); return; }
         if (!bar) build();
+        fill();
         mark();
         name(row);
         var music = !!document.querySelector('.appfooter .nowPlayingBar:not(.hide)');
@@ -153,17 +226,17 @@
             went += step;
             root.classList.toggle('jf-dock-down', y > 60);
             if (y < 40 || went < -20) fold(false);
-            else if (went > 28 && !drawer() && root.classList.contains('jf-dock')) fold(true);
+            else if (went > 28 && !opened && root.classList.contains('jf-dock')) fold(true);
         });
     }, { passive: true });
 
-    window.addEventListener('hashchange', function () { went = 0; fold(false); if (bar) look(); else soon(); });
+    window.addEventListener('hashchange', function () { went = 0; fold(false); show(false); if (bar) look(); else soon(); });
     document.addEventListener('viewshow', function () { last = window.scrollY; went = 0; root.classList.toggle('jf-dock-down', last > 60); soon(); });
     small.addEventListener('change', soon);
     new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
-    /* The menu and the music bar come and go by class */
+    /* The layout and the music bar come and go by class */
     new MutationObserver(function (all) {
-        if (all.some(function (m) { return m.target === root || m.target.matches('.MuiDrawer-root, .nowPlayingBar'); })) soon();
+        if (all.some(function (m) { return m.target === root || m.target.matches('.nowPlayingBar'); })) soon();
     }).observe(root, { attributes: true, subtree: true, attributeFilter: ['class'] });
     soon();
 }());

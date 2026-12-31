@@ -30,10 +30,10 @@
     lock.name = 'darkreader-lock';
     document.head.appendChild(lock);
 
-    /* Not glass, but this file is the one that updates itself: the picture behind a title's page in the TV layout */
-    var tv = document.createElement('script');
-    tv.src = BASE + '../tv-backdrop.js';
-    document.head.appendChild(tv);
+    /* Not glass, but this file is the one that updates itself: the pages of films, shows and people */
+    var title = document.createElement('script');
+    title.src = BASE + '../title-page.js';
+    document.head.appendChild(title);
 
     /* Not glass either: the light (light.js), with a switch of its own */
     var light = document.createElement('script');
@@ -788,7 +788,7 @@
     /* Browsers keep these files for 10 minutes. Ask for newer ones once the page is up, so that a change shows on the
        next reload. Unchanged files are not downloaded again. */
     setTimeout(function () {
-        ['../theme.css', '../tv-backdrop.js', '../poster-warm.js', '../extras.js', '../request.js', '../on-the-way.js', '../phone-bar.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
+        ['../theme.css', '../title-page.js', '../poster-warm.js', '../extras.js', '../request.js', '../on-the-way.js', '../phone-bar.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
             fetch(new URL(file, BASE), { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ });
         });
     }, 5000);
