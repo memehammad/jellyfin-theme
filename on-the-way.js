@@ -3,7 +3,8 @@
    and Shows libraries. While a copy is looked for, a light wanders over the grey poster. It then fills up with colour,
    says how long it still takes, and gives its place to Jellyfin's own poster once that is there. Looks are in theme.css, under the same name.
    The title's own window or page has a button that fills up and then becomes Play.
-   Progress comes from Sonarr and Radarr through the Jellyfin Enhanced plugin ("/arr/queue"). Seerr is asked which titles
+   Progress comes from Sonarr and Radarr through the add-on in quick-updates, or without it, and then slower, through the
+   Jellyfin Enhanced plugin ("/arr/queue"). Seerr is asked which titles
    there are when the home page opens and after a request, never while waiting: it is slow and a minute behind.
    Whether a title is there is asked of Jellyfin itself. Between two answers the level moves on by the time that is left.
    Nothing is asked while the page is hidden, or while nothing of this is on the screen.
@@ -16,6 +17,8 @@
     var DAY = 864e5, NEW = 3 * DAY, AGAIN = 5 * 60e3;
     var titles = {}, owner = '', views = [], own = {}, heard = false;
     var listed = 0, listing = false, polled = 0, polling = false, looked = 0, looking = false, misses = 0;
+    /* The add-on: whether it is there, its count of new files, and whether that has just changed */
+    var quick, files, news = false, dull = 0;
 
     /* ---------- helpers ---------- */
     function el(tag, className, text) {
@@ -135,19 +138,53 @@
         if (last && part < last.part - 5) delete t.held;
         t.queue = { part: part, eta: eta, at: same ? last.at : Date.now(), done: done, all: Object.keys(seen).length };
         t.state = ['loading', 'landing', 'queued', 'paused', 'stuck'].filter(function (s) { return states[s]; })[0];
+        if (t.state !== 'loading') delete t.began; else t.began = t.began || Date.now();
         delete t.gone;
+    }
+    /* The add-on in quick-updates has Sonarr and Radarr look every few seconds while this asks, instead of every minute,
+       and says when a file has arrived. Without it Jellyfin Enhanced is asked, which knows what was up to a minute and a half ago */
+    function ask(JE) {
+        var a = window.ApiClient;
+        function slow() { return JE.core.api.plugin('/arr/queue'); }
+        if (quick === false) return slow();
+        return a.ajax({ type: 'GET', dataType: 'json', url: a.getUrl('QuickUpdates/News', { titles: all().filter(function (t) { return t.state !== 'ready'; }).slice(0, 100).map(function (t) { return t.type + ':' + t.id; }).join(',') }) }).then(function (r) {
+            /* A new file: what was asked for a moment ago can be there without ever having been seen in the queue */
+            if (quick && r.Library !== files) news = true;
+            quick = true;
+            files = r.Library;
+            return { errors: r.On ? [] : [1], items: r.Downloads.map(function (d) {
+                return { source: d.Source, tmdbId: d.TmdbId, seasonNumber: d.SeasonNumber, episodeNumber: d.EpisodeNumber, status: d.Status, progress: d.Progress, totalSize: d.TotalSize, timeRemaining: d.TimeRemaining };
+            }) };
+        }, function (e) {
+            if (quick || !e || e.status !== 404) throw e;
+            quick = false;
+            return slow();
+        });
+    }
+    /* Seconds until the queue is asked again: often at first and near the end, less often in between */
+    function pace(JE) {
+        if (!quick) return Math.max(5, Math.min(60, JE.pluginConfig.DownloadsPollIntervalSeconds || 30));
+        return Math.min.apply(null, all().filter(function (t) { return t.state !== 'ready' && !t.opened; }).map(function (t) {
+            var min = (Date.now() - (t.state === 'loading' && t.began || t.at || 0)) / 60e3;
+            if (t.state === 'landing') return min < 60 ? 2 : 10;
+            if (t.state === 'loading') return t.queue && t.queue.eta && t.queue.eta - since(t.queue) < 90 ? 3 : Math.min(8, 3 + Math.max(0, min - 1) / 2);
+            if (t.quiet) return 30;
+            return t.state === 'requested' && min < 5 ? 2 : 10;
+        }).concat(30));
     }
     function poll(JE) {
         polling = true;
         polled = Date.now();
         var mine = owner;
-        JE.core.api.plugin('/arr/queue').then(function (r) {
+        ask(JE).then(function (r) {
             polling = false;
             if (mine !== owner) return;
             misses = 0;
             /* One service did not answer: what is missing says nothing then */
             var partly = !!((r && r.errors) || []).length, by = {};
-            heard = !partly;
+            /* (The add-on's first answer is from before it has looked) */
+            dull = partly ? dull + 1 : 0;
+            heard = !partly || (quick && heard && dull < 5);
             ((r && r.items) || []).forEach(function (x) {
                 var k = keyOf(x.source === 'Sonarr' ? 'tv' : 'movie', x.tmdbId);
                 (by[k] = by[k] || []).push(x);
@@ -192,11 +229,12 @@
         var a = window.ApiClient, now = Date.now(), mine = owner;
         var close = all().filter(function (t) { return t.state === 'landing'; });
         /* Small films can come and go between two answers of the queue: now and then for those that are only requested */
-        var due = close.concat(now - looked > 60e3 ? all().filter(function (t) { return t.state === 'requested' && !t.quiet; }) : []);
+        var due = close.concat(news || now - looked > 60e3 ? all().filter(function (t) { return t.state === 'requested' && !t.quiet; }) : []);
         /* Of a new show some episodes can be there while others still load: Jellyfin has a poster of its own then */
-        if (now - looked > 20e3) due = due.concat(all().filter(function (t) { return t.type === 'tv' && !t.lib && t.queue && (t.queue.done || !t.sought); }));
-        if (looking || !due.length || now - looked < 8e3) return;
+        if (news || now - looked > 20e3) due = due.concat(all().filter(function (t) { return t.type === 'tv' && !t.lib && t.queue && (t.queue.done || !t.sought); }));
+        if (looking || !due.length || now - looked < (news ? 1e3 : quick && close.some(function (t) { return Date.now() - t.gone < 120e3 || !t.gone; }) ? 2500 : 8e3)) return;
         looking = true;
+        news = false;
         looked = now;
         a.getItems(user(), { Recursive: true, IncludeItemTypes: 'Movie,Series', SortBy: 'DateCreated', SortOrder: 'Descending', Fields: 'ProviderIds', Limit: 60, EnableTotalRecordCount: false }).then(null, function () { return null; }).then(function (newest) { return Promise.all(due.slice(0, 8).map(function (t) {
             t.sought = true;
@@ -416,7 +454,8 @@
         var scale = box.appendChild(el('div', 'cardScalable'));
         scale.appendChild(el('div', 'cardPadder cardPadder-' + shape));
         scale.appendChild(v.box);
-        box.appendChild(el('div', 'cardText cardTextCentered cardText-first', t.name || (t.type === 'tv' ? 'Your show' : 'Your film')));
+        /* (Jellyfin's titles are links, a pixel higher than plain words) */
+        box.appendChild(el('div', 'cardText cardTextCentered cardText-first')).appendChild(el('bdi')).appendChild(el('span', 'textActionButton', t.name || (t.type === 'tv' ? 'Your show' : 'Your film')));
         v.note = box.appendChild(el('div', 'cardText cardTextCentered cardText-secondary jf-way-note'));
         v.key = b.dataset.key = keyOf(t.type, t.id);
         v.into = b;
@@ -798,12 +837,12 @@
         read();
         var here = home() || library() || details() || document.querySelector('.jf-request, .itemDetailPage:not(.hide), .page:not(.hide) .jellyseerr-card');
         if (!here) return;
-        var now = Date.now(), list30 = JE.pluginConfig.DownloadsPollIntervalSeconds || 30;
+        var now = Date.now();
         if (!listing && now - listed > AGAIN) list(JE);
         if (!Object.keys(titles).length) return;
         var busy = all().some(function (t) { return t.state !== 'ready' && !t.opened; });
-        /* The plugin keeps an answer for as long as its setting says: asking more often brings nothing new */
-        if (busy && !polling && now - polled > Math.max(5, Math.min(60, list30)) * 1000 * Math.min(1 + misses, 6)) poll(JE);
+        /* Jellyfin Enhanced keeps an answer for as long as its setting says: asking it more often brings nothing new */
+        if (busy && !polling && now - polled > pace(JE) * 1000 * Math.min(1 + misses, 6) - 300) poll(JE);
         look();
         draw();
     }, 1000);

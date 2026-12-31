@@ -8602,6 +8602,45 @@ button.card.jf-way {
     opacity: 0;
 }
 
+/* Among the other posters it looks and sits like Jellyfin's own: on phones small in the corner, on computers in the
+   middle while the mouse is there. TVs have none */
+.layout-mobile .jf-way .jf-way-play {
+    right: 9.5px;
+    bottom: 9.5px;
+    width: 32px;
+    height: 32px;
+    background: rgba(0, 0, 0, .45);
+    color: rgb(var(--accent));
+    font-size: 21px;
+}
+
+.layout-desktop .jf-way .jf-way-play {
+    width: 48px;
+    height: 48px;
+    background: rgba(17, 17, 27, .78);
+    color: #fff;
+    font-size: 28px;
+}
+
+.layout-desktop .jf-way:not(:hover, :focus-visible) .jf-way-play {
+    opacity: 0;
+    transform: scale(.6);
+    transition-delay: 0s;
+}
+
+.layout-desktop .jf-way .jf-way-play:hover {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+.layout-tv .jf-way .jf-way-play {
+    display: none;
+}
+
+.jf-way .cardPadder {
+    background: none;
+}
+
 /* It has just arrived: one bright pass of light and a ring that fades */
 .jf-way-art.jf-fresh {
     animation: jf-way-ring 1.6s ease-out .3s;
