@@ -339,6 +339,21 @@
         changed.observe(text, { attributeFilter: ['class'] });
     }, true);
 
+    /* Jellyfin adds its answer to that button again each time it fills the page, which it does twice for a film with several
+       versions. Two answers open the text and close it again, so only the newest one counts. */
+    function answerOnce(page) {
+        var more = page.querySelector('.overview-expand'), add = EventTarget.prototype.addEventListener, last;
+        if (!more || more.jfOnce) return;
+        more.jfOnce = true;
+        more.addEventListener = function (type, answer) {
+            if (type === 'click') {
+                if (last) more.removeEventListener('click', last);
+                last = answer;
+            }
+            return add.apply(more, arguments);
+        };
+    }
+
     /* ---------- from season to season ---------- */
     function seasonBar(all, id) {
         var bar = document.createElement('nav');
@@ -494,6 +509,7 @@
             e.target.style.removeProperty('--jf-from');
             e.target.style.removeProperty('--jf-below');
             if (step) carryOver(e.target);
+            answerOnce(e.target);
             arrive(e.target, id);
         }
     }, true);
