@@ -29,6 +29,9 @@ public sealed class Settings : BasePluginConfiguration
     /// <summary>The names of its libraries in Jellyfin, one per line.</summary>
     public string SecondLibraries { get; set; } = "Filme\nSerien";
 
+    /// <summary>The ids of the people for whom the second language comes first, one per line.</summary>
+    public string SecondFirst { get; set; } = string.Empty;
+
     /// <summary>Whether somebody without an account there gets one with the first request.</summary>
     public bool SecondAccounts { get; set; }
 }
@@ -182,7 +185,8 @@ public sealed class SecondController(Second second, IUserManager users) : Contro
         var mine = Mine();
         if (mine.Count == 0) return Ok(new { On = false });
         var s = Second.Settings;
-        return Ok(new { On = true, First = s.FirstName, Name = s.SecondName, Mark = s.SecondMark, Libraries = second.Libraries().Select(l => l.ToString("N")), Account = s.SecondAccounts || await second.UserAsync(Me, false, ct).ConfigureAwait(false) != null });
+        var start = s.SecondFirst.Split('\n').Any(l => Guid.TryParse(l, out var id) && id == Me);
+        return Ok(new { On = true, Start = start, First = s.FirstName, Name = s.SecondName, Mark = s.SecondMark, Libraries = second.Libraries().Select(l => l.ToString("N")), Account = s.SecondAccounts || await second.UserAsync(Me, false, ct).ConfigureAwait(false) != null });
     }
 
     [HttpGet("Search")]

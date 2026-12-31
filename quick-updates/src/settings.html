@@ -14,7 +14,10 @@
       <div class="inputContainer" style="margin-top:1.5em"><input is="emby-input" type="text" id="quFirst" label="Name of the usual language"></div>
       <div class="inputContainer"><input is="emby-input" type="text" id="quName" label="Name of the second language"></div>
       <div class="inputContainer"><input is="emby-input" type="text" id="quMark" label="Mark on its posters" maxlength="4"></div>
-      <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="quAccounts"><span>Make an account there with somebody's first request</span></label>
+      <h3>People who get the second language first</h3>
+      <div id="quPeople" class="checkboxList"></div>
+      <div class="fieldDescription">For them the switch starts there each time the Request window opens, and it stands first.</div>
+      <label class="emby-checkbox-label" style="margin-top:1.5em"><input is="emby-checkbox" type="checkbox" id="quAccounts"><span>Make an account there with somebody's first request</span></label>
       <div class="fieldDescription">Otherwise people without one are told to ask you. The account gets that Seerr's default permissions.</div>
       <div style="margin-top:1.5em"><button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button></div>
     </form>
@@ -23,22 +26,28 @@
     (function () {
       var id = '5f0c1f39-0f5b-4b9e-9a5e-3a4d6c0b7e21', page = document.querySelector('#quickUpdatesPage'), $ = function (n) { return page.querySelector('#qu' + n); };
       var fields = { Url: 'SecondUrl', Key: 'SecondKey', First: 'FirstName', Name: 'SecondName', Mark: 'SecondMark' };
+      /* One box for each: what is saved, and its name */
+      function list(where, saved, all) {
+        var on = (saved || '').toLowerCase().split('\n').map(function (n) { return n.trim(); }), box = $(where);
+        box.textContent = '';
+        all.forEach(function (a) {
+          var l = document.createElement('label'), i;
+          l.innerHTML = '<input is="emby-checkbox" type="checkbox"><span></span>';
+          i = l.querySelector('input');
+          i.value = a[0];
+          i.checked = on.indexOf(a[0].toLowerCase()) >= 0;
+          l.querySelector('span').textContent = a[1];
+          box.appendChild(l);
+        });
+      }
+      function ticked(where) { return [].map.call($(where).querySelectorAll('input:checked'), function (i) { return i.value; }).join('\n'); }
       page.addEventListener('pageshow', function () {
         Dashboard.showLoadingMsg();
-        Promise.all([ApiClient.getPluginConfiguration(id), ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders'))]).then(function (r) {
+        Promise.all([ApiClient.getPluginConfiguration(id), ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders')), ApiClient.getUsers()]).then(function (r) {
           Object.keys(fields).forEach(function (f) { $(f).value = r[0][fields[f]] || ''; });
           $('Accounts').checked = r[0].SecondAccounts;
-          var on = (r[0].SecondLibraries || '').toLowerCase().split('\n').map(function (n) { return n.trim(); }), box = $('Libraries');
-          box.textContent = '';
-          r[1].filter(function (v) { return /^(movies|tvshows)$/.test(v.CollectionType || ''); }).forEach(function (v) {
-            var l = document.createElement('label'), i;
-            l.innerHTML = '<input is="emby-checkbox" type="checkbox"><span></span>';
-            i = l.querySelector('input');
-            i.value = v.Name;
-            i.checked = on.indexOf(v.Name.toLowerCase()) >= 0;
-            l.querySelector('span').textContent = v.Name;
-            box.appendChild(l);
-          });
+          list('Libraries', r[0].SecondLibraries, r[1].filter(function (v) { return /^(movies|tvshows)$/.test(v.CollectionType || ''); }).map(function (v) { return [v.Name, v.Name]; }));
+          list('People', r[0].SecondFirst, r[2].map(function (u) { return [u.Id, u.Name]; }));
         }).then(null, function () { $('Said').textContent = 'The settings could not be read. Reload the page.'; }).then(function () { Dashboard.hideLoadingMsg(); });
       });
       $('Test').addEventListener('click', function () {
@@ -52,7 +61,8 @@
         ApiClient.getPluginConfiguration(id).then(function (c) {
           Object.keys(fields).forEach(function (f) { c[fields[f]] = $(f).value.trim(); });
           c.SecondAccounts = $('Accounts').checked;
-          c.SecondLibraries = [].map.call(page.querySelectorAll('#quLibraries input:checked'), function (i) { return i.value; }).join('\n');
+          c.SecondLibraries = ticked('Libraries');
+          c.SecondFirst = ticked('People');
           return ApiClient.updatePluginConfiguration(id, c);
         }).then(Dashboard.processPluginConfigurationUpdateResult);
       });

@@ -7297,7 +7297,7 @@ html.jf-title {
 /* #####################################################################################################################
    REQUEST (requires request.js): a button in the bar, and the panel it opens
    ##################################################################################################################### */
-/* The button. Large and filled at first (jf-request-new on <html>), a plus later: request.js counts */
+/* The button. Large and filled on the home page (jf-request-new on <html>), a plus everywhere else */
 .jf-request-nav {
     display: inline-flex;
     align-items: center;
@@ -7388,6 +7388,7 @@ html.jf-title {
     @supports (anchor-name: --a) and (left: anchor(left)) {
         .layout-desktop.jf-request-has div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
             anchor-name: --jf-search;
+            transition: right .4s cubic-bezier(.3, .9, .3, 1), background-color .2s ease;
             right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 62px);
         }
 
@@ -7407,7 +7408,7 @@ html.jf-dock.jf-request-has {
     --dock-tabs: calc(var(--dock-w) - 2 * var(--dock-h) - 16px);
 }
 
-html.jf-dock.jf-request-has:not(.jf-dock-folded, .jf-dock-music):has(.jf-request-first:not(.jf-off)):not(:has(.jf-sheet-open)) {
+html.jf-dock.jf-request-has:not(.jf-dock-folded, .jf-dock-down, .jf-dock-music):has(.jf-request-first:not(.jf-off)):not(:has(.jf-sheet-open)) {
     --dock-tabs: calc(var(--dock-w) - var(--dock-h) - 8px);
 }
 
@@ -7427,7 +7428,7 @@ html.jf-dock.jf-request-has:not(.jf-dock-folded, .jf-dock-music):has(.jf-request
     transition: background-color .3s ease, color .3s ease, visibility 0s .5s;
 }
 
-html.jf-dock:not(.jf-dock-folded, .jf-dock-music) .jf-dock-bar:not(.jf-sheet-open):has(> .jf-request-first:not(.jf-off)) > .jf-request-nav.jf-dock {
+html.jf-dock:not(.jf-dock-folded, .jf-dock-down, .jf-dock-music) .jf-dock-bar:not(.jf-sheet-open):has(> .jf-request-first:not(.jf-off)) > .jf-request-nav.jf-dock {
     visibility: hidden;
     transition: none;
 }
@@ -7487,8 +7488,8 @@ html.jf-dock:not(.jf-dock-folded, .jf-dock-music) .jf-dock-bar:not(.jf-sheet-ope
     font-size: 27px;
 }
 
-/* One pass of light, once it is open */
-.jf-request-face::after {
+/* One pass of light, once it is open. Only the first time */
+.jf-shine > .jf-request-face::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -7501,7 +7502,7 @@ html.jf-dock:not(.jf-dock-folded, .jf-dock-music) .jf-dock-bar:not(.jf-sheet-ope
     to { transform: translateX(100%); }
 }
 
-:is(html.jf-dock-folded, .jf-sheet-open) .jf-request-first,
+:is(html.jf-dock-folded, html.jf-dock-down, .jf-sheet-open) .jf-request-first,
 .jf-request-first.jf-off {
     visibility: hidden;
     transform: translateY(calc(var(--dock-h) + 10px));
@@ -7509,20 +7510,20 @@ html.jf-dock:not(.jf-dock-folded, .jf-dock-music) .jf-dock-bar:not(.jf-sheet-ope
     transition: transform .36s cubic-bezier(.45, 0, .2, 1) .16s, visibility 0s .54s;
 }
 
-:is(html.jf-dock-folded, .jf-sheet-open) .jf-request-face,
+:is(html.jf-dock-folded, html.jf-dock-down, .jf-sheet-open) .jf-request-face,
 .jf-off > .jf-request-face {
     clip-path: inset(0 calc(var(--dock-h) + 8px) 0 calc(100% - 2 * var(--dock-h) - 8px) round 99px);
     transition: clip-path .4s cubic-bezier(.45, 0, .15, 1);
 }
 
 /* (request.js measures how far the plus is from its place) */
-:is(html.jf-dock-folded, .jf-sheet-open) .jf-request-face > span,
+:is(html.jf-dock-folded, html.jf-dock-down, .jf-sheet-open) .jf-request-face > span,
 .jf-off > .jf-request-face > span {
     transform: translateX(var(--way, 0px));
     transition: opacity .16s ease, transform .4s cubic-bezier(.45, 0, .15, 1);
 }
 
-:is(html.jf-dock-folded, .jf-sheet-open) .jf-request-face > :last-child,
+:is(html.jf-dock-folded, html.jf-dock-down, .jf-sheet-open) .jf-request-face > :last-child,
 .jf-off > .jf-request-face > :last-child {
     opacity: 0;
 }

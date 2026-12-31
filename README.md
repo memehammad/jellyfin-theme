@@ -205,8 +205,8 @@ and once more in `extras.js` for the dots in the settings.
 ## Requesting films and shows
 
 `request.js` puts a button into the bar, beside the search: on phones into the bar at the bottom, on TVs into the row of
-words. It is large and filled at first. Once somebody has used it, or has seen it on five visits, it is a small plus
-(remembered in the browser for each account). On computers a small hint points at it on the very first visit. It opens a panel that searches Seerr, shows what is popular
+words. On the home page it is large and filled, everywhere else a small plus. On phones the large one becomes the plus once the
+page is scrolled, and opens up again at the top. On computers a small hint points at it on the very first visit. It opens a panel that searches Seerr, shows what is popular
 there, and lists the user's own requests. A film is requested with one press, a show asks which seasons. What the library
 already has shows "Watch" instead. `glass.js` loads it, so there is nothing to add in Jellyfin.
 
@@ -254,7 +254,7 @@ Jellyfin Enhanced knows one of them; the other goes into the add-on: Dashboard >
 - Enter its address and API key, press "Test", tick its libraries ("Filme" and "Serien" are already ticked) and save. Its Sonarr and
   Radarr must be entered in Jellyfin Enhanced too, as for the first. No key reaches a browser other than on that settings page.
 - The Request window then has a switch, English | German. A title that is here in English can still be requested in German. The
-  switch stays as it was left. "My requests" has both.
+  switch stays as it was left. For people ticked under "People who get the second language first" it starts there each time. "My requests" has both.
 - Posters from the second Seerr have a mark (DE) and stand in its own libraries and their rows on the home page only.
 - People ask as themselves, with that Seerr's limits and approvals. It must know them: import the Jellyfin users there, or let the
   add-on do it with somebody's first request (off by default). Who can't see its libraries, or has a parental limit, gets no switch.

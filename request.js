@@ -66,15 +66,13 @@
     }
 
     /* ---------- the button in the bar ---------- */
-    /* Hard to miss at first: filled, with its words. Once somebody has used it, or had it before them on five visits, it is a
-       small plus. Kept in this browser, for each account */
-    var FIRST = 5, visit = '';
-    function known(change) {
-        var key = 'jfRequestKnown.' + window.ApiClient.getCurrentUserId(), n = 0;
-        try {
-            n = +localStorage.getItem(key) || 0;
-            if (change) localStorage.setItem(key, n = change(n));
-        } catch (e) { /* not allowed: it stays large */ }
+    /* Large, with its words, on the home page (jf-request-new). Everywhere else a small plus. On phones it also becomes the plus
+       once the page is scrolled, and opens up again at the top: that is in theme.css. Visits are kept in this browser for each
+       account, for the hint */
+    var visit = '', shone = false;
+    function visits() {
+        var key = 'jfRequestKnown.' + window.ApiClient.getCurrentUserId(), n = 1;
+        try { localStorage.setItem(key, n = (+localStorage.getItem(key) || 0) + 1); } catch (e) { return 0; }
         return n;
     }
     function button(kind) {
@@ -140,22 +138,21 @@
         }
         /* (Something of a plugin's came after it: the last word in the row is ours) */
         else if (at && at.kind === 'tab' && there.nextElementSibling) at.box.appendChild(there);
+        root.classList.toggle('jf-request-new', !!(at && home));
         /* One visit: the home page seen since Jellyfin was opened */
         if (at && home && visit !== user) {
             visit = user;
-            var times = known(function (n) { return n + 1; });
-            root.classList.toggle('jf-request-new', times <= FIRST);
-            if (times === 1 && at.kind === 'top') setTimeout(function () { hint(there); }, 1400);
+            if (visits() === 1 && at.kind === 'top') setTimeout(function () { hint(there); }, 1400);
         }
-        else if (at && visit !== user) root.classList.toggle('jf-request-new', known() < FIRST);
         if (there && at.kind === 'tab') { var tab = at.box.querySelector('.emby-tab-button'); if (tab) there.style.fontSize = getComputedStyle(tab).fontSize; }
         /* On phones it lies above the bar, and becomes the plus. On TVs, where the page starts further down, they stand
            below the first row: a remote starts on the first thing there is */
-        var words = document.querySelector('.jf-request-first'), want = at && at.kind !== 'top' && home && root.classList.contains('jf-request-new') && !root.classList.contains('jf-request-used');
+        var words = document.querySelector('.jf-request-first'), want = at && at.kind !== 'top' && home;
         var rows = want && at.kind === 'tab' && home.querySelector('.homeSectionsContainer'), first = rows && rows.querySelector(':scope > :not(.jf-request-first):not(.hide)');
         if (rows && !first) want = false;
         if (want && !words) {
             words = el('button', 'jf-request-first jf-off jf-still');
+            if (!shone) words.classList.add('jf-shine');
             var face = words.appendChild(el('span', 'jf-request-face'));
             face.appendChild(icon('add'));
             face.appendChild(el('span', '', 'Request a film or show'));
@@ -164,7 +161,8 @@
             measure(words);
             if (document.fonts) document.fonts.ready.then(function () { if (words.isConnected) measure(words); });
             /* The page comes first, then this */
-            setTimeout(function () { measure(words); words.getBoundingClientRect(); words.classList.remove('jf-off', 'jf-still'); }, rows ? 50 : 700);
+            setTimeout(function () { measure(words); words.getBoundingClientRect(); words.classList.remove('jf-off', 'jf-still'); }, rows ? 50 : shone ? 250 : 700);
+            shone = true;
         }
         else if (want) measure(words);
         if (want && rows && first.nextElementSibling !== words) rows.insertBefore(words, first.nextElementSibling);
@@ -207,28 +205,32 @@
         pick.hidden = true;
         pick.setAttribute('role', 'group');
         pick.setAttribute('aria-label', 'Language');
-        [false, true].forEach(function (t) {
-            pick.appendChild(el('button')).addEventListener('click', function () {
+        var words = [false, true].map(function (t) {
+            var b = pick.appendChild(el('button'));
+            b.addEventListener('click', function () {
                 if (two === t) return;
                 speak(t);
                 try { localStorage.setItem(choice, t ? '1' : ''); } catch (e) { /* not allowed: only for now */ }
                 load();
             });
+            return b;
         });
         function speak(t) {
             two = t;
-            pick.classList.toggle('jf-second', t);
+            pick.classList.toggle('jf-second', pick.lastChild === words[+t]);
             root.classList.toggle('jf-request-two', t);
-            [].forEach.call(pick.children, function (b, i) { b.setAttribute('aria-pressed', String(!!i === t)); });
+            words.forEach(function (b, i) { b.setAttribute('aria-pressed', String(!!i === t)); });
         }
         function languages(o) {
             if (panel !== me || !o) return;
             other = o;
-            pick.children[0].textContent = o.First;
-            pick.children[1].textContent = o.Name;
+            words[0].textContent = o.First;
+            words[1].textContent = o.Name;
+            /* For some it is the first one, each time the window opens (set in the add-on) */
+            if (o.Start) pick.insertBefore(words[1], words[0]);
             pick.hidden = false;
-            var last = '';
-            try { last = localStorage.getItem(choice); } catch (e) { /* the usual one */ }
+            var last = o.Start && o.Account;
+            if (!last) try { last = localStorage.getItem(choice); } catch (e) { /* the usual one */ }
             speak(two);
             /* (Not when somebody is typing already) */
             if (last && !two) { speak(true); load(); } else if (tab === 'mine') load();
@@ -640,16 +642,8 @@
             clearTimeout(lock);
             box.classList.remove('jf-on');
             setTimeout(function () { box.remove(); if (window.jfOnTheWay) window.jfOnTheWay.draw(); }, 260);
-            /* On phones the large one becomes the plus first, and that then goes quiet */
-            root.classList.add('jf-request-used');
-            addButton();
-            setTimeout(function () { root.classList.remove('jf-request-new', 'jf-request-used'); }, document.querySelector('.jf-dock-bar .jf-request-first') ? 620 : 0);
-            /* (The large button is on its way out: the focus goes on to what stays) */
-            if (before && before.classList.contains('jf-request-first')) before = before.parentNode && isTv() ? before.nextElementSibling && before.nextElementSibling.querySelector('.card') : document.querySelector('.jf-request-nav');
             var back = before;
             if (back && back.isConnected) back.focus({ preventScroll: true });
-            /* (Not there yet while the large one is still on its way) */
-            if (back && back.matches('.jf-dock')) setTimeout(function () { if (document.activeElement === document.body) back.focus({ preventScroll: true }); }, 650);
         }
         function close() {
             if (history.state && history.state.jfRequest === token) history.back(); else gone();
@@ -682,8 +676,6 @@
         if (from && from.width && before !== document.body) inner.style.transformOrigin = Math.round(from.left + from.width / 2) + 'px ' + Math.round(from.top + from.height / 2) + 'px';
         /* The page behind loses its scroll bar, and moves with that, only once it is out of sight */
         lock = setTimeout(function () { if (panel === me) root.classList.add('jf-request-lock'); }, 400);
-        /* Found: small from now on (behind the panel, so nothing moves before anybody's eyes) */
-        known(function () { return 99; });
         history.pushState(mark(), '', location.href);
         window.addEventListener('hashchange', gone);
         input.value = term || '';
