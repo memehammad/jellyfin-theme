@@ -423,7 +423,7 @@
         row.innerHTML = '<div class="listItem"><span class="material-icons listItemIcon listItemIcon-transparent flare" aria-hidden="true"></span>'
             + '<div class="listItemBody"><div class="listItemBodyText"></div></div></div>';
         function label() {
-            row.querySelector('.listItemBodyText').textContent = 'Light: ' + (chosen() ? 'On' : 'Off');
+            row.querySelector('.listItemBodyText').textContent = 'Light';
             row.setAttribute('aria-checked', String(chosen()));
         }
         row.addEventListener('click', function (e) {

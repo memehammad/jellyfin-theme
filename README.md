@@ -12,6 +12,8 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `banner-boost.js` | JavaScript Injector plugin, script "banner boost", pasted in, see below |
 | `light.js` | A light that shows where things happen, see below. Loaded by `glass/glass.js` |
 | `poster-warm.js` | Makes posters ready on the server ahead of time, see below. Loaded by `glass/glass.js` |
+| `extras.js` | Colour choice, search page, quick jump, music colours, see below. Loaded by `glass/glass.js` |
+| `phone-bar.js` | The floating bar at the bottom of phones, see below. Loaded by `glass/glass.js` |
 | `glass/` | Glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
@@ -164,11 +166,31 @@ runs for administrators, starts after a library was opened, and repeats after a 
 
 On a test server with two processor cores, a screen full of posters took 1.3 seconds the first time and 0.1 after that.
 
+## Extras
+
+`extras.js` is loaded by `glass.js`, so there is nothing to add in Jellyfin. It works with the glass on or off.
+
+- Colour: Settings (click your picture) has eight accent colours at the bottom, for that browser only.
+- Quick jump: Ctrl+K, on a Mac Cmd+K, opens a small search from any page except the video player. It finds titles, libraries
+  and settings. Arrow keys and Enter open one. Empty, it shows what you were watching.
+- Top bar on computers: the libraries are icons, with their names under the mouse. The page you are on shows its name, and so do
+  libraries that share an icon. Search is a field in the middle, in windows from 1100 pixels wide. On TVs the
+  tabs are words with a line under the one you are on.
+- Phones: a floating bar at the bottom with Home, Favorites, Libraries and search (`phone-bar.js`). It folds up while you scroll
+  down. Libraries opens Jellyfin's menu as a sheet above it. Tablets, TVs, the player and the dashboard keep Jellyfin's bar.
+- Search page: your last searches (kept in the browser, "Clear" removes them), and Jellyfin's suggestions as posters.
+- Titles you started show how much is left, in front of the year or the episode.
+- What is playing, and the lyrics: the colours of the cover fill the page. It is five by five dots enlarged, so it costs nothing while it stands.
+- TV guide: a line at the present time.
+
+In the TV layout the search page stays Jellyfin's own, and there is no quick jump.
+
 ## Changing colours
 
 The colours are at the top of the "ROOT VARIABLES" section in `theme.css`. When you change
-`--accent`, `--dark` or `--darkest`, change the matching `--jf-palette-*` values right below as
-well. Jellyfin's own header, toolbars and settings use those.
+`--dark` or `--darkest`, change the matching `--jf-palette-*` values right below as well: Jellyfin's own
+header, toolbars and settings use those. `--accent` is written twice, with and without commas (`--accent-channel`). The other colours to choose from are under "ACCENT COLOURS",
+and once more in `extras.js` for the dots in the settings.
 
 ## Good to know
 

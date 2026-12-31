@@ -507,10 +507,13 @@ div#reactRoot .MuiAppBar-root .MuiButton-startIcon .MuiSvgIcon-root {
     fill: currentColor !important;
 }
 
-/* 3. Hover State */
-div#reactRoot .MuiAppBar-root .MuiButton-root:hover {
-    color: rgb(var(--accent)) !important;
-    background-color: rgba(var(--accent), 0.15) !important;
+/* 3. Hover State (light, so it is not taken for the page you are on, which has the accent colour) */
+div#reactRoot .MuiAppBar-root .MuiButton-root:not(.MuiButton-contained):hover {
+    background-color: rgba(var(--text), 0.1) !important;
+}
+
+div#reactRoot .MuiAppBar-root .MuiButton-contained:hover {
+    filter: brightness(1.08);
 }
 
 /* 4. Active State (e.g. Current Tab via href matching or dynamic class) */
@@ -536,8 +539,8 @@ div#reactRoot header.MuiAppBar-root {
     background: rgba(var(--darkest), 0.75) !important;
     backdrop-filter: blur(15px) saturate(180%) !important;
     -webkit-backdrop-filter: blur(15px) saturate(180%) !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
-    border-bottom: 1px solid rgba(137, 180, 250, 0.1) !important;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22) !important;
+    border-bottom: 1px solid rgba(var(--text), 0.06) !important;
 }
 
 div#reactRoot .MuiToolbar-root {
@@ -552,9 +555,7 @@ div#reactRoot .MuiAppBar-root .MuiIconButton-root {
 }
 
 div#reactRoot .MuiAppBar-root .MuiIconButton-root:hover {
-    color: rgb(var(--accent)) !important;
-    background-color: rgba(var(--accent), 0.15) !important;
-    transform: scale(1.05);
+    background-color: rgba(var(--text), 0.1) !important;
 }
 
 div#reactRoot .MuiAppBar-root .MuiSvgIcon-root {
@@ -570,8 +571,7 @@ div#reactRoot .MuiAppBar-root .headerButton {
 }
 
 div#reactRoot .MuiAppBar-root .headerButton:hover {
-    color: rgb(var(--accent)) !important;
-    background-color: rgba(var(--accent), 0.15) !important;
+    background-color: rgba(var(--text), 0.1) !important;
 }
 
 /* Plugins' buttons (Jellyfin Enhanced) stand in the row like the others, without a ground of their own */
@@ -593,7 +593,194 @@ div#reactRoot .MuiToolbar-root:has([aria-controls="app-user-menu"]) {
     display: none !important;
 }
 
-/* 4. Touch Ripple Accent Tinting */
+/* 4. The page you are on. One mark slides from link to link; from pages without a link it comes out of the logo.
+      Browsers without anchor positioning show it without the slide. */
+div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-textPrimary {
+    color: rgb(var(--accent)) !important;
+    background-color: rgba(var(--accent), 0.16) !important;
+}
+
+@supports (anchor-name: --a) and (left: anchor(left)) {
+    div#reactRoot header.MuiAppBar-root .MuiStack-root:has(> a[href="#/"]) {
+        position: relative;
+        isolation: isolate;
+    }
+
+    div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-textPrimary {
+        anchor-name: --jf-here;
+        background-color: transparent !important;
+    }
+
+    div#reactRoot header.MuiAppBar-root .MuiStack-root:not(:has(> a.MuiButton-textPrimary)) > a[href="#/"] {
+        anchor-name: --jf-here;
+    }
+
+    div#reactRoot header.MuiAppBar-root .MuiStack-root:has(> a[href="#/"])::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        position-anchor: --jf-here;
+        top: anchor(top);
+        right: anchor(right);
+        bottom: anchor(bottom);
+        left: anchor(left);
+        border-radius: 99px;
+        background: rgba(var(--accent), 0.16);
+        transition: left .35s cubic-bezier(.3, .9, .3, 1), right .35s cubic-bezier(.3, .9, .3, 1), opacity .25s;
+        pointer-events: none;
+    }
+
+    div#reactRoot header.MuiAppBar-root .MuiStack-root:not(:has(> a.MuiButton-textPrimary))::before {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    div#reactRoot header.MuiAppBar-root .MuiStack-root::before,
+    div#reactRoot header.MuiAppBar-root .MuiStack-root > a::after {
+        transition: none;
+    }
+}
+
+/* 5. The buttons on the right: round, one size, one distance, whichever plugin they come from */
+div#reactRoot header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiBox-root :is(.MuiIconButton-root, .headerButton):not([aria-controls="app-user-menu"]) {
+    width: 40px !important;
+    height: 40px !important;
+    margin: 0 2px !important;
+    padding: 0 !important;
+    align-self: center;
+}
+
+.layout-mobile div#reactRoot header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiBox-root :is(.MuiIconButton-root, .headerButton):not([aria-controls="app-user-menu"]) {
+    margin: 0 !important;
+}
+
+/* (The banner's settings button is a picture) */
+div#reactRoot header.MuiAppBar-root .media-bar-settings-button img {
+    width: 22px !important;
+    height: 22px !important;
+    object-fit: contain;
+}
+
+div#reactRoot header.MuiAppBar-root [aria-controls="app-user-menu"] .MuiAvatar-root {
+    width: 34px;
+    height: 34px;
+    transition: box-shadow .2s;
+}
+
+div#reactRoot header.MuiAppBar-root [aria-controls="app-user-menu"]:is(:hover, :focus-visible, [aria-expanded="true"]) .MuiAvatar-root {
+    box-shadow: 0 0 0 2px rgb(var(--darkest)), 0 0 0 4px rgb(var(--accent));
+}
+
+div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-menu"]):focus-visible {
+    outline: 2px solid rgb(var(--accent)) !important;
+    outline-offset: -2px;
+}
+
+/* 6. The menu is icons, and only the page you are on has its name beside it. The names come up under the mouse, and stay
+      visible where two libraries have the same icon (both from extras.js; without it the browser shows nothing extra). */
+.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) {
+    width: 44px;
+    min-width: 44px;
+    height: 40px;
+    padding: 0 !important;
+    font-size: 0 !important;
+}
+
+.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) .MuiButton-startIcon {
+    margin: 0 !important;
+}
+
+.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"]) .MuiButton-startIcon > .MuiSvgIcon-root {
+    font-size: 22px !important;
+}
+
+.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-name]:not(.MuiButton-textPrimary, [data-jf-twin])::after {
+    content: attr(data-jf-name);
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 6px);
+    left: 50%;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: rgb(var(--dark));
+    box-shadow: inset 0 0 0 1px rgba(var(--text), .1), 0 4px 16px rgba(0, 0, 0, .4);
+    color: rgb(var(--text));
+    font-size: 13px;
+    line-height: 1.2;
+    opacity: 0;
+    translate: -50% -4px;
+    transition: opacity .15s, translate .15s;
+    pointer-events: none;
+}
+
+.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-name]:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    translate: -50% 0;
+}
+
+/* 7. Search is a field in the middle. It gives way to the menu on its left and to the buttons on its right.
+      The key comes from extras.js, which opens the quick jump with it. */
+@media (min-width: 1100px) {
+    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+        position: absolute;
+        left: calc(50% - min(220px, 13vw));
+        right: calc(50% - min(220px, 13vw));
+        justify-content: flex-start;
+        gap: 10px;
+        width: auto !important;
+        min-width: 40px;
+        height: 38px !important;
+        margin: 0 !important;
+        padding: 0 14px !important;
+        overflow: hidden;
+        font-size: 14px;
+        white-space: nowrap;
+        background-color: rgba(var(--text), 0.07) !important;
+        box-shadow: inset 0 0 0 1px rgba(var(--text), 0.08);
+    }
+
+    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]:hover {
+        background-color: rgba(var(--text), 0.12) !important;
+    }
+
+    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] > .MuiSvgIcon-root {
+        flex: none;
+        font-size: 20px;
+    }
+
+    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::before {
+        content: attr(aria-label);
+        order: 1;
+        flex: 1;
+        text-align: start;
+        opacity: .7;
+    }
+
+    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::after {
+        content: var(--jf-jump-key, "");
+        order: 2;
+        font-size: 12px;
+        opacity: .5;
+    }
+
+    @supports (anchor-name: --a) and (left: anchor(left)) {
+        .layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root:has(> a[href="#/"]) {
+            anchor-name: --jf-menu;
+        }
+
+        .layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root + .MuiBox-root > :first-child:not([href^="#/search"]) {
+            anchor-name: --jf-buttons;
+        }
+
+        .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+            left: max(50% - min(220px, 13vw), anchor(--jf-menu right, 0px) + 16px);
+            right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 16px);
+        }
+    }
+}
+
+/* 8. Touch Ripple Accent Tinting */
 div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
     background-color: rgba(var(--accent), 0.4) !important;
 }
@@ -622,7 +809,8 @@ div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
    ##################################################################################################################### */
 :root {
     --accent: 238, 153, 160;
-    --accentrgba: rgba(238, 153, 160, 1);
+    --accent-channel: 238 153 160; /* the same without commas */
+    --accentrgba: rgb(var(--accent));
     --accent-off: 69, 71, 90;
     --dark: 30, 30, 46;
     --darkest: 24, 24, 37;
@@ -663,18 +851,18 @@ div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
    Without it those parts stay in the stock blue and grey. */
 :root[data-theme] {
     --jf-palette-primary-main: rgb(var(--accent));
-    --jf-palette-primary-light: rgb(244, 184, 189);
-    --jf-palette-primary-dark: rgb(214, 128, 136);
+    --jf-palette-primary-light: color-mix(in srgb, rgb(var(--accent)), #fff 30%);
+    --jf-palette-primary-dark: color-mix(in srgb, rgb(var(--accent)), #000 12%);
     --jf-palette-primary-contrastText: rgb(var(--darkest));
-    --jf-palette-primary-mainChannel: 238 153 160;
-    --jf-palette-primary-lightChannel: 244 184 189;
-    --jf-palette-primary-darkChannel: 214 128 136;
+    --jf-palette-primary-mainChannel: var(--accent-channel);
+    --jf-palette-primary-lightChannel: var(--accent-channel);
+    --jf-palette-primary-darkChannel: var(--accent-channel);
     --jf-palette-primary-contrastTextChannel: 24 24 37;
     --jf-palette-secondary-main: rgb(var(--accent));
-    --jf-palette-secondary-light: rgb(244, 184, 189);
-    --jf-palette-secondary-dark: rgb(214, 128, 136);
+    --jf-palette-secondary-light: color-mix(in srgb, rgb(var(--accent)), #fff 30%);
+    --jf-palette-secondary-dark: color-mix(in srgb, rgb(var(--accent)), #000 12%);
     --jf-palette-secondary-contrastText: rgb(var(--darkest));
-    --jf-palette-secondary-mainChannel: 238 153 160;
+    --jf-palette-secondary-mainChannel: var(--accent-channel);
     --jf-palette-background-default: rgb(var(--darkest));
     --jf-palette-background-defaultChannel: 24 24 37;
     --jf-palette-background-paper: rgb(var(--dark));
@@ -3542,15 +3730,1425 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
     flex-wrap: wrap;
 }
 
-/* The menu runs into the icons on the right before Jellyfin folds it away (below 900px) */
-@media (min-width: 900px) and (max-width: 1099px) {
-    .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root .MuiButton-root:not([href="#/"]) {
-        padding-left: 7px !important;
-        padding-right: 7px !important;
+/* #####################################################################################################################
+   ONE FONT
+   Jellyfin's own text was Noto Sans and the theme's Inter, side by side. Chinese, Japanese and Korean keep Jellyfin's order.
+   ##################################################################################################################### */
+html:not(:lang(zh), :lang(ja), :lang(ko)) {
+    font-family: Inter, "Noto Sans", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", "Noto Sans TC", "Noto Sans HK", sans-serif;
+}
+
+:is(.MuiTypography-root, .MuiInputBase-root, .MuiInputBase-input, .MuiFormLabel-root, .MuiFormHelperText-root, .MuiButtonBase-root):not(.material-icons) {
+    font-family: inherit;
+}
+
+.sectionTitle,
+header .MuiTypography-h2,
+.userPreferencesPage h2.MuiTypography-root {
+    font-weight: 600;
+    letter-spacing: -.01em;
+}
+
+/* #####################################################################################################################
+   ACCENT COLOURS  (requires extras.js, which sets data-jf-accent from the colour chosen in the settings)
+   Everything else follows from --accent, see ROOT VARIABLES.
+   ##################################################################################################################### */
+:root[data-jf-accent="peach"] { --accent: 250, 179, 135; --accent-channel: 250 179 135; }
+:root[data-jf-accent="gold"] { --accent: 240, 212, 148; --accent-channel: 240 212 148; }
+:root[data-jf-accent="mint"] { --accent: 158, 219, 160; --accent-channel: 158 219 160; }
+:root[data-jf-accent="sky"] { --accent: 134, 211, 230; --accent-channel: 134 211 230; }
+:root[data-jf-accent="blue"] { --accent: 140, 180, 250; --accent-channel: 140 180 250; }
+:root[data-jf-accent="lavender"] { --accent: 183, 189, 248; --accent-channel: 183 189 248; }
+:root[data-jf-accent="mauve"] { --accent: 203, 166, 247; --accent-channel: 203 166 247; }
+
+.jf-accents {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-inline-start: auto;
+}
+
+.jf-accents > button {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+}
+
+.jf-accents > button::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    background: var(--c);
+    transition: inset .2s ease;
+}
+
+.jf-accents > button[aria-checked="true"] {
+    box-shadow: inset 0 0 0 2px var(--c);
+}
+
+.jf-accents > button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+}
+
+/* #####################################################################################################################
+   FIELDS AND BUTTONS IN FORMS
+   Drop-down lists had the colour of the page and looked like loose text; the password field of the sign-in page could not
+   be seen at all. Title pages are left out: they have rules of their own.
+   ##################################################################################################################### */
+:root {
+    --field: rgba(205, 214, 244, .08);
+    --field-line: rgba(205, 214, 244, .16);
+}
+
+:is(.page:not(.itemDetailPage), .dialog) :is(.emby-input, .emby-select-withcolor, .emby-textarea):not(.searchfields-txtSearch) {
+    border: 0 !important;
+    border-radius: var(--rounding) !important;
+    background-color: var(--field) !important;
+    box-shadow: inset 0 0 0 1px var(--field-line);
+    backdrop-filter: none !important;
+    color: rgb(var(--text)) !important;
+    padding: .62em .8em !important;
+    transition: box-shadow .15s ease;
+}
+
+:is(.page:not(.itemDetailPage), .dialog) .emby-select-withcolor {
+    padding-inline-end: 2.4em !important;
+    text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23a6adc8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right .7em center !important;
+}
+
+[dir="rtl"] :is(.page:not(.itemDetailPage), .dialog) .emby-select-withcolor {
+    background-position: left .7em center !important;
+}
+
+/* Jellyfin's arrow hangs from the top of the label and missed the field when the label took two lines */
+:is(.page:not(.itemDetailPage), .dialog) .emby-select-withcolor + .selectArrowContainer {
+    display: none;
+}
+
+:is(.page:not(.itemDetailPage), .dialog) :is(.emby-input, .emby-select-withcolor, .emby-textarea):not(.searchfields-txtSearch):hover {
+    box-shadow: inset 0 0 0 1px rgba(205, 214, 244, .3);
+}
+
+:is(.page:not(.itemDetailPage), .dialog) :is(.emby-input, .emby-select-withcolor, .emby-textarea):not(.searchfields-txtSearch):focus {
+    box-shadow: inset 0 0 0 2px rgb(var(--accent));
+}
+
+:is(.page:not(.itemDetailPage), .dialog) .emby-select-withcolor > option {
+    background: rgb(var(--dark));
+    color: rgb(var(--text));
+}
+
+.page:not(.itemDetailPage) :is(.inputLabel, .selectLabel, .textareaLabel) {
+    margin-bottom: .4em;
+}
+
+/* The newer settings (Display) draw their fields with other elements */
+.page:not(.itemDetailPage) .MuiFilledInput-root.MuiFilledInput-root {
+    border-radius: var(--rounding);
+    background-color: var(--field);
+    box-shadow: inset 0 0 0 1px var(--field-line);
+}
+
+.page:not(.itemDetailPage) .MuiFilledInput-root.Mui-focused {
+    box-shadow: inset 0 0 0 2px rgb(var(--accent));
+}
+
+.page:not(.itemDetailPage) .MuiFilledInput-root::before,
+.page:not(.itemDetailPage) .MuiFilledInput-root::after {
+    display: none;
+}
+
+/* One coloured button per form, the one that does it. Cancel, Reset and the like step back; their label was white on pink. */
+:is(.page:not(.itemDetailPage), .dialog) .raised.button-submit {
+    background: rgb(var(--accent)) !important;
+    color: rgb(var(--darkest)) !important;
+    font-weight: 600;
+}
+
+:is(.page:not(.itemDetailPage), .dialog) .raised.button-submit:hover {
+    background: color-mix(in srgb, rgb(var(--accent)), #fff 22%) !important;
+}
+
+:is(.page:not(.itemDetailPage), .dialog) .raised:not(.button-submit, .homeLibraryButton, .button-delete) {
+    background: rgba(205, 214, 244, .12) !important;
+    color: rgb(var(--text)) !important;
+    font-weight: 600;
+}
+
+:is(.page:not(.itemDetailPage), .dialog) .raised:not(.button-submit, .homeLibraryButton, .button-delete):hover {
+    background: rgba(205, 214, 244, .2) !important;
+}
+
+/* #####################################################################################################################
+   SETTINGS
+   ##################################################################################################################### */
+html:not(.layout-tv) .userPreferencesPage form .verticalSection:not(.verticalSection .verticalSection),
+html:not(.layout-tv) #userProfilePage form {
+    padding: 1.3em 1.4em 1.5em !important;
+    margin-block: 0 1.2em !important;
+    border-radius: 20px;
+    background: rgba(205, 214, 244, .035);
+    box-shadow: inset 0 0 0 1px rgba(205, 214, 244, .06);
+}
+
+html:not(.layout-tv) .userPreferencesPage:not(#userProfilePage) {
+    padding-top: 1.6em !important;
+}
+
+html:not(.layout-tv) .userPreferencesPage form > .checkboxContainer {
+    padding-inline: 1.4em;
+}
+
+html:not(.layout-tv) #userProfilePage :is(form, .readOnlyContent) {
+    margin-inline: auto !important;
+}
+
+html:not(.layout-tv) .userPreferencesPage form .sectionTitle {
+    margin-top: 0;
+}
+
+/* The list of settings: one panel, each line with an arrow or a switch at its end */
+#myPreferencesMenuPage .verticalSection {
+    margin-bottom: 1.4em;
+}
+
+#myPreferencesMenuPage .verticalSection > .listItem-border {
+    display: block;
+    border-radius: 0 !important;
+    background: rgba(205, 214, 244, .045);
+}
+
+#myPreferencesMenuPage .verticalSection > .headerUsername ~ .listItem-border:not(.hide),
+#myPreferencesMenuPage .verticalSection > .sectionTitle ~ .listItem-border:not(.hide) {
+    margin-bottom: 1px !important;
+}
+
+#myPreferencesMenuPage .verticalSection > .sectionTitle + .listItem-border {
+    border-radius: 18px 18px 0 0 !important;
+}
+
+#myPreferencesMenuPage .verticalSection > .listItem-border:last-child {
+    border-radius: 0 0 18px 18px !important;
+}
+
+#myPreferencesMenuPage .verticalSection > .sectionTitle + .listItem-border:last-child {
+    border-radius: 18px !important;
+}
+
+#myPreferencesMenuPage .listItem.listItem {
+    margin: 0;
+    padding: .55em 1em;
+    border-radius: inherit !important;
+    transition: background-color .15s ease;
+}
+
+#myPreferencesMenuPage .listItem .listItemIcon.listItemIcon {
+    flex: none;
+    box-sizing: border-box;
+    width: 36px !important;
+    height: 36px !important;
+    margin: 0 !important;
+    margin-inline-end: .9em !important;
+    padding: 0;
+    border-radius: 11px !important;
+    font-size: 20px !important;
+    line-height: 36px !important;
+    text-align: center;
+    color: rgb(var(--accent));
+    background: rgba(var(--accent), .13);
+}
+
+#myPreferencesMenuPage .listItem:hover {
+    color: rgb(var(--text)) !important;
+    background: rgba(var(--accent), .14) !important;
+}
+
+#myPreferencesMenuPage a.listItem-border:not([role="switch"]) .listItem::after {
+    content: "chevron_right";
+    margin-inline-start: auto;
+    font: 22px/1 "Material Icons Round";
+    font-feature-settings: "liga";
+    opacity: .45;
+}
+
+[dir="rtl"] #myPreferencesMenuPage a.listItem-border:not([role="switch"]) .listItem::after {
+    transform: scaleX(-1);
+}
+
+#myPreferencesMenuPage [role="switch"] .listItem::after {
+    content: "";
+    flex: none;
+    box-sizing: border-box;
+    width: 46px;
+    height: 28px;
+    margin-inline-start: auto;
+    border-radius: 99px;
+    background: radial-gradient(circle at center, #fff 9.5px, transparent 10.5px) -9px 0 / 100% 100% no-repeat rgba(205, 214, 244, .2);
+    transition: background-position .25s cubic-bezier(.3, 1.3, .5, 1), background-color .2s;
+}
+
+#myPreferencesMenuPage [role="switch"][aria-checked="true"] .listItem::after {
+    background-position: 9px 0;
+    background-color: rgb(var(--accent));
+}
+
+@media (max-width: 560px) {
+    #myPreferencesMenuPage .listItem:has(.jf-accents) {
+        flex-wrap: wrap;
     }
 
-    .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root .MuiButton-root:not([href="#/"]) .MuiButton-startIcon {
-        display: none !important;
+    .jf-accents {
+        flex-basis: 100%;
+        justify-content: space-between;
+        margin-top: .3em;
+    }
+}
+
+/* TV: sizes that follow the text, and a marked line that is round on all sides */
+.layout-tv #myPreferencesMenuPage .listItem .listItemIcon.listItemIcon {
+    width: 1.8em !important;
+    height: 1.8em !important;
+    font-size: 1.25em !important;
+    line-height: 1.8em !important;
+}
+
+.layout-tv #myPreferencesMenuPage a.listItem-border:not([role="switch"]) .listItem::after {
+    font-size: 1.4em;
+}
+
+.layout-tv #myPreferencesMenuPage .verticalSection > .listItem-border.listItem-border:focus {
+    border-radius: 16px !important;
+}
+
+.layout-tv #myPreferencesMenuPage .listItem-border:focus .listItemIcon {
+    color: inherit;
+}
+
+/* #####################################################################################################################
+   SIGN IN
+   ##################################################################################################################### */
+html:not(.layout-tv) #loginPage .padded-left.padded-right.padded-bottom-page {
+    padding: 1.6em 2em 2em !important;
+    border-radius: 28px;
+    background: rgba(var(--darkest), .72);
+    box-shadow: inset 0 0 0 1px rgba(205, 214, 244, .1), 0 24px 70px rgba(0, 0, 0, .45);
+    backdrop-filter: blur(24px) saturate(140%);
+}
+
+html:not(.layout-tv) #loginPage form {
+    padding-top: .4em;
+}
+
+#loginPage .sectionTitle {
+    font-size: 1.6em;
+}
+
+#loginPage .raised.block {
+    min-height: 3em;
+    border-radius: 14px !important;
+}
+
+/* People as round pictures, if the server shows who can sign in */
+#loginPage #divUsers .cardImageContainer,
+#loginPage #divUsers .cardScalable {
+    border-radius: 50% !important;
+}
+
+/* #####################################################################################################################
+   SEARCH
+   ##################################################################################################################### */
+#searchPage .searchFields {
+    padding-top: 1.6em;
+}
+
+#searchPage .searchFieldsInner {
+    width: min(100%, 42em);
+}
+
+#searchPage .searchFieldsInner > .searchfields-icon {
+    display: none; /* the field has its own */
+}
+
+#searchPage .inputContainer {
+    position: relative;
+}
+
+#searchPage .inputContainer > .inputLabel {
+    display: none;
+}
+
+#searchPage .searchfields-txtSearch {
+    width: 100%;
+    height: 54px;
+    margin: 0;
+    padding: 0 1.2em 0 3.2em !important;
+    border: 0 !important;
+    border-radius: 99px !important;
+    background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23a6adc8' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E") 1.1em center no-repeat !important;
+    box-shadow: inset 0 0 0 1px var(--field-line);
+    backdrop-filter: none !important;
+    font-size: 1.1em;
+    color: rgb(var(--text));
+    transition: box-shadow .15s ease;
+}
+
+#searchPage .searchfields-txtSearch:focus {
+    box-shadow: inset 0 0 0 2px rgb(var(--accent)), 0 6px 34px rgba(var(--accent), .13);
+}
+
+.layout-tv #searchPage .searchfields-txtSearch {
+    height: 2.8em;
+    padding-left: 2.8em !important;
+    background-size: 1.2em !important;
+}
+
+/* The magnifier of KefinTweaks lies over the field's right end and starts the search */
+#searchPage .input-wrapper {
+    position: relative;
+}
+
+#searchPage .input-wrapper > .searchfields-icon {
+    display: none;
+}
+
+#searchPage .smart-search-buttons {
+    margin-top: 14px;
+}
+
+#searchPage .smart-search-btn.smart-search-btn {
+    margin: 0;
+    padding: .55em 1.1em;
+    border-radius: 99px;
+    font-weight: 600;
+    background: var(--field);
+    color: rgb(var(--text));
+}
+
+#searchPage .smart-search-btn.smart-search-btn.active {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+/* The start of the search page (extras.js): last searches and Jellyfin's own suggestions with their pictures */
+.jf-search-start {
+    display: none;
+    box-sizing: border-box;
+    width: min(100%, 84em);
+    margin: 1.6em auto 0;
+    padding: 0 3.3%;
+}
+
+#searchPage:has(> .searchSuggestions:not([style*="none"])) .jf-search-start {
+    display: block;
+}
+
+#searchPage:has(.jf-search-tiles > a) > .searchSuggestions {
+    position: absolute;
+    visibility: hidden;
+    height: 0;
+    overflow: hidden;
+}
+
+.jf-search-start h2 {
+    margin: 1.2em 0 .7em;
+    font-size: 1.15em;
+    font-weight: 600;
+}
+
+.jf-search-recent {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.jf-search-recent > button {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: .55em 1.1em;
+    border: 0;
+    border-radius: 99px;
+    font: inherit;
+    font-weight: 500;
+    color: rgb(var(--text));
+    background: var(--field);
+    cursor: pointer;
+    transition: background-color .15s ease;
+}
+
+.jf-search-recent > button.jf-forget {
+    background: none;
+    opacity: .65;
+}
+
+.jf-search-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(clamp(96px, 12vw, 150px), 1fr));
+    gap: 1.1em 14px;
+    padding-bottom: 6em;
+}
+
+.jf-search-tiles > a {
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    font-size: .92em;
+}
+
+.jf-search-tiles > a > span {
+    display: block;
+    margin-top: .5em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.jf-search-tiles > a > i {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--rounding);
+    background: linear-gradient(150deg, rgba(var(--accent), .22), rgba(205, 214, 244, .07)) center / cover;
+    font-size: 40px;
+    color: rgba(255, 255, 255, .5);
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.jf-search-tiles > a.jf-square > i {
+    aspect-ratio: 1;
+    margin-top: 50%;
+}
+
+@media (hover: hover) {
+    .jf-search-tiles > a:hover > i {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, .45);
+    }
+
+    .jf-search-recent > button:hover {
+        background: rgba(var(--accent), .25);
+    }
+}
+
+.jf-search-tiles > a:focus-visible,
+.jf-search-recent > button:focus-visible {
+    outline: none;
+}
+
+.jf-search-tiles > a:focus-visible > i,
+.jf-search-recent > button:focus-visible {
+    box-shadow: 0 0 0 3px rgb(var(--accent));
+}
+
+/* #####################################################################################################################
+   QUICK JUMP  (extras.js, Ctrl+K or Cmd+K)
+   ##################################################################################################################### */
+.jf-jump {
+    width: min(40em, calc(100vw - 24px));
+    max-height: min(42em, 76vh);
+    margin: 11vh auto auto;
+    padding: 0;
+    border: 0;
+    border-radius: 22px;
+    overflow: hidden;
+    color: rgb(var(--text));
+    background: rgb(var(--dark));
+    box-shadow: inset 0 0 0 1px rgba(205, 214, 244, .12), 0 30px 90px rgba(0, 0, 0, .6);
+    font-size: 15px;
+}
+
+.jf-jump[open] {
+    display: flex;
+    flex-direction: column;
+    animation: jf-jump .18s cubic-bezier(.2, .9, .3, 1);
+}
+
+@keyframes jf-jump {
+    from { opacity: 0; transform: translateY(-10px) scale(.98); }
+}
+
+.jf-jump::backdrop {
+    background: rgba(0, 0, 0, .5);
+}
+
+.jf-jump input {
+    flex: none;
+    height: 60px;
+    padding: 0 22px;
+    border: 0;
+    outline: 0;
+    font: inherit;
+    font-size: 18px;
+    color: inherit;
+    background: none;
+    box-shadow: 0 1px rgba(205, 214, 244, .1);
+}
+
+.jf-jump input::placeholder {
+    color: rgba(205, 214, 244, .5);
+}
+
+.jf-jump-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px;
+}
+
+.jf-jump-list > h3 {
+    margin: 10px 14px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: .6;
+}
+
+.jf-jump-list > p {
+    margin: 22px;
+    text-align: center;
+    opacity: .7;
+}
+
+.jf-jump-list > a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 7px 12px;
+    border-radius: 13px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.jf-jump-list > a.jf-on {
+    background: rgba(var(--accent), .18);
+}
+
+.jf-jump-list > a > i {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    font-size: 20px;
+    color: rgb(var(--accent));
+    background: rgba(var(--accent), .13) center / cover;
+}
+
+.jf-jump-list > a > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+.jf-jump-list > a > small {
+    flex: none;
+    font-size: 13px;
+    opacity: .6;
+}
+
+/* #####################################################################################################################
+   MUSIC: WHAT IS PLAYING  (the colours behind it come from extras.js)
+   ##################################################################################################################### */
+.jf-music-glow {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .8s ease;
+}
+
+.jf-music-glow.jf-on {
+    opacity: .5;
+}
+
+:is(#nowPlayingPage, #lyricPage) > :not(.jf-music-glow) {
+    position: relative;
+}
+
+.nowPlayingPageImage.nowPlayingPageImage {
+    box-shadow: 0 18px 60px rgba(0, 0, 0, .45);
+}
+
+.nowPlayingPage .btnPlayPause > .material-icons {
+    color: rgb(var(--accent));
+}
+
+.nowPlayingPage .nowPlayingSongName {
+    font-size: 1.5em;
+    letter-spacing: -.01em;
+}
+
+.nowPlayingPage :is(.nowPlayingAlbum, .nowPlayingArtist) .button-link {
+    color: rgba(var(--text), .8) !important;
+    font-weight: 500;
+}
+
+.nowPlayingPage .playlist .listItem {
+    margin: 0;
+    padding: .25em .8em;
+}
+
+/* The cover was cut off by the top bar */
+.layout-desktop .nowPlayingPage .remoteControlContent {
+    padding-top: 2.4em;
+}
+
+/* Wide windows: cover and controls stand still on the left, the songs to come run past on the right */
+@media (min-width: 1000px) {
+    .layout-desktop .nowPlayingPage .remoteControlContent {
+        display: grid;
+        grid-template-columns: minmax(0, min(27em, 34vw)) minmax(0, 1fr);
+        column-gap: clamp(2.5em, 5vw, 6em);
+        align-items: start;
+    }
+
+    .layout-desktop .nowPlayingPage .nowPlayingInfoContainer {
+        position: sticky;
+        top: 6em;
+        grid-column: 1;
+        grid-row: 1 / span 3;
+        flex-direction: column;
+        gap: 1.4em;
+    }
+
+    .layout-desktop .nowPlayingPage .nowPlayingPageImageContainer {
+        width: min(100%, 52vh);
+        margin: 0 auto;
+    }
+
+    .layout-desktop .nowPlayingPage :is(.remoteControlSection, .playlistSection) {
+        grid-column: 2;
+        margin-top: 0;
+    }
+
+    .layout-desktop .nowPlayingPage .nowPlayingInfoControls {
+        width: 100%;
+        margin: 0;
+    }
+
+    .layout-desktop .nowPlayingPage .nowPlayingInfoContainerMedia {
+        width: 100%;
+        text-align: center;
+    }
+
+    .layout-desktop .nowPlayingPage .nowPlayingButtonsContainer {
+        flex-direction: column;
+        align-items: center;
+        gap: .4em;
+    }
+
+    .layout-desktop .nowPlayingPage .nowPlayingInfoButtons {
+        font-size: 1.15em;
+    }
+
+    .layout-desktop .nowPlayingPage .btnPlayPause {
+        font-size: 1.7em;
+    }
+
+    .layout-desktop .nowPlayingPage .nowPlayingSecondaryButtons {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+/* Words of the song: the line that is sung stands out */
+#lyricPage .lyricsLine {
+    font-size: clamp(1.4rem, 2.6vw, 2.3rem);
+    font-weight: 700;
+    letter-spacing: -.02em;
+}
+
+/* The bar with the music at the bottom: its line of time lies on the edge, thin until the mouse comes near */
+.nowPlayingBarPositionContainer .mdl-slider-background-flex {
+    height: 4px;
+    margin-top: -2px;
+    border-radius: 0 !important;
+    backdrop-filter: none !important;
+}
+
+.nowPlayingBar .nowPlayingImage {
+    border-radius: 8px;
+    background-size: cover;
+    width: 3.2em;
+    height: 3.2em;
+    margin-inline-start: .7em;
+}
+
+.nowPlayingBarText > div:first-child {
+    font-weight: 600;
+}
+
+.nowPlayingBarSecondaryText {
+    opacity: .7;
+}
+
+/* #####################################################################################################################
+   LIVE TV
+   ##################################################################################################################### */
+/* The days above the guide are tabs too, and had got the icons of the home page's tabs */
+.emby-tab-button.guide-date-tab-button::before {
+    content: none !important;
+}
+
+.emby-tab-button.guide-date-tab-button {
+    height: auto !important;
+    padding: .5em 1.1em !important;
+    line-height: 1.25;
+}
+
+.emby-tab-button.guide-date-tab-button .emby-button-foreground {
+    display: block !important;
+    margin: 0;
+    padding: 0;
+    font-size: 1em;
+}
+
+.emby-tab-button-active.guide-date-tab-button .emby-button-foreground {
+    color: rgb(var(--darkest)) !important;
+    font-weight: 600;
+}
+
+:is(.channelPrograms, .guide-channelHeaderCell) {
+    border-color: transparent !important;
+}
+
+.guide-channelHeaderCell {
+    font-weight: 600;
+}
+
+.guide-channelHeaderCell .guideChannelName:last-child {
+    max-width: none;
+}
+
+.guide-channelHeaderCell .guideChannelNumber {
+    flex: none;
+    padding: 0 .8em;
+    font-size: 1em;
+    opacity: .6;
+}
+
+/* Every programme is a tile. The gap comes from the border, so that the times stay exact. */
+.programCell.programCell {
+    border: solid transparent !important;
+    border-width: 3px 0 3px 4px !important;
+    border-radius: 14px !important;
+    background-clip: padding-box !important;
+    background-color: rgba(205, 214, 244, .055) !important;
+    transition: background-color .15s ease;
+}
+
+.programCell.programCell-active {
+    background-color: rgba(var(--accent), .2) !important;
+}
+
+/* The guide's own option for coloured kinds, in colours of this theme */
+.programCell.programCell-kids { background-color: rgba(134, 211, 230, .26) !important; }
+.programCell.programCell-movie { background-color: rgba(203, 166, 247, .26) !important; }
+.programCell.programCell-news { background-color: rgba(158, 219, 160, .24) !important; }
+.programCell.programCell-sports { background-color: rgba(140, 180, 250, .28) !important; }
+
+.programCell.programCell:hover {
+    background-color: rgba(var(--accent), .32) !important;
+}
+
+.programCell.programCell:focus-visible {
+    background-color: rgb(var(--accent)) !important;
+    color: rgb(var(--darkest)) !important;
+}
+
+.programGrid {
+    position: relative;
+}
+
+/* TV: the days lay half under the tabs */
+.layout-tv .tvguide .tvGuideHeader {
+    padding-top: 1.6em;
+}
+
+/* Now (extras.js) */
+.jf-now {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: rgb(var(--accent));
+    box-shadow: 0 0 10px rgba(var(--accent), .8);
+    pointer-events: none;
+}
+
+/* #####################################################################################################################
+   CARDS WITHOUT A PICTURE
+   They were light grey slabs, the brightest thing on the page.
+   ##################################################################################################################### */
+.defaultCardBackground.defaultCardBackground {
+    --a: var(--accent);
+    background: linear-gradient(150deg, rgba(var(--a), .3), rgba(var(--a), .07) 75%) rgb(var(--dark));
+}
+
+.defaultCardBackground.defaultCardBackground2 { --a: 203, 166, 247; }
+.defaultCardBackground.defaultCardBackground3 { --a: 140, 180, 250; }
+.defaultCardBackground.defaultCardBackground4 { --a: 134, 211, 230; }
+.defaultCardBackground.defaultCardBackground5 { --a: 183, 189, 248; }
+
+.defaultCardBackground .cardImageIcon {
+    color: rgba(255, 255, 255, .45);
+}
+
+/* #####################################################################################################################
+   HOW MUCH IS LEFT  (extras.js writes data-jf-left)
+   ##################################################################################################################### */
+.cardText[data-jf-left]::before {
+    content: attr(data-jf-left) " \B7  ";
+    color: rgb(var(--accent));
+}
+
+/* #####################################################################################################################
+   SMALL REPAIRS
+   ##################################################################################################################### */
+/* Rows of a genre page ran under the letters on the right. With a mouse the rows are not cut off, so the letters get a ground. */
+.page > .alphaPicker-fixed-right > .MuiPaper-root {
+    border-radius: 99px;
+    background: rgba(var(--darkest), .88);
+}
+
+.page:has(> .alphaPicker-fixed-right) .emby-scroller {
+    margin-inline-end: 46px;
+}
+
+/* The length of a song, in a frame like an age rating */
+.listItem .listItemMediaInfo > .mediaInfoText {
+    border: 0;
+    background: none;
+    opacity: .75;
+}
+
+/* Choosing several titles: the top bar shone through the bar that counts them */
+.selectionCommandsPanel {
+    background: rgb(var(--accent)) !important;
+    color: rgb(var(--darkest)) !important;
+}
+
+.selectionCommandsPanel :is(button, .material-icons, .itemSelectionCount) {
+    color: rgb(var(--darkest)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jf-jump[open] {
+        animation: none;
+    }
+
+    .jf-music-glow,
+    .jf-search-tiles > a > i {
+        transition: none;
+    }
+}
+
+/* #####################################################################################################################
+   PHONE BAR  (requires phone-bar.js, which builds the bar and sets jf-dock and jf-dock-folded on <html>)
+   Tabs and search float at the bottom. Folded, the tabs are one round button. Only small boxes change their size.
+   ##################################################################################################################### */
+.jf-dock-bar {
+    display: none;
+}
+
+html.jf-dock {
+    --dock-w: min(100vw - 24px, 420px);
+    --dock-h: 58px;
+    --dock-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    --dock-tab: calc((var(--dock-w) - var(--dock-h) - 8px - 8px) / 3);
+    --dock-ground: rgba(38, 38, 55, .96);
+    --dock-spring: cubic-bezier(.3, 1.3, .45, 1);
+}
+
+/* Phones held sideways have little height */
+@media (max-height: 500px) {
+    html.jf-dock {
+        --dock-w: min(100vw - 24px, 360px);
+        --dock-h: 50px;
+        --dock-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+html.jf-dock .jf-dock-bar {
+    position: fixed;
+    z-index: 1202;
+    bottom: var(--dock-bottom);
+    left: calc(50% - var(--dock-w) / 2);
+    display: flex;
+    justify-content: space-between;
+    width: var(--dock-w);
+    height: var(--dock-h);
+    pointer-events: none;
+    animation: jf-dock-in .5s var(--dock-spring) backwards;
+}
+
+@keyframes jf-dock-in {
+    from { transform: translateY(calc(100% + 30px)); }
+}
+
+/* The page darkens towards the bar, so posters do not end hard behind it */
+html.jf-dock .jf-dock-bar::before {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    inset: auto 0 0;
+    height: calc(var(--dock-h) + var(--dock-bottom) + 34px);
+    background: linear-gradient(transparent, rgba(var(--darkest), .6) 45%, rgba(var(--darkest), .92));
+    pointer-events: none;
+}
+
+.jf-dock-tabs,
+.jf-dock-search {
+    box-sizing: border-box;
+    border-radius: 99px;
+    background: var(--dock-ground);
+    box-shadow: inset 0 0 0 1px rgba(var(--text), .08), 0 6px 22px rgba(0, 0, 0, .35);
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.jf-dock-tabs {
+    position: relative;
+    overflow: hidden;
+    width: calc(var(--dock-w) - var(--dock-h) - 8px);
+    transition: width .42s var(--dock-spring);
+    contain: strict;
+    height: 100%;
+}
+
+html.jf-dock-folded .jf-dock-tabs {
+    width: var(--dock-h);
+}
+
+.jf-dock-tab {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: var(--dock-tab);
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgba(var(--text), .72);
+    font: 600 11px/1.1 Inter, sans-serif;
+    transform: translateX(calc(4px + var(--i) * var(--dock-tab)));
+    transition: transform .42s var(--dock-spring), opacity .22s, color .2s;
+    -webkit-tap-highlight-color: transparent;
+    outline: 0;
+}
+
+.jf-dock-tab .material-icons {
+    font-size: 23px;
+    transition: transform .35s var(--dock-spring);
+}
+
+.jf-dock-name {
+    max-width: calc(100% - 8px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: opacity .2s, transform .35s;
+}
+
+.jf-dock-tab.jf-on {
+    color: rgb(var(--accent));
+}
+
+.jf-searching .jf-dock-tab.jf-on {
+    color: rgba(var(--text), .72);
+}
+
+.jf-dock-tab:active .material-icons,
+.jf-dock-search:active .material-icons {
+    transform: scale(.8);
+}
+
+/* The mark: two edges that move at two speeds, so it stretches on its way */
+.jf-dock-mark {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: calc(4px + var(--at, 0) * var(--dock-tab));
+    right: calc(4px + (2 - var(--at, 0)) * var(--dock-tab));
+    border-radius: 99px;
+    background: rgba(var(--accent), .18);
+    transition: left .42s var(--dock-spring), right .42s var(--dock-spring), opacity .25s, transform .3s;
+}
+
+[data-way="right"] .jf-dock-mark {
+    transition-duration: .5s, .3s, .25s, .3s;
+}
+
+[data-way="left"] .jf-dock-mark {
+    transition-duration: .3s, .5s, .25s, .3s;
+}
+
+.jf-searching .jf-dock-mark {
+    opacity: 0;
+    transform: scale(.7);
+}
+
+html.jf-dock-folded .jf-dock-mark {
+    left: 4px;
+    right: 4px;
+    transition: left .42s var(--dock-spring), right .42s var(--dock-spring), opacity .25s, transform .3s;
+}
+
+html.jf-dock-folded .jf-dock-tab {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(calc((var(--dock-h) - var(--dock-tab)) / 2 + (var(--i) - var(--at, 0)) * 40px));
+}
+
+html.jf-dock-folded .jf-dock-tab.jf-on {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+html.jf-dock-folded .jf-dock-tab .material-icons {
+    transform: translateY(calc((11px * 1.1 + 3px) / 2)) scale(1.08);
+}
+
+html.jf-dock-folded .jf-dock-name {
+    opacity: 0;
+    transform: translateY(8px);
+}
+
+.jf-dock-search {
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    width: var(--dock-h);
+    height: 100%;
+    color: rgb(var(--text)) !important;
+    text-decoration: none;
+    transition: background-color .25s, color .25s;
+    outline: 0;
+}
+
+.jf-dock-search .material-icons {
+    font-size: 25px;
+    transition: transform .35s var(--dock-spring);
+}
+
+.jf-searching .jf-dock-search {
+    background: linear-gradient(rgba(var(--accent), .22), rgba(var(--accent), .22)), var(--dock-ground);
+    color: rgb(var(--accent)) !important;
+}
+
+.jf-dock-bar :is(button, a):focus-visible {
+    border-radius: 99px;
+    box-shadow: inset 0 0 0 2px rgb(var(--accent));
+}
+
+/* What is left at the top: the name of the page and the plugins' buttons, on a shade instead of a bar */
+html.jf-dock.jf-dock.jf-dock.jf-dock div#reactRoot header.MuiAppBar-root.MuiAppBar-root {
+    top: 0 !important;
+    right: 0 !important;
+    left: 0 !important;
+    width: auto !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    pointer-events: none;
+}
+
+html.jf-dock div#reactRoot header.MuiAppBar-root > .MuiToolbar-root > * {
+    pointer-events: auto;
+}
+
+html.jf-dock div#reactRoot header.MuiAppBar-root::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -26px;
+    background: linear-gradient(rgba(var(--darkest), .94), rgba(var(--darkest), .9) 70%, transparent);
+    transition: opacity .3s;
+    pointer-events: none;
+}
+
+/* (Before anything has moved under it there is no need for it, only a little on the banner and on a title's picture) */
+html.jf-dock:not(.jf-dock-down) div#reactRoot header.MuiAppBar-root::before {
+    opacity: .55;
+}
+
+html.jf-dock:not(.jf-dock-down) div#reactRoot header.MuiAppBar-root:has(> .MuiToolbar-root + .MuiToolbar-root)::before {
+    opacity: 0;
+}
+
+html.jf-dock div#reactRoot header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiIconButton-root:first-child,
+html.jf-dock div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a[href^="#/search"] {
+    display: none !important;
+}
+
+.jf-dock-title {
+    display: none;
+}
+
+html.jf-dock .jf-dock-title {
+    display: block;
+    order: -1;
+    flex: 0 1 auto;
+    overflow: hidden;
+    color: rgb(var(--text));
+    font: 700 21px/1.3 Inter, sans-serif;
+    letter-spacing: -.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The library's name stands in the first row, where the menu button was */
+html.jf-dock div#reactRoot header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root > .MuiButton-root:first-child {
+    position: absolute;
+    top: -44px;
+    left: 6px;
+    max-width: var(--jf-dock-room, 150px);
+    height: 40px;
+}
+
+html.jf-dock header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root {
+    position: relative;
+    min-height: 0;
+}
+
+/* (The number of titles would take a row of its own) */
+html.jf-dock header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root > .MuiBox-root:has(> .MuiChip-root) {
+    display: none;
+}
+
+html.jf-dock header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root > .MuiButton-root:first-child > .MuiTypography-root {
+    overflow: hidden;
+    font-size: 21px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+}
+
+/* The end of a page comes free of the bar */
+html.jf-dock .page.page {
+    padding-bottom: calc(var(--dock-h) + var(--dock-bottom) + 40px) !important;
+}
+
+/* The libraries: Jellyfin's menu as a sheet that grows out of the bar. Moved away to the left means closing. */
+html.jf-dock .MuiDrawer-root .MuiDrawer-paper.MuiDrawer-paper {
+    top: auto !important;
+    right: auto !important;
+    bottom: calc(var(--dock-h) + var(--dock-bottom) + 10px) !important;
+    left: calc(50% - var(--dock-w) / 2) !important;
+    width: var(--dock-w) !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: min(66vh, 560px) !important;
+    padding: 6px 0;
+    border: 0 !important;
+    border-radius: 28px !important;
+    background: var(--dock-ground) !important;
+    box-shadow: inset 0 0 0 1px rgba(var(--text), .08), 0 16px 50px rgba(0, 0, 0, .5) !important;
+    overscroll-behavior: contain;
+    transform: none !important;
+    transform-origin: 72% calc(100% + 40px);
+    transition: opacity .18s, scale .18s ease-in, translate .18s ease-in !important;
+    animation: jf-sheet-in .42s var(--dock-spring);
+}
+
+@keyframes jf-sheet-in {
+    from { opacity: 0; scale: .55 .3; translate: 0 30px; }
+    45% { opacity: 1; }
+}
+
+html.jf-dock .MuiDrawer-root .MuiDrawer-paper.MuiDrawer-paper[style*="translateX(-"] {
+    opacity: 0;
+    scale: .8 .6;
+    translate: 0 24px;
+}
+
+html.jf-dock .MuiDrawer-paper > .MuiBox-root {
+    display: flex;
+    flex-direction: column;
+    width: auto !important;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiListItemButton-root {
+    min-height: 46px;
+    border-radius: 16px !important;
+}
+
+html.jf-dock .MuiDrawer-root .MuiBackdrop-root {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* Libraries first, as tiles */
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> #libraries-subheader) {
+    order: -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 4px 12px 12px;
+}
+
+html.jf-dock .MuiDrawer-paper #libraries-subheader {
+    position: static;
+    grid-column: 1 / -1;
+    padding: 4px 6px 0;
+    background: none !important;
+    line-height: 32px;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> #libraries-subheader) .MuiListItem-root {
+    padding: 0 !important;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> #libraries-subheader) .MuiListItemButton-root {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    height: 76px;
+    margin: 0 !important;
+    padding: 8px 4px !important;
+    background: rgba(var(--text), .06);
+    text-align: center;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> #libraries-subheader) .MuiListItemButton-root.Mui-selected {
+    background: rgb(var(--accent)) !important;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> #libraries-subheader) :is(.MuiListItemIcon-root, .MuiListItemText-root) {
+    justify-content: center;
+    min-width: 0 !important;
+    max-width: 100%;
+    margin: 0 !important;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> #libraries-subheader) .MuiListItemText-primary {
+    overflow: hidden;
+    font-size: 12.5px !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The server's name last */
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> .MuiListItem-root .MuiListItemText-multiline) {
+    display: flex;
+    flex-direction: column;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiList-root > .MuiListItem-root:has(.MuiListItemText-multiline) {
+    order: 1;
+}
+
+/* The two tabs of the bar need no second entry */
+html.jf-dock .MuiDrawer-paper .MuiListItem-root:not(:has(.MuiListItemText-multiline)):has(> a:is([href="#/home"], [href="#/"], [href="#/home?tab=1"])) {
+    display: none;
+}
+
+/* Music, if any plays: a pill above the tabs, between the two round buttons while they are folded */
+html.jf-dock .appfooter:has(> .nowPlayingBar) {
+    z-index: 1203 !important;
+    right: auto;
+    bottom: calc(var(--dock-bottom) + var(--dock-h) + 8px);
+    left: calc(50% - var(--dock-w) / 2);
+    width: var(--dock-w);
+    background: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    transform: none !important;
+    transition: left .42s var(--dock-spring), width .42s var(--dock-spring), bottom .42s var(--dock-spring);
+}
+
+html.jf-dock .appfooter > .nowPlayingBar {
+    height: var(--dock-h);
+    margin: 0 !important;
+    overflow: hidden;
+    border-radius: 99px !important;
+    background: var(--dock-ground);
+    box-shadow: inset 0 0 0 1px rgba(var(--text), .08), 0 6px 22px rgba(0, 0, 0, .35);
+}
+
+html.jf-dock .nowPlayingBar .nowPlayingBarTop {
+    height: 100%;
+    border: 0;
+    background: none !important;
+}
+
+html.jf-dock .nowPlayingBar .nowPlayingBarPositionContainer {
+    top: auto !important;
+    right: 28px !important;
+    bottom: -4px;
+    left: 28px !important;
+    width: auto !important;
+}
+
+html.jf-dock .nowPlayingBarPositionContainer .mdl-slider {
+    opacity: 0; /* only its thumb; it still takes the finger */
+}
+
+html.jf-dock .nowPlayingBar .nowPlayingImage {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+}
+
+html.jf-dock-folded .appfooter:has(> .nowPlayingBar) {
+    bottom: var(--dock-bottom);
+    left: calc(50% - var(--dock-w) / 2 + var(--dock-h) + 8px);
+    width: calc(var(--dock-w) - 2 * var(--dock-h) - 16px);
+}
+
+html.jf-dock-music .page.page {
+    padding-bottom: calc(2 * var(--dock-h) + var(--dock-bottom) + 50px) !important;
+}
+
+/* With the glass switched on: frosted, with a lit edge */
+html.jf-glass.jf-dock {
+    --dock-ground: rgba(24, 24, 37, .5);
+}
+
+html.jf-glass.jf-dock :is(.jf-dock-tabs, .jf-dock-search, .appfooter > .nowPlayingBar, .MuiDrawer-root .MuiDrawer-paper.MuiDrawer-paper) {
+    -webkit-backdrop-filter: blur(16px) saturate(1.6) !important;
+    backdrop-filter: blur(16px) saturate(1.6) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .12), 0 6px 24px rgba(0, 0, 0, .35) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jf-dock-bar,
+    .jf-dock-bar *,
+    html.jf-dock .appfooter:has(> .nowPlayingBar),
+    html.jf-dock .MuiDrawer-root .MuiDrawer-paper.MuiDrawer-paper {
+        animation: none !important;
+        transition: none !important;
     }
 }
 
@@ -3716,6 +5314,63 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
 
 .layout-tv .headerRight {
     height: auto !important;
+}
+
+/* The row of buttons a little higher, so the tabs do not run into it */
+.layout-tv .skinHeader:not(.osdHeader) .headerTop {
+    position: relative;
+    top: -.4em;
+}
+
+/* No boxes: words and icons on the picture, and a line under the tab you are on. A shade from the top keeps them readable. */
+.layout-tv .skinHeader:not(.osdHeader) :is(.headerRight, .headerTabs) {
+    background: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+.layout-tv .skinHeader:not(.osdHeader)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -2em;
+    background: linear-gradient(rgba(var(--darkest), .8), rgba(var(--darkest), .5) 55%, transparent);
+    pointer-events: none;
+}
+
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button.show-focus {
+    height: 2.7em !important;
+    margin: .3em .9em !important;
+    padding: 0 .35em !important;
+}
+
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button:not(:focus) {
+    border-radius: 0 !important;
+    background: none !important;
+    color: rgba(var(--text), .75) !important;
+}
+
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button.emby-tab-button-active:not(:focus) {
+    box-shadow: inset 0 -4px rgb(var(--accent));
+}
+
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button-active:not(:focus)::before,
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button-active:not(:focus, .kefin-home-category-btn) .emby-button-foreground {
+    color: rgb(var(--text)) !important;
+}
+
+/* With the remote on it, a tab is filled, so it is seen from the sofa */
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button.show-focus:focus {
+    border-radius: 14px !important;
+    background: rgb(var(--accent)) !important;
+    color: rgb(var(--darkest)) !important;
+}
+
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button:focus::before,
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button:focus .emby-button-foreground {
+    color: rgb(var(--darkest)) !important;
 }
 
 .layout-tv .chapterCard .innerCardFooter {
