@@ -3473,7 +3473,7 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
 /* #####################################################################################################################
    PLAYER  (player.js adds the double tap)
    ##################################################################################################################### */
-/* The line of time: thin, thicker while it is used */
+/* Without player.js, and on TVs, only the line of time is different: thin, thicker while it is used */
 .videoOsdBottom .osdPositionSlider ~ .mdl-slider-background-flex-container > .mdl-slider-background-flex {
     height: 5px;
     margin-top: -2.5px;
@@ -3487,8 +3487,8 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
 }
 
 .videoOsdBottom .osdVolumeSlider ~ .mdl-slider-background-flex-container > .mdl-slider-background-flex {
-    height: 5px;
-    margin-top: -2.5px;
+    height: 4px;
+    margin-top: -2px;
     border-radius: 99px;
 }
 
@@ -3504,8 +3504,265 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
     border: 0 !important;
 }
 
-/* Touch screens: back, play and ahead in the middle of the picture, where the thumbs are */
-.layout-mobile .videoOsdBottom .buttons :is(.btnRewind, .btnPause, .btnFastForward).paper-icon-button-light {
+/* ---------- phones, tablets and computers ---------- */
+html.jf-player {
+    --pl-side: max(28px, 2.6vw);
+    --pl-key: 44px;
+    --pl-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4.500A8.500 8.500 0 1 1 3.500 13M12 1.500 8.800 4.500 12 7.500'/%3E%3C/svg%3E");
+}
+
+html.jf-player.layout-mobile {
+    --pl-side: max(18px, env(safe-area-inset-left, 0px));
+}
+
+/* Shades that end softly instead of a grey band */
+html.jf-player .videoOsdBottom {
+    padding: 160px var(--pl-side) max(22px, env(safe-area-inset-bottom, 0px));
+    z-index: 1200;
+    background: linear-gradient(to top, rgba(0, 0, 0, .82), rgba(0, 0, 0, .62) 28%, rgba(0, 0, 0, .28) 60%, transparent);
+}
+
+html.jf-player .osdHeader.osdHeader {
+    background: linear-gradient(to bottom, rgba(0, 0, 0, .6), rgba(0, 0, 0, .25) 55%, transparent) !important;
+}
+
+html.jf-player .osdControls {
+    padding: 0;
+}
+
+html.jf-player .osdControls > .osdMainTextContainer:not(:has(.osdMediaStatus:not(.hide))) {
+    display: none;
+}
+
+/* What is on: the film's own lettering or its name, large, above the line of time */
+html.jf-player .videoOsd-appBar > :is(p, h1, h2, h3) {
+    visibility: hidden;
+}
+
+.jf-title-now {
+    display: grid;
+    justify-items: start;
+    gap: 5px;
+    margin: 0 0 14px;
+    color: #fff;
+    font-family: Inter, sans-serif;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, .5);
+}
+
+.jf-title-now > img {
+    max-width: min(320px, 40vw);
+    max-height: 84px;
+    margin-bottom: 4px;
+    object-fit: contain;
+    object-position: left bottom;
+    filter: drop-shadow(0 2px 10px rgba(0, 0, 0, .5));
+}
+
+.jf-title-now > b {
+    font-size: clamp(24px, 2.3vw, 38px);
+    font-weight: 700;
+    letter-spacing: -.025em;
+    line-height: 1.15;
+}
+
+.jf-title-now > span {
+    font-size: 15px;
+    font-weight: 500;
+    opacity: .8;
+}
+
+html.jf-player:not(.layout-mobile) .jf-title-now.jf-logo > b {
+    display: none;
+}
+
+/* The line of time over the whole width */
+html.jf-player .videoOsdBottom .osdControls > .flex:has(.osdPositionSlider) {
+    gap: 14px;
+}
+
+html.jf-player .videoOsdBottom .osdTextContainer:is(.osdPositionText, .osdDurationText) {
+    flex: none;
+    min-width: 44px;
+    margin: 0;
+    padding: 0;
+    font: 500 13px/1 Inter, sans-serif;
+    opacity: .9;
+}
+
+html.jf-player .videoOsdBottom .osdDurationText {
+    justify-content: flex-end;
+}
+
+html.jf-player .videoOsdBottom .osdPositionSlider:not(:hover, :active, :focus-visible)::-webkit-slider-thumb {
+    transform: scale(.75);
+}
+
+html.jf-player .videoOsdBottom .osdPositionSlider.mdl-slider:is(:hover, :active, :focus)::-webkit-slider-thumb {
+    border-radius: 50%;
+    transform: scale(1.15);
+}
+
+html.jf-player .sliderBubble {
+    overflow: hidden;
+    border-radius: 12px;
+    background: rgba(24, 24, 37, .92);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 10px 30px rgba(0, 0, 0, .5);
+    font: 600 13px/1.2 Inter, sans-serif;
+}
+
+/* (The buttons lie right above the line here, so the time and its picture stand above the pane) */
+html.jf-player.layout-desktop .sliderBubble {
+    margin-top: -52px;
+    pointer-events: none;
+}
+
+/* All buttons: one size, no boxes */
+html.jf-player .videoOsdBottom .buttons {
+    position: relative;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0 0;
+    font-size: 100%;
+}
+
+html.jf-player .videoOsdBottom .buttons .paper-icon-button-light {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--pl-key);
+    height: var(--pl-key);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #fff;
+    transition: background-color .15s, scale .15s;
+}
+
+html.jf-player .videoOsdBottom .buttons .paper-icon-button-light.hide {
+    display: none !important;
+}
+
+html.jf-player .videoOsdBottom .buttons .paper-icon-button-light .material-icons {
+    width: auto;
+    height: auto;
+    font-size: 25px !important;
+    line-height: 1;
+}
+
+html.jf-player .videoOsdBottom .buttons .paper-icon-button-light:active {
+    scale: .9;
+}
+
+@media (hover: hover) {
+    html.jf-player .videoOsdBottom .buttons .paper-icon-button-light:hover {
+        background: rgba(255, 255, 255, .16);
+    }
+}
+
+html.jf-player .videoOsdBottom .buttons .paper-icon-button-light:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+}
+
+html.jf-player .videoOsdBottom .btnUserRating[data-isfavorite="true"] {
+    color: rgb(var(--accent));
+}
+
+/* Back and ahead: an arrow around the number of seconds */
+html.jf-player .videoOsdBottom .buttons :is(.btnRewind, .btnFastForward)[data-s] > .material-icons {
+    display: grid;
+    place-items: center;
+    width: 1em;
+    height: 1em;
+    font-size: 30px !important;
+}
+
+html.jf-player .videoOsdBottom .buttons :is(.btnRewind, .btnFastForward)[data-s] > .material-icons::before {
+    content: "";
+    grid-area: 1 / 1;
+    width: 1em;
+    height: 1em;
+    background: currentColor;
+    -webkit-mask: var(--pl-ring) center / contain no-repeat;
+    mask: var(--pl-ring) center / contain no-repeat;
+}
+
+html.jf-player .videoOsdBottom .buttons .btnFastForward[data-s] > .material-icons::before {
+    transform: scaleX(-1);
+}
+
+html.jf-player .videoOsdBottom .buttons :is(.btnRewind, .btnFastForward)[data-s] > .material-icons::after {
+    content: attr(data-s);
+    grid-area: 1 / 1;
+    padding-top: .28em;
+    font: 700 .33em/1 Inter, sans-serif;
+    letter-spacing: -.02em;
+}
+
+/* ---------- computers: sound on the left, play in the middle, everything else on the right ---------- */
+html.jf-player.layout-desktop .videoOsdBottom .buttons {
+    min-height: 60px;
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .buttons > div:first-child {
+    display: flex;
+    position: absolute;
+    left: 50%;
+    align-items: center;
+    gap: 10px;
+    transform: translateX(-50%);
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .buttons :is(.btnRewind, .btnFastForward):not(.hide) {
+    display: inline-flex !important;
+}
+
+@media (max-width: 900px) {
+    html.jf-player.layout-desktop .videoOsdBottom .osdVolumeSliderContainer {
+        display: none;
+    }
+
+    /* (No room to centre them beside the others) */
+    html.jf-player.layout-desktop .videoOsdBottom .buttons > div:first-child {
+        position: static;
+        gap: 0;
+        margin-right: auto;
+        transform: none;
+    }
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .buttons .btnPause {
+    width: 58px;
+    height: 58px;
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .buttons .btnPause .material-icons {
+    font-size: 44px !important;
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .volumeButtons {
+    order: -2;
+    margin: 0 10px 0 -8px;
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .osdVolumeSliderContainer {
+    flex: none;
+    width: 96px;
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .osdTimeText {
+    order: -1;
+    margin: 0 auto 0 0;
+    font: 500 13px/1 Inter, sans-serif;
+    opacity: .7;
+}
+
+/* ---------- touch screens: back, play and ahead in the middle of the picture, where the thumbs are ---------- */
+.layout-mobile .videoOsdBottom .buttons.buttons :is(.btnRewind, .btnPause, .btnFastForward).paper-icon-button-light {
     display: flex !important;
     position: fixed;
     z-index: 1;
@@ -3513,56 +3770,216 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
     left: 50%;
     align-items: center;
     justify-content: center;
-    width: 60px;
-    height: 60px;
-    margin: -30px 0 0 -30px !important;
+    width: 62px;
+    height: 62px;
+    margin: -31px 0 0 -31px !important;
     padding: 0;
     border-radius: 50%;
-    background: rgba(0, 0, 0, .38);
+    background: rgba(20, 20, 30, .32);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    backdrop-filter: blur(14px) saturate(1.4);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
     color: #fff;
     pointer-events: auto;
     touch-action: manipulation;
-    transition: scale .15s, background-color .15s;
 }
 
-.layout-mobile .videoOsdBottom .buttons .btnPause.paper-icon-button-light {
-    width: 78px;
-    height: 78px;
-    margin: -39px 0 0 -39px !important;
+.layout-mobile .videoOsdBottom .buttons.buttons .btnPause.paper-icon-button-light {
+    width: 84px;
+    height: 84px;
+    margin: -42px 0 0 -42px !important;
 }
 
-.layout-mobile .videoOsdBottom .buttons .btnRewind.paper-icon-button-light {
-    translate: calc(-1 * min(29vw, 130px)) 0;
+.layout-mobile .videoOsdBottom .buttons.buttons .btnRewind.paper-icon-button-light {
+    translate: calc(-1 * min(28vw, 140px)) 0;
 }
 
-.layout-mobile .videoOsdBottom .buttons .btnFastForward.paper-icon-button-light {
-    translate: min(29vw, 130px) 0;
+.layout-mobile .videoOsdBottom .buttons.buttons .btnFastForward.paper-icon-button-light {
+    translate: min(28vw, 140px) 0;
 }
 
-.layout-mobile .videoOsdBottom .buttons :is(.btnRewind, .btnPause, .btnFastForward).paper-icon-button-light:active {
-    scale: .9;
-    background: rgba(0, 0, 0, .6);
+.layout-mobile .videoOsdBottom .buttons.buttons .btnPause > .material-icons {
+    font-size: 54px !important;
 }
 
-.layout-mobile .videoOsdBottom .buttons :is(.btnRewind, .btnFastForward) > .material-icons {
-    font-size: 32px !important;
+.layout-mobile .videoOsdBottom .buttons.buttons :is(.btnRewind, .btnFastForward) > .material-icons {
+    font-size: 34px !important;
 }
 
-.layout-mobile .videoOsdBottom .buttons .btnPause > .material-icons {
-    font-size: 46px !important;
+/* The name at the top, beside the arrow back */
+html.jf-player.layout-mobile .jf-title-now {
+    position: fixed;
+    top: max(9px, env(safe-area-inset-top, 0px));
+    right: 130px;
+    left: calc(env(safe-area-inset-left, 0px) + 58px);
+    gap: 2px;
+    margin: 0;
+    pointer-events: none;
 }
 
-/* What is left of the row stands on the right, chapters and episodes on the left */
-.layout-mobile .videoOsdBottom .buttons {
-    justify-content: flex-end;
+html.jf-player.layout-mobile .jf-title-now > img {
+    display: none;
 }
 
-.layout-mobile .videoOsdBottom .buttons > div:first-child {
-    margin-right: auto;
+html.jf-player.layout-mobile .jf-title-now > b {
+    display: block;
+    font-size: 16px;
+    letter-spacing: -.01em;
 }
 
-.layout-mobile .videoOsdBottom .osdTimeText {
-    margin-right: 0;
+html.jf-player.layout-mobile .jf-title-now > * {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html.jf-player.layout-mobile .jf-title-now > span {
+    font-size: 12.5px;
+}
+
+/* The rest in one row, spread evenly: room for a thumb each */
+html.jf-player.layout-mobile .videoOsdBottom .buttons {
+    justify-content: space-between;
+    margin: 0 -10px;
+}
+
+html.jf-player.layout-mobile .videoOsdBottom .buttons > div:first-child {
+    display: contents;
+}
+
+html.jf-player.layout-mobile .videoOsdBottom :is(.osdTimeText, .volumeButtons) {
+    display: none !important;
+}
+
+/* (Held sideways that would tear them apart) */
+@media (min-width: 600px) {
+    html.jf-player.layout-mobile .videoOsdBottom .buttons {
+        justify-content: flex-end;
+        gap: 14px;
+    }
+}
+
+/* The time stands above the ends of its line */
+html.jf-player.layout-mobile .videoOsdBottom .osdControls > .flex:has(.osdPositionSlider) {
+    flex-wrap: wrap;
+    gap: 6px 0;
+    justify-content: space-between;
+}
+
+html.jf-player.layout-mobile .videoOsdBottom .sliderContainer:has(.osdPositionSlider) {
+    order: 1;
+    flex: 1 0 100%;
+    margin: 0 -8px;
+}
+
+/* ---------- everything lies in one floating pane, like the bar of the phone pages ---------- */
+html.jf-player .videoOsdBottom.videoOsdBottom {
+    background: linear-gradient(to top, rgba(0, 0, 0, .45), transparent 85%);
+}
+
+html.jf-player .osdControls {
+    display: grid;
+    position: relative;
+    flex: 0 1 940px;
+    padding: 14px 22px 10px;
+    border-radius: 30px;
+}
+
+html.jf-player.layout-desktop .osdControls > .buttons {
+    order: 1;
+    padding: 0;
+}
+
+html.jf-player.layout-desktop .osdControls > .flex:has(.osdPositionSlider) {
+    order: 2;
+    padding-bottom: 6px;
+}
+
+html.jf-player.layout-desktop .jf-title-now {
+    position: fixed;
+    bottom: 176px;
+    left: calc(50% - min(470px, 50vw - var(--pl-side)) + 8px);
+    margin: 0;
+}
+
+html.jf-player.layout-mobile .videoOsdBottom {
+    padding-inline: 12px;
+}
+
+html.jf-player.layout-mobile .osdControls {
+    flex: 0 1 560px;
+    padding: 14px 18px 6px;
+}
+
+/* (On a layer of its own: a filter on the pane would tie what is fixed inside it to the pane) */
+html.jf-player .osdControls::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: rgba(24, 24, 37, .5);
+    -webkit-backdrop-filter: blur(28px) saturate(1.6);
+    backdrop-filter: blur(28px) saturate(1.6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .09), 0 18px 50px rgba(0, 0, 0, .4);
+}
+
+/* Phones held sideways: all in one line, so that little of the film is covered */
+@media (max-height: 500px) and (min-width: 560px) {
+    html.jf-player.layout-mobile .videoOsdBottom {
+        padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    }
+
+    html.jf-player.layout-mobile .osdControls {
+        display: flex;
+        flex: 0 1 780px;
+        align-items: center;
+        gap: 14px;
+        padding: 6px 14px 6px 22px;
+    }
+
+    html.jf-player.layout-mobile .videoOsdBottom .osdControls > .flex:has(.osdPositionSlider) {
+        flex: 1;
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    html.jf-player.layout-mobile .videoOsdBottom .sliderContainer:has(.osdPositionSlider) {
+        order: 0;
+        flex: 1;
+        margin: 0;
+    }
+
+    html.jf-player.layout-mobile .videoOsdBottom .osdTextContainer:is(.osdPositionText, .osdDurationText) {
+        min-width: 38px;
+    }
+
+    html.jf-player.layout-mobile .videoOsdBottom .buttons {
+        flex: none;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+    }
+}
+
+/* ---------- phones held upright: the picture's light on the empty space above and below ---------- */
+.jf-around {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 100%;
+    opacity: .42;
+    transform: translate(-50%, -50%) scale(1.3, 1.1);
+    filter: blur(46px) saturate(1.3);
+    pointer-events: none;
+}
+
+.videoPlayerContainer:has(> .jf-around) > video {
+    position: relative;
+    z-index: 1;
+    background: none !important;
 }
 
 /* Tapped twice: the side of the picture lights up and counts the seconds */

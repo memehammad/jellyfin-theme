@@ -249,9 +249,10 @@
         'html.jf-glass .videoOsdBottom.videoOsdBottom { background: none !important; will-change: auto !important; }',
         /* (On a TV the title stands there without a bar.) */
         'html.jf-glass:not(.layout-tv) .skinHeader.osdHeader.osdHeader { background: none !important; }',
-        'html.jf-glass .videoOsdBottom .osdControls { box-sizing: border-box; width: auto; margin: 0 16px 16px; padding: 10px 18px 6px; border-radius: 24px; }',
-        'html.jf-glass .osdHeader .videoOsd-appBar { margin: 8px 12px 0; border-radius: 24px; }',
-        'html.jf-glass :is(.videoOsdBottom .osdControls, .osdHeader .videoOsd-appBar) {',
+        /* (With player.js theme.css draws the pane: a filter on the controls would catch the buttons in the middle of the picture) */
+        'html.jf-glass:not(.jf-player) .videoOsdBottom .osdControls { box-sizing: border-box; width: auto; margin: 0 16px 16px; padding: 10px 18px 6px; border-radius: 24px; }',
+        'html.jf-glass:not(.jf-player) .osdHeader .videoOsd-appBar { margin: 8px 12px 0; border-radius: 24px; }',
+        'html.jf-glass:not(.jf-player) :is(.videoOsdBottom .osdControls, .osdHeader .videoOsd-appBar) {',
         '  background: rgba(24, 24, 37, 0.55) !important; -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);',
         '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 24px rgba(0, 0, 0, 0.35);',
         '}',

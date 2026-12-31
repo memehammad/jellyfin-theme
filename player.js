@@ -1,5 +1,7 @@
 /* =====================================================================================================================
-   PLAYER on touch screens. Looks are in theme.css ("PLAYER"), which also puts play and skip in the middle of the picture.
+   PLAYER on phones, tablets and computers. Looks are in theme.css ("PLAYER"), and hang on jf-player on <html>.
+   Adds what is on (the film's lettering or its name) and the number of seconds on the two buttons that skip.
+   On phones held upright the empty space around the picture takes on its light.
    Tapping twice on the left or right of the picture skips back or ahead, every further tap skips again. It presses
    Jellyfin's own buttons, so the lengths set in the playback settings count. Twice in the middle is still full screen.
    Loaded by glass/glass.js. Works without the glass.
@@ -9,8 +11,8 @@
     if (window.__jfPlayer) return;
     window.__jfPlayer = true;
 
-    var AGAIN = 300, REST = 650;
-    var last = null, run = null, down = null;
+    var AGAIN = 400, REST = 650;
+    var last = null, run = null, down = null, touched = false;
 
     function page() { return document.querySelector('#videoOsdPage:not(.hide)'); }
     function onControl(e) { return !!e.target.closest('button, input, a, .osdControls, .upNextContainer, .skinHeader, .dialogContainer, .dialogBackdrop, .actionSheet, .MuiModal-root'); }
@@ -21,6 +23,92 @@
         var set = parseInt(localStorage.getItem(user + (way > 0 ? '-skipForwardLength' : '-skipBackLength')), 10);
         return Math.round((set || (way > 0 ? 30000 : 10000)) / 1000);
     }
+
+    /* ---------- the name, and the seconds on the buttons ---------- */
+    var root = document.documentElement, shown = '', now = null;
+    function line(tag, text) { var e = document.createElement(tag); e.textContent = text; return e; }
+    function name(p) {
+        /* Jellyfin's heart knows the id of what is on, also after the next episode has started */
+        var heart = p.querySelector('.btnUserRating'), id = heart && heart.dataset.id, a = window.ApiClient, box = p.querySelector('.osdControls');
+        if (!id || !box || !a) return;
+        if (!now) { now = document.createElement('div'); now.className = 'jf-title-now'; }
+        if (now.parentNode !== box) box.insertBefore(now, box.firstChild);
+        if (shown === id) return;
+        shown = id;
+        now.textContent = '';
+        a.getItem(a.getCurrentUserId(), id).then(function (item) {
+            if (shown !== id) return;
+            var tag = item.ImageTags && item.ImageTags.Logo || item.ParentLogoImageTag, of = item.ImageTags && item.ImageTags.Logo ? id : item.ParentLogoItemId;
+            var title = item.SeriesName || item.Name, number = item.IndexNumber != null && item.ParentIndexNumber != null ? 'S' + item.ParentIndexNumber + ':E' + item.IndexNumber : '';
+            var words = line('b', title);
+            now.textContent = '';
+            now.classList.toggle('jf-logo', !!tag);
+            if (tag) {
+                var img = document.createElement('img');
+                img.alt = title;
+                img.onerror = function () { now.classList.remove('jf-logo'); img.remove(); };
+                img.src = a.getUrl('Items/' + of + '/Images/Logo', { maxHeight: 200, quality: 90, tag: tag });
+                now.appendChild(img);
+            }
+            now.appendChild(words);
+            var more = item.SeriesName ? [number, item.Name] : [item.Type === 'TvChannel' ? item.CurrentProgram && item.CurrentProgram.Name : item.ProductionYear];
+            more = more.filter(Boolean).join(' \u00b7 ');
+            if (more) now.appendChild(line('span', more));
+        }, function () { if (shown === id) shown = ''; });
+    }
+    function dress() {
+        var p = page(), on = !!p && !root.classList.contains('layout-tv');
+        if (root.classList.contains('jf-player') !== on) root.classList.toggle('jf-player', on);
+        if (!on) { shown = ''; return; }
+        [['.btnRewind', -1], ['.btnFastForward', 1]].forEach(function (x) {
+            var b = p.querySelector(x[0]), s = String(seconds(x[1]));
+            if (b && b.dataset.s !== s) { b.dataset.s = s; b.firstElementChild.dataset.s = s; }
+        });
+        name(p);
+        around();
+    }
+
+    /* ---------- the picture's light around it ---------- */
+    var light = null, beat = 0;
+    var upright = window.matchMedia('(orientation: portrait) and (max-width: 700px)');
+    function around() {
+        var v = document.querySelector('.videoPlayerContainer > video');
+        var want = v && upright.matches && root.classList.contains('layout-mobile') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!want) { if (light) { light.remove(); light = null; } clearInterval(beat); beat = 0; return; }
+        if (light && light.parentNode === v.parentNode) return;
+        if (light) light.remove();
+        light = document.createElement('canvas');
+        light.className = 'jf-around';
+        light.width = 32;
+        light.height = 18;
+        v.parentNode.insertBefore(light, v);
+        clearInterval(beat);
+        beat = setInterval(glow, 120);
+    }
+    /* A few small pictures a second, each laid thinly over the last: the light changes softly and costs next to nothing */
+    function glow() {
+        var v = light && light.parentNode && light.parentNode.querySelector('video');
+        if (!v) { around(); return; }
+        if (document.hidden || v.readyState < 2 || v.paused && light.dataset.lit) return;
+        try {
+            var c = light.getContext('2d');
+            c.globalAlpha = light.dataset.lit ? .14 : 1;
+            c.drawImage(v, 0, 0, 32, 18);
+            light.dataset.lit = '1';
+        } catch (e) { clearInterval(beat); }
+    }
+
+    var timer = 0;
+    function soon() {
+        if (timer) return;
+        timer = setTimeout(function () { timer = 0; dress(); }, 60);
+    }
+    new MutationObserver(function (all) {
+        if (page() || root.classList.contains('jf-player')) if (all.some(function (m) { return m.type === 'childList' || m.target.matches('.btnUserRating, #videoOsdPage'); })) soon();
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-id', 'class'] });
+    document.addEventListener('viewshow', soon);
+    window.addEventListener('hashchange', soon);
+    upright.addEventListener('change', soon);
 
     function skip(way, x, y) {
         var p = page(), button = p && p.querySelector(way > 0 ? '.btnFastForward' : '.btnRewind');
@@ -56,7 +144,8 @@
     /* While skipping, further taps are not taps that show or hide the controls */
     window.addEventListener('pointerdown', function (e) {
         down = null;
-        if (e.pointerType !== 'touch' || !e.isPrimary || !page() || onControl(e)) return;
+        touched = e.pointerType === 'touch';
+        if (!touched || !e.isPrimary || !page() || onControl(e)) return;
         down = { x: e.clientX, y: e.clientY, t: Date.now() };
         if (run && side(e.clientX) === run.way) e.stopPropagation();
     }, true);
@@ -72,7 +161,7 @@
     }, true);
     /* A phone reports two taps as a double click too, which would mean full screen */
     document.addEventListener('dblclick', function (e) {
-        if (page() && !onControl(e) && run) { e.stopPropagation(); e.preventDefault(); }
+        if (page() && touched && !onControl(e) && side(e.clientX)) { e.stopPropagation(); e.preventDefault(); }
     }, true);
     window.addEventListener('hashchange', end);
 }());
