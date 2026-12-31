@@ -48,7 +48,7 @@
         if (item.asking) return { icon: 'refresh', text: 'Requesting', busy: true };
         /* On its way: live, from Sonarr and Radarr */
         if (way && way.state === 'ready' && way.id) return { act: 'watch', id: way.id, icon: 'play_arrow', text: 'Watch', has: true };
-        if (way && /^(loading|landing|queued|paused|stuck)$/.test(way.state)) return { icon: { loading: 'arrow_downward', landing: 'check', paused: 'pause', stuck: 'error_outline' }[way.state] || 'schedule', text: way.text };
+        if (way && /^(searching|loading|landing|queued|paused|stuck)$/.test(way.state)) return { icon: { searching: 'search', loading: 'arrow_downward', landing: 'check', paused: 'pause', stuck: 'error_outline' }[way.state] || 'schedule', text: way.text };
         if (status === 5 && id) return { act: 'watch', id: id, icon: 'play_arrow', text: 'Watch', has: true };
         if (status === 5 && info.jellyfinMediaIdHidden) return { icon: 'check', text: 'Available', has: true };
         if (status === 4) return show && may ? { act: 'ask', id: id, icon: 'add', text: 'More seasons' } : { id: id, act: id && 'watch', icon: 'play_arrow', text: id ? 'Watch' : 'Partly here' };
@@ -64,7 +64,7 @@
         var there = home && home.querySelector('.jf-request-field');
         if (!home || !home.children.length || !JE) { if (there && !JE) there.remove(); return; }
         /* On top; on TVs below the first row, because a remote starts on the first thing there is */
-        var first = home.querySelector(':scope > :not(.jf-request-field):not(.jf-way-row):not(.hide)');
+        var first = home.querySelector(':scope > :not(.jf-request-field):not(.hide)');
         if (!first) return;
         var place = isTv() ? first.nextElementSibling : home.firstElementChild;
         if (there) { if (place !== there) home.insertBefore(there, place); return; }
@@ -224,7 +224,7 @@
             /* While it downloads: how far it is, and a small poster that fills up */
             function live() {
                 var way = window.jfOnTheWay.get(r.type, r.tmdbId);
-                if (!way || !/^(loading|landing|queued|paused|stuck|ready)$/.test(way.state)) return;
+                if (!way || !/^(searching|loading|landing|queued|paused|stuck|ready)$/.test(way.state)) return;
                 ready = way.state === 'ready' && !!way.id;
                 if (ready) id = way.id;
                 mark.textContent = way.state === 'loading' ? way.percent + '% · ' + way.text : way.text;

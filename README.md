@@ -214,11 +214,14 @@ Jellyfin users to Seerr" in the plugin's Seerr settings does that by itself.
 
 ### On the way
 
-`on-the-way.js` shows requested titles that are already out in a row on the home page and on top of the Movies and Shows
-libraries. A poster starts grey, fills up with its colours while it downloads, says how long it still takes, and becomes
-something to watch once Jellyfin has it. The other rows and the library's list then update by themselves. The title's own
-window has a button that fills up the same way and turns into Play; a show that is partly there has it on its page.
+`on-the-way.js` puts requested titles that are already out among the other posters: first in "Recently Added" on the home
+page, and in the Movies and Shows libraries where they will stand later (sorted by name) or first (sorted otherwise).
 
+- While Sonarr or Radarr looks for a copy, a light wanders over the grey poster ("Searching", after ten minutes "Still
+  looking"). Then the poster fills up with its colours while it downloads and says how long it still takes.
+- Once Jellyfin has the title, its own poster loads underneath and ours fades away from it.
+- The title's own window has a button that fills up the same way and turns into Play. A show that is partly there keeps its
+  own poster with a small mark, and has the button on its page.
 - Progress comes from Sonarr and Radarr, so both have to be set up in Jellyfin Enhanced, and its Requests page has to be
   on. Without them titles say "Requested" until they are there. Seerr is only asked for the list of titles, when a page
   with it opens and after a request.

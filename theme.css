@@ -8012,48 +8012,55 @@ html.jf-request-on body {
 }
 
 /* #####################################################################################################################
-   ON THE WAY (requires on-the-way.js): requested titles on the home page. The poster is grey and fills up with its own
+   ON THE WAY (requires on-the-way.js): requested titles among the other posters. The poster is grey and fills up with its own
    colours like a glass, with a wave on top. The level is moved, not redrawn: "level" goes up, "still" goes down by as much,
    so that the picture stands still. The wave drifts sideways in the same way.
    ##################################################################################################################### */
-.jf-way-row {
-    margin-bottom: 1.2em;
-}
-
-.jf-way-list {
-    display: flex;
-    align-items: flex-start;
-    overflow: auto hidden;
-    /* Room for the ring, which would be cut off */
-    margin: -18px 0 -10px -8px;
-    padding-block: 20px;
-    scrollbar-width: none;
-    scroll-padding-inline: 3.3%;
-}
-
-.jf-way-list::-webkit-scrollbar {
-    display: none;
+button.card.jf-way {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
 }
 
 .jf-way {
-    display: block;
-    flex: none;
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0 8px;
-    border: 0;
     outline: none;
-    background: none;
-    color: rgb(var(--text));
-    font-family: Inter, sans-serif;
-    text-align: start;
     cursor: pointer;
-    animation: jf-way-in .5s cubic-bezier(.2, .8, .2, 1) backwards;
     -webkit-tap-highlight-color: transparent;
+}
+
+.jf-way-new {
+    animation: jf-way-in .5s cubic-bezier(.2, .8, .2, 1) backwards;
 }
 
 @keyframes jf-way-in {
     from { opacity: 0; transform: translateY(14px) scale(.96); }
+}
+
+/* The handover: ours lies on Jellyfin's poster while that loads, then fades */
+.jf-way-over.jf-way-over {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    aspect-ratio: auto;
+    pointer-events: none;
+    transition: opacity .9s ease;
+}
+
+.jf-way-gone.jf-way-gone {
+    opacity: 0;
+}
+
+/* Jellyfin's own poster waits until ours has had its moment */
+.jf-way-twin.jf-way-twin.jf-way-twin {
+    display: none !important;
+}
+
+.jf-way .cardScalable > .jf-way-art {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
 }
 
 .jf-way-art {
@@ -8071,7 +8078,7 @@ html.jf-request-on body {
 }
 
 /* In the request panel, over the poster that is there */
-:is(.jf-request-poster, .jf-request-thumb) > .jf-way-art {
+:is(.jf-request-poster, .jf-request-thumb, .jellyseerr-poster-image) > .jf-way-art {
     position: absolute;
     z-index: 1;
     inset: 0;
@@ -8164,7 +8171,7 @@ html.jf-request-on body {
     animation-play-state: paused;
 }
 
-.jf-way-art:is([data-state="requested"], [data-state="waiting"]) .jf-way-level {
+.jf-way-art:is([data-state="requested"], [data-state="waiting"], [data-state="searching"]) .jf-way-level {
     visibility: hidden;
 }
 
@@ -8279,37 +8286,83 @@ html.jf-request-on body {
     display: none;
 }
 
-.jf-way-name,
-.jf-way-note,
-.jf-way-count {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.jf-way-name {
-    margin-top: 10px;
-    color: rgb(var(--white));
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.jf-way-note,
-.jf-way-count {
-    margin-top: 3px;
-    color: rgba(var(--text), .65);
-    font-size: 13px;
+.jf-way-note {
     font-variant-numeric: tabular-nums;
 }
 
-.jf-way-count:empty {
-    display: none;
+.jf-way .cardBox:has([data-state="ready"]) .jf-way-note {
+    color: rgb(var(--accent));
 }
 
-.jf-way-art[data-state="ready"] ~ .jf-way-note {
+/* A show that is there already, with more of it coming */
+.jf-way-chip {
+    position: absolute;
+    z-index: 1;
+    bottom: 8px;
+    left: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 10px 0 6px;
+    border-radius: var(--rounding-circle);
+    background: rgba(var(--darkest), .82);
+    color: rgb(var(--white));
+    font: 600 12px/1 Inter, sans-serif;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+.jf-way-chip .material-icons {
     color: rgb(var(--accent));
-    font-weight: 600;
+    font-size: 16px;
+}
+
+.layout-tv .jf-way-chip {
+    height: 36px;
+    font-size: 17px;
+}
+
+/* A copy is being looked for: a light wanders over the grey poster and shows its colours. The picture inside goes the other
+   way by as much, so that it stands still */
+.jf-way-lens,
+.jf-way-lens > span {
+    position: absolute;
+    inset: 0;
+}
+
+.jf-way-lens {
+    opacity: 0;
+    -webkit-mask: radial-gradient(circle closest-side, #000 48%, transparent 72%);
+    mask: radial-gradient(circle closest-side, #000 48%, transparent 72%);
+    transition: opacity .6s ease;
+}
+
+.jf-way-art[data-state="searching"] .jf-way-lens {
+    opacity: 1;
+    animation: jf-way-lens 8s ease-in-out infinite;
+}
+
+.jf-way-art[data-state="searching"] .jf-way-lens > span {
+    animation: jf-way-lens-back 8s ease-in-out infinite;
+}
+
+@keyframes jf-way-lens {
+    0%, 100% { transform: translate(-22%, -24%); }
+    25% { transform: translate(20%, -10%); }
+    50% { transform: translate(-14%, 14%); }
+    75% { transform: translate(24%, 26%); }
+}
+
+@keyframes jf-way-lens-back {
+    0%, 100% { transform: translate(22%, 24%); }
+    25% { transform: translate(-20%, 10%); }
+    50% { transform: translate(14%, -14%); }
+    75% { transform: translate(-24%, -26%); }
+}
+
+.layout-tv .card .jf-way-art {
+    border-radius: var(--tv-rounding, 32px);
 }
 
 .jf-way:focus-visible .jf-way-art,
@@ -8321,24 +8374,6 @@ html.jf-request-on body {
     .jf-way:hover .jf-way-art {
         box-shadow: 0 0 0 2px rgba(var(--accent), .7);
     }
-}
-
-/* As wide as the posters in Jellyfin's own rows there */
-.layout-tv .jf-way {
-    width: calc(13.23vw + 16px);
-}
-
-.layout-tv .jf-way-name {
-    font-size: 21px;
-}
-
-.layout-tv :is(.jf-way-note, .jf-way-count) {
-    font-size: 18px;
-}
-
-/* On top of a library. Its list starts right under the bar */
-.libraryPage > .jf-way-row {
-    margin: .4em 0 0;
 }
 
 /* The button of a title's own window or page: fills from the left, then becomes Play */
@@ -8456,7 +8491,7 @@ html.jf-request-on body {
     transition-delay: .3s;
 }
 
-.jf-way-pill:is([data-state="requested"], [data-state="queued"], [data-state="landing"]) .jf-way-light {
+.jf-way-pill:is([data-state="searching"], [data-state="requested"], [data-state="queued"], [data-state="landing"]) .jf-way-light {
     opacity: 1;
     animation: jf-way-light 3.2s ease-in-out infinite;
 }
