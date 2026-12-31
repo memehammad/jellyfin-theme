@@ -59,7 +59,7 @@
         } catch (e) { /* nothing kept */ }
     }
     function keep() {
-        try { localStorage.setItem('jfOnTheWay.' + owner, JSON.stringify(titles, function (k, v) { return k === 'fresh' || k === 'pic' || k === 'queue' ? undefined : v; })); } catch (e) { /* full or not allowed */ }
+        try { localStorage.setItem('jfOnTheWay.' + owner, JSON.stringify(titles, function (k, v) { return /^(fresh|pic|held|born|sought)$/.test(k) ? undefined : v; })); } catch (e) { /* full or not allowed */ }
     }
 
     /* ---------- where a title stands ---------- */
@@ -69,29 +69,32 @@
         return m ? (+m[1] || 0) * 86400 + m[2] * 3600 + m[3] * 60 + +m[4] : 0;
     }
     function left(s) {
-        if (s < 60) return 'Under a minute';
+        if (s < 60) return 'under a minute';
         var min = Math.round(s / 60), h = Math.floor(min / 60);
-        if (min < 60) return min + ' min left';
-        if (h < 24) return h + ' h' + (min % 60 && h < 10 ? ' ' + min % 60 + ' min' : '') + ' left';
-        return h < 36 ? 'About a day left' : Math.round(h / 24) + ' days left';
+        if (min < 60) return min + ' min';
+        if (h < 24) return h + ' h' + (min % 60 && h < 10 ? ' ' + min % 60 + ' min' : '');
+        return h < 36 ? 'about a day' : Math.round(h / 24) + ' days';
     }
+    function rest(t) { return t.queue && t.queue.eta ? left(Math.max(t.queue.eta - since(t.queue), 0)) : ''; }
     /* Seconds since the queue said something new. Sonarr and Radarr ask the download program about once a minute, so after
        a minute and a half without news it has probably stopped, and the guess stops too */
     function since(q) { return Math.min(90, (Date.now() - q.at) / 1000); }
-    /* The queue's answer, moved on by the time since */
+    /* The queue's answer, moved on by the time since: a quarter of the way at most, in case it has slowed down. When it has,
+       the level stands still until the download has caught up. It only falls when another copy is loaded instead */
     function progress(t) {
-        var q = t.queue;
-        if (t.state === 'ready') return 100;
-        if (!q) return t.state === 'landing' ? 100 : 0;
-        var p = q.part;
-        if (q.eta && t.state === 'loading') p += (100 - p) * Math.min(1, since(q) / q.eta);
-        return t.state === 'landing' ? 100 : Math.min(p, 99);
+        var q = t.queue, p = t.state === 'landing' || t.state === 'ready' ? 100 : 0;
+        if (!q || p) return p;
+        p = q.part;
+        if (q.eta && t.state === 'loading') p += Math.min(25, (100 - p) * Math.min(1, since(q) / q.eta));
+        p = Math.min(p, 99);
+        if (t.held > p && t.held - p < 26) return t.held;
+        t.held = p;
+        return p;
     }
     /* Approved, and nothing is coming yet: Sonarr or Radarr is looking for a copy. Not claimed while they do not answer */
     function seeking(t) { return t.state === 'requested' && heard; }
     function stage(t) { return seeking(t) ? 'searching' : t.state; }
     function words(t) {
-        var q = t.queue, rest;
         if (t.state === 'ready') return 'Ready to watch';
         if (t.state === 'waiting') return 'Waiting for approval';
         if (t.state === 'landing') return 'Almost there';
@@ -99,9 +102,8 @@
         if (t.state === 'queued') return 'In the queue';
         if (t.state === 'paused') return 'Paused';
         if (seeking(t)) return Date.now() - t.at < 10 * 60e3 ? 'Searching' : 'Still looking';
-        if (t.state !== 'loading' || !q) return 'Requested';
-        rest = q.eta - since(q);
-        return q.eta ? left(Math.max(rest, 0)) : 'Downloading';
+        if (t.state !== 'loading' || !t.queue) return 'Requested';
+        return !rest(t) ? 'Downloading' : /^under/.test(rest(t)) ? 'Under a minute' : 'Ready in ' + rest(t);
     }
     function count(t) { return t.queue && t.queue.all > 1 ? t.queue.done + ' of ' + t.queue.all + ' episodes' : ''; }
 
@@ -130,6 +132,7 @@
         });
         /* The same answer again is an old one: go on counting from when it was new */
         var last = t.queue, part = got / size * 100, same = last && last.part === part && last.eta === eta;
+        if (last && part < last.part - 5) delete t.held;
         t.queue = { part: part, eta: eta, at: same ? last.at : Date.now(), done: done, all: Object.keys(seen).length };
         t.state = ['loading', 'landing', 'queued', 'paused', 'stuck'].filter(function (s) { return states[s]; })[0];
         delete t.gone;
@@ -152,7 +155,7 @@
             all().forEach(function (t) {
                 var rows = by[keyOf(t.type, t.id)];
                 if (t.state === 'ready' && !rows) return;
-                if (rows) { if (t.state === 'ready') t.seen = {}; digest(t, rows); return; }
+                if (rows) { if (t.state === 'ready') { t.seen = {}; delete t.held; } digest(t, rows); return; }
                 if (partly || t.state === 'waiting' || t.state === 'requested') return;
                 /* It has left the queue: being put into the library, most likely. If it does not get there, it was taken out */
                 t.gone = t.gone || Date.now();
@@ -166,11 +169,11 @@
     }
 
     /* ---------- is it in the library? Jellyfin knows first ---------- */
-    function find(a, t) {
+    function find(a, t, newest) {
         var type = t.type === 'tv' ? 'Series' : 'Movie';
-        return a.getItems(user(), { Recursive: true, IncludeItemTypes: type, SearchTerm: t.name, Fields: 'ProviderIds', Limit: 30, EnableTotalRecordCount: false }).then(function (r) {
-            return ((r && r.Items) || []).filter(function (i) { return i.ProviderIds && String(i.ProviderIds.Tmdb) === String(t.id); })[0];
-        }).then(function (item) {
+        function its(r) { return ((r && r.Items) || []).filter(function (i) { return i.Type === type && i.ProviderIds && String(i.ProviderIds.Tmdb) === String(t.id); })[0]; }
+        /* Among the newest first: Jellyfin may know it under another name */
+        return Promise.resolve(its(newest) || (t.name ? a.getItems(user(), { Recursive: true, IncludeItemTypes: type, SearchTerm: t.name, Fields: 'ProviderIds', Limit: 30, EnableTotalRecordCount: false }).then(its) : null)).then(function (item) {
             if (!item || t.type !== 'tv') return item;
             /* A show counts once every episode that was downloaded is there */
             var need = Object.keys(t.seen || {});
@@ -189,22 +192,23 @@
         /* Small films can come and go between two answers of the queue: now and then for those that are only requested */
         var due = close.concat(now - looked > 60e3 ? all().filter(function (t) { return t.state === 'requested' && !t.quiet; }) : []);
         /* Of a new show some episodes can be there while others still load: Jellyfin has a poster of its own then */
-        if (now - looked > 20e3) due = due.concat(all().filter(function (t) { return t.type === 'tv' && !t.lib && t.queue && t.queue.done; }));
+        if (now - looked > 20e3) due = due.concat(all().filter(function (t) { return t.type === 'tv' && !t.lib && t.queue && (t.queue.done || !t.sought); }));
         if (looking || !due.length || now - looked < 8e3) return;
         looking = true;
         looked = now;
-        Promise.all(due.slice(0, 8).map(function (t) {
-            return find(a, t).then(function (item) { return item && { t: t, id: item.Id, pic: !!(item.ImageTags && item.ImageTags.Primary) }; }, function () { return null; });
-        })).then(function (found) {
+        a.getItems(user(), { Recursive: true, IncludeItemTypes: 'Movie,Series', SortBy: 'DateCreated', SortOrder: 'Descending', Fields: 'ProviderIds', Limit: 60, EnableTotalRecordCount: false }).then(null, function () { return null; }).then(function (newest) { return Promise.all(due.slice(0, 8).map(function (t) {
+            t.sought = true;
+            return find(a, t, newest).then(function (item) { return item && { t: t, id: item.Id, pic: !!(item.ImageTags && item.ImageTags.Primary) }; }, function () { return null; });
+        })); }).then(function (found) {
             looking = false;
             if (mine !== owner) return;
             found = found.filter(Boolean).filter(function (f) { return f.t.state !== 'loading'; });
-            if (all().some(function (t) { var l = t.landed; delete t.landed; return l; }) && !found.length) { keep(); draw(); refresh(); }
-            if (!found.length) return;
+            var some = all().filter(function (t) { var l = t.landed; delete t.landed; return l; });
+            if (!found.length && !some.length) return;
             found.forEach(function (f) { arrive(f.t, f.id, true); f.t.pic = f.pic; });
             keep();
             draw();
-            refresh();
+            refresh(some.concat(found.map(function (f) { return f.t; })));
         });
     }
     function arrive(t, id, fresh) {
@@ -215,14 +219,38 @@
         t.queue = null;
         if (fresh) t.fresh = true;
     }
-    /* The home page's rows and the library's list get it */
-    function refresh() {
-        var page = home();
+    /* The home page's row and the library's list get it. In the row only the new poster is put in, with its picture loaded:
+       filling the row anew would make all the others flash */
+    function refresh(list) {
         again();
-        if (page) [].forEach.call(page.querySelectorAll('.itemsContainer'), function (c) {
-            if (c.fetchData && c.refreshItems && c.querySelector('.overflowPortraitCard:is([data-type="Movie"], [data-type="Series"])')) { try { c.refreshItems(); } catch (e) { /* its own business */ } }
+        if (home()) spots().forEach(function (spot) {
+            list.forEach(function (t) {
+                var id = t.jf || t.lib, there = twinOf(spot, id), ours = own[spot.shape + keyOf(t.type, t.id)];
+                if (spot.types.indexOf(t.type) < 0 || !id || !ours || !spot.box.getItemsHtml || (t.fresh && !t.pic) || (there && face(there))) return;
+                window.ApiClient.getItem(user(), id).then(function (item) {
+                    var box = el('div');
+                    box.innerHTML = spot.box.getItemsHtml([item]);
+                    var c = box.querySelector('.card'), pic = c && c.querySelector('.cardImageContainer'), src = pic && pic.getAttribute('data-src');
+                    if (!src) return;
+                    var img = new Image();
+                    img.onload = function () {
+                        pic.style.backgroundImage = 'url("' + src + '")';
+                        pic.removeAttribute('data-src');
+                        pic.classList.remove('lazy', 'lazy-hidden');
+                        there = twinOf(spot, id);
+                        if (!ours.isConnected || (there && face(there))) return;
+                        if (there) there.remove();
+                        c.classList.add('jf-way-twin');
+                        ours.after(c);
+                        draw();
+                    };
+                    img.src = src;
+                }, function () { /* it comes when the row is filled the next time */ });
+            });
         });
     }
+    function twinOf(spot, id) { return id && spot.box.querySelector('.card[data-id="' + id + '"]'); }
+    function face(card) { var i = card.querySelector('.cardImageContainer'); return i && (i.getAttribute('data-src') || i.style.backgroundImage); }
     /* Jellyfin keeps what it got from the server in a store: a minute for the home page's rows, longer for a library's list */
     function store() {
         var top = document.getElementById('reactRoot'), k = top && Object.keys(top).filter(function (n) { return n.indexOf('__reactContainer') === 0; })[0];
@@ -263,6 +291,8 @@
         return spot.last ? null : false;
     }
 
+    function sameFile(a, b) { return !!a && a.split('/').pop() === b.split('/').pop(); }
+
     /* ---------- which titles: Seerr's list, once per visit ---------- */
     function list(JE) {
         listing = true;
@@ -281,11 +311,11 @@
                 if (s === 'available') {
                     if (!q.jellyfinMediaId || (t && t.opened) || (!t && !young) || (t && t.quiet)) { if (!t || !t.opened) delete titles[k]; return; }
                 } else if (t && t.opened) { delete titles[k]; t = null; }
-                if (!t) t = titles[k] = { type: q.type, id: q.tmdbId, state: 'requested', had: s === 'partially available' };
+                if (!t) t = titles[k] = { type: q.type, id: q.tmdbId, state: 'requested', had: s === 'partially available', born: Date.now() - at < 6e4 ? Date.now() : 0 };
                 t.at = Math.max(at, t.at || 0);
                 if (q.jellyfinMediaId) t.lib = q.jellyfinMediaId;
                 if (q.title && q.title !== 'Unknown') t.name = q.title;
-                if (/^https:\/\/image\.tmdb\.org\/[\w./-]+$/.test(q.posterUrl || '')) t.poster = q.posterUrl;
+                if (/^https:\/\/image\.tmdb\.org\/[\w./-]+$/.test(q.posterUrl || '')) t.poster = sameFile(t.poster, q.posterUrl) ? t.poster : q.posterUrl;
                 if (s === 'available') arrive(t, q.jellyfinMediaId);
                 else {
                     if (q.requestStatus === 1) t.state = 'waiting'; else if (t.state === 'waiting') t.state = 'requested';
@@ -326,12 +356,13 @@
         number.appendChild(el('small', '', '%'));
         var play = box.appendChild(el('span', 'jf-way-play'));
         play.appendChild(el('span', 'material-icons play_arrow')).setAttribute('aria-hidden', 'true');
+        /* Each at its own pace, or all lights would wander as one */
+        box.style.setProperty('--way-off', -(t.id * 7 % 80) / 10 + 's');
         return { box: box, level: level, hold: hold, digits: digits, at: -1 };
     }
+    function young(t) { return Date.now() - (t.born || 0) < 6e3; }
     function pour(v, t) {
         var p = progress(t), first = v.at < 0;
-        /* Small steps back are the guess having been too quick: wait for the queue to catch up */
-        if (!first && p < v.at && v.at - p < 6) p = v.at;
         if (v.state !== stage(t)) {
             v.state = v.box.dataset.state = stage(t);
             if (t.fresh && t.state === 'ready') v.box.classList.add('jf-fresh');
@@ -341,9 +372,13 @@
         v.at = p;
         if (v.level) {
             v.box.classList.toggle('jf-far', far);
-            if (first) { v.level.getBoundingClientRect(); }
+            /* What is known from before stands there at once; only something new fills up from nothing */
+            var still = first && !young(t);
+            v.level.style.transition = v.hold.style.transition = still ? 'none' : '';
+            if (first && !still) v.level.getBoundingClientRect();
             v.level.style.transform = 'translateY(' + (100 - p) + '%)';
             v.hold.style.transform = 'translateY(' + (p - 100) + '%)';
+            if (still) { v.level.getBoundingClientRect(); v.level.style.transition = v.hold.style.transition = ''; }
         }
         v.digits.textContent = Math.floor(p);
     }
@@ -374,12 +409,12 @@
     }
     /* Built like Jellyfin's cards, so that it is as large as those beside it */
     function card(t, shape) {
-        var b = el(isTv() ? 'button' : 'div', 'card ' + shape + 'Card jf-way jf-way-new'), v = art(t), box = b.appendChild(el('div', 'cardBox cardBox-bottompadded'));
+        var b = el(isTv() ? 'button' : 'div', 'card ' + shape + 'Card jf-way' + (young(t) ? ' jf-way-new' : '')), v = art(t), box = b.appendChild(el('div', 'cardBox cardBox-bottompadded'));
         if (isTv()) b.type = 'button'; else { b.tabIndex = 0; b.setAttribute('role', 'button'); }
         var scale = box.appendChild(el('div', 'cardScalable'));
         scale.appendChild(el('div', 'cardPadder cardPadder-' + shape));
         scale.appendChild(v.box);
-        box.appendChild(el('div', 'cardText cardTextCentered cardText-first', t.name || ''));
+        box.appendChild(el('div', 'cardText cardTextCentered cardText-first', t.name || (t.type === 'tv' ? 'Your show' : 'Your film')));
         v.note = box.appendChild(el('div', 'cardText cardTextCentered cardText-secondary jf-way-note'));
         v.key = b.dataset.key = keyOf(t.type, t.id);
         v.into = b;
@@ -391,7 +426,7 @@
             if (titles[v.key]) open(titles[v.key]);
         }
         b.addEventListener('click', press);
-        if (!isTv()) b.addEventListener('keydown', function (e) { if (e.key === 'Enter') press(e); });
+        if (!isTv()) b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') press(e); });
         b.addEventListener('animationend', function (e) { if (e.target === b) b.classList.remove('jf-way-new'); });
         views.push(v);
         return b;
@@ -402,18 +437,56 @@
         if (page) [['movie', 'Movie', 'movies'], ['tv', 'Series', 'tvshows']].forEach(function (k) {
             var rows = [].filter.call(page.querySelectorAll('.itemsContainer'), function (c) { return c.querySelector('.overflowPortraitCard[data-type="' + k[1] + '"]'); });
             var named = rows.filter(function (c) { var s = c.closest('.verticalSection'); return s && s.querySelector('a[href*="collectionType=' + k[2] + '"]'); });
-            if (rows.length) list.push({ box: named[0] || rows[0], type: k[0], shape: 'overflowPortrait' });
+            var box = named[0] || rows[0], one = list.filter(function (s) { return s.box === box; })[0];
+            /* (One row can hold both kinds) */
+            if (one) one.types.push(k[0]); else if (box) list.push({ box: box, types: [k[0]], shape: 'overflowPortrait' });
         });
         if (shelf) {
             var box = shelf.querySelector('.pageTabContent.is-active .itemsContainer') || shelf.querySelector('.itemsContainer'), back = shelf.querySelector('.pageTabContent.is-active .btnPreviousPage');
             var info = box && box.querySelector('.portraitCard:not(.jf-way)') && !(back && !back.disabled) && shelfInfo();
             /* Sorted by name it stands where Jellyfin's poster will be; sorted otherwise it comes first */
-            if (info && (info.names || info.first !== false)) list.push({ box: box, type: shelf.id === 'moviesPage' ? 'movie' : 'tv', shape: 'portrait', names: info.names, first: info.first, last: info.last });
+            if (info && (info.names || info.first !== false)) list.push({ box: box, types: [shelf.id === 'moviesPage' ? 'movie' : 'tv'], shape: 'portrait', names: info.names, first: info.first, last: info.last });
         }
         return list;
     }
-    /* Rows are filled anew now and then, and ours go with the rest: back in before anybody sees it */
-    var guard = new MutationObserver(function () { draw(); }), guarded = [];
+    /* Rows are filled anew now and then, and ours go with the rest: back in before anybody sees it. The other posters get
+       their pictures back at once, and a remote its place */
+    var guarded = [], focus = [];
+    var guard = new MutationObserver(function (records) {
+        var gone = {}, lost = null;
+        records.forEach(function (r) {
+            [].forEach.call(r.removedNodes, function (n) {
+                var i = n.dataset && n.dataset.id && n.querySelector('.cardImageContainer'), m = i && /url\("?(.*?)"?\)/.exec(i.style.backgroundImage);
+                if (m) gone[n.dataset.id] = m[1];
+                if (n.dataset && n.dataset.key) focus.forEach(function (f) { if (f.on === n && (!f.end || Date.now() - f.end < 100)) lost = n.dataset.key; });
+            });
+        });
+        records.forEach(function (r) {
+            [].forEach.call(r.addedNodes, function (n) {
+                var i = n.isConnected && n.dataset && gone[n.dataset.id] && n.querySelector('.cardImageContainer[data-src]');
+                if (!i || new URL(i.getAttribute('data-src'), location.href).href !== new URL(gone[n.dataset.id], location.href).href) return;
+                i.style.backgroundImage = 'url("' + gone[n.dataset.id] + '")';
+                i.removeAttribute('data-src');
+            });
+        });
+        draw();
+        if (!lost) return;
+        var back = document.querySelector('.page:not(.hide) .jf-way[data-key="' + lost + '"]');
+        if (back) back.focus({ preventScroll: true });
+    });
+    document.addEventListener('focusin', function (e) {
+        focus.forEach(function (f) { f.end = f.end || Date.now(); });
+        focus = focus.slice(-1).concat({ on: e.target.closest('.card'), end: 0 });
+    });
+    /* The titles that stand here, the newest first. A home row has room for a few: those that are coming in go first */
+    function guests(spot) {
+        var list = all().filter(function (t) { return spot.types.indexOf(t.type) >= 0 && shown(t) && !t.opened; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+        if (spot.names) return list.sort(function (a, b) { return spot.names * sorting(a.name || '').localeCompare(sorting(b.name || ''), undefined, { numeric: true }); });
+        if (spot.shape === 'portrait') return list;
+        var open = list.filter(function (t) { return t.state !== 'ready'; });
+        var stay = open.filter(function (t) { return t.queue || t.state === 'landing'; }).concat(open.filter(function (t) { return !t.queue && t.state !== 'landing'; })).slice(0, 5);
+        return list.filter(function (t) { return t.state === 'ready' || stay.indexOf(t) >= 0; });
+    }
     function place() {
         var list = spots(), used = {}, now = Date.now();
         if (list.length !== guarded.length || list.some(function (s, i) { return s.box !== guarded[i]; })) {
@@ -421,14 +494,20 @@
             guarded = list.map(function (s) { guard.observe(s.box, { childList: true }); return s.box; });
         }
         list.forEach(function (spot) {
-            var at = 0, chips = {}, twins = [];
-            all().filter(function (t) { return t.type === spot.type && shown(t) && !t.opened; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).forEach(function (t) {
-                var id = t.jf || t.lib, twin = id && spot.box.querySelector('.card[data-id="' + id + '"]'), k = spot.shape + keyOf(t.type, t.id), age = now - (t.since || 0);
+            var at = 0, chips = {}, twins = [], line = [];
+            guests(spot).forEach(function (t) {
+                var id = t.jf || t.lib, twin = twinOf(spot, id), k = spot.shape + keyOf(t.type, t.id), age = now - (t.since || 0);
                 if (t.state === 'ready') {
+                    /* What has landed before stays where it is, between those that are still coming */
+                    if (!t.fresh && twin && age < 36e5 && spot.box.children[at] === twin) at++;
                     /* Just arrived: ours shows it, then hands over to Jellyfin's once that has its picture */
                     if (!t.fresh || age > 9e4 && !twin) return;
-                    if (twin && age > 5e3 && (t.pic || age > 9e4)) { melt(t, twin, k); return; }
-                } else if (twin) { chips[id] = t; return; }
+                    if (twin && age > 5e3 && (t.pic || age > 9e4)) { melt(t, twin, k); at = Math.max(at, [].indexOf.call(spot.box.children, twin) + 1); return; }
+                } else if (twin) {
+                    if (own[k]) melt(t, twin, k);
+                    chips[id] = t;
+                    return;
+                }
                 var next = spot.names ? follower(spot, t) : undefined;
                 if (next === false) return;
                 if (twin) twins.push(twin);
@@ -436,22 +515,23 @@
                 /* Its picture came later */
                 if (!v || v.poster !== t.poster) { if (c) c.remove(); c = own[k] = card(t, spot.shape); }
                 used[k] = true;
-                if (next !== undefined) {
-                    var after = c.nextElementSibling;
-                    while (after && (after.classList.contains('jf-way') || after === twin)) after = after.nextElementSibling;
-                    if (c.parentNode !== spot.box || after !== next) spot.box.insertBefore(c, next);
-                    return;
-                }
-                if (spot.box.children[at] !== c) spot.box.insertBefore(c, spot.box.children[at] || null);
-                at++;
+                if (next !== undefined) { line.push({ card: c, next: next }); return; }
+                if (c.parentNode !== spot.box) spot.box.insertBefore(c, spot.box.children[at] || null);
+                at = Math.max(at, [].indexOf.call(spot.box.children, c) + 1);
             });
+            /* From the end, so that those before the same poster are in order too */
+            for (var i = line.length - 1; i >= 0; i--) {
+                var c = line[i].card, next = line[i + 1] && line[i + 1].next === line[i].next ? line[i + 1].card : line[i].next, after = c.nextElementSibling;
+                while (after && twins.indexOf(after) >= 0) after = after.nextElementSibling;
+                if (c.parentNode !== spot.box || after !== next) spot.box.insertBefore(c, next);
+            }
             [].forEach.call(spot.box.querySelectorAll('.jf-way-twin'), function (c) { if (twins.indexOf(c) < 0) c.classList.remove('jf-way-twin'); });
             twins.forEach(function (c) { c.classList.add('jf-way-twin'); });
             /* A show that is there already, with more of it coming: a mark on its own poster */
             [].forEach.call(spot.box.querySelectorAll('.jf-way-chip'), function (c) { if (!chips[c.dataset.id] || c.closest('.card').dataset.id !== c.dataset.id) c.remove(); });
             Object.keys(chips).forEach(function (id) {
                 var t = chips[id], host = spot.box.querySelector('.card[data-id="' + id + '"] .cardScalable'), chip = host && host.querySelector('.jf-way-chip');
-                var text = t.state === 'loading' ? Math.floor(progress(t)) + '%' : words(t);
+                var text = t.state === 'loading' ? Math.floor(progress(t)) + '%' + (rest(t) ? ' · ' + rest(t) : '') : words(t);
                 if (!host) return;
                 if (!chip) {
                     chip = host.appendChild(el('span', 'jf-way-chip'));
@@ -464,6 +544,7 @@
             });
         });
         Object.keys(own).forEach(function (k) { if (!used[k]) { own[k].remove(); delete own[k]; } });
+        guard.takeRecords();
         recheck();
     }
     /* Ours moves onto Jellyfin's poster, which loads underneath, and fades away from it */
@@ -473,7 +554,7 @@
         twin.classList.remove('jf-way-twin');
         delete own[k];
         if (!c) return;
-        var focus = c === document.activeElement;
+        var held = c === document.activeElement;
         views = views.filter(function (x) { return x !== v; });
         if (v && host) {
             v.box.classList.remove('jf-fresh');
@@ -482,7 +563,7 @@
             setTimeout(function () { v.box.classList.add('jf-way-gone'); setTimeout(function () { v.box.remove(); }, 1000); }, 2000);
         }
         c.remove();
-        if (focus) (twin.matches('button, [tabindex]') ? twin : twin.querySelector('a, button') || twin).focus({ preventScroll: true });
+        if (held) (twin.matches('button, [tabindex]') ? twin : twin.querySelector('a, button') || twin).focus({ preventScroll: true });
     }
     /* Jellyfin gets the picture a moment after the film */
     var asked = 0;
@@ -494,7 +575,7 @@
             window.ApiClient.getItem(user(), t.jf).then(function (i) {
                 if (t.pic || !i.ImageTags || !i.ImageTags.Primary) return;
                 t.pic = true;
-                refresh();
+                refresh([t]);
             }, function () { /* the next time */ });
         });
     }
@@ -529,10 +610,13 @@
         if (v.state !== stage(t)) {
             v.state = b.dataset.state = stage(t);
             b.setAttribute('aria-disabled', String(t.state !== 'ready'));
+            /* A remote starts on the button for closing, far from Play */
+            var on = document.activeElement, win = b.closest('.je-more-info-modal');
+            if (t.state === 'ready' && win && isTv() && (on === document.body || win.contains(on))) b.focus({ preventScroll: true });
         }
-        if (v.at === undefined || p > v.at || v.at - p > 6) { v.at = p; v.bar.style.transform = 'translateX(' + (p - 100) + '%)'; }
+        if (v.at !== p) { v.at = p; v.bar.style.transform = 'translateX(' + (p - 100) + '%)'; }
         var head = t.state === 'loading' ? 'Downloading ' + Math.floor(v.at) + '%' : HEADS[t.state] || '';
-        var note = t.state === 'loading' ? [t.queue && t.queue.eta ? words(t) : '', count(t)].filter(Boolean).join(' · ') : NOTES[t.state] || '';
+        var note = t.state === 'loading' ? [rest(t) && rest(t) + ' left', count(t)].filter(Boolean).join(' · ') : NOTES[t.state] || '';
         if (t.state === 'ready') return;
         if (seeking(t)) { head = words(t); note = head === 'Searching' ? 'Looking for a copy' : 'Nothing found yet'; }
         if (v.head.textContent !== head) v.head.textContent = head;
@@ -629,7 +713,8 @@
         /* Not out yet: it stays in the list of requests, and comes here when its download begins */
         if (out && Date.parse(out) > Date.now()) return;
         if (!t || t.state === 'ready') t = titles[k] = { type: type, id: item.id, lib: info.jellyfinMediaId, had: info.status === 4 || info.status === 5 || !!info.jellyfinMediaId };
-        t.at = Date.now();
+        t.at = t.born = Date.now();
+        delete t.held;
         t.name = item.title || item.name || t.name;
         if (/^\/[\w.-]+$/.test(item.posterPath || '')) t.poster = 'https://image.tmdb.org/t/p/w342' + item.posterPath;
         if (!t.queue) t.state = status === 2 ? 'waiting' : 'requested';
@@ -658,9 +743,28 @@
         }
     };
 
+    /* ---------- a page opens: ours stand there as soon as Jellyfin's do ---------- */
+    var door = new MutationObserver(function () {
+        if (!user()) return;
+        read();
+        if (!all().length) return;
+        var now = spots();
+        if (now.length && (now.length !== guarded.length || now.some(function (s, i) { return s.box !== guarded[i]; }))) { place(); paint(); }
+    }), shut = 0;
+    function enter() {
+        clearTimeout(shut);
+        door.observe(document.body, { childList: true, subtree: true });
+        shut = setTimeout(function () { door.disconnect(); }, 12e3);
+    }
+    document.addEventListener('viewshow', enter);
+    window.addEventListener('hashchange', enter);
+    enter();
+
     /* ---------- the clock ---------- */
     setInterval(function () {
         var JE = plugin();
+        /* The plugin was taken away: so are the posters it cannot answer for */
+        if (!JE && performance.now() > 3e4) Object.keys(own).forEach(function (k) { own[k].remove(); delete own[k]; });
         if (!JE || document.hidden) return;
         read();
         var here = home() || library() || details() || document.querySelector('.jf-request, .itemDetailPage:not(.hide), .page:not(.hide) .jellyseerr-card');

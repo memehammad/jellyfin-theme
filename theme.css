@@ -4578,7 +4578,8 @@ html.jf-dock {
     --dock-w: min(100vw - 24px, 420px);
     --dock-h: 58px;
     --dock-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    --dock-tab: calc((var(--dock-w) - var(--dock-h) - 8px - 8px) / 3);
+    --dock-tabs: calc(var(--dock-w) - var(--dock-h) - 8px);
+    --dock-tab: calc((var(--dock-tabs) - 8px) / 3);
     --dock-ground: rgba(38, 38, 55, .96);
     --dock-spring: cubic-bezier(.3, 1.3, .45, 1);
 }
@@ -4633,7 +4634,7 @@ html.jf-dock .jf-dock-bar::before {
 .jf-dock-tabs {
     position: relative;
     overflow: hidden;
-    width: calc(var(--dock-w) - var(--dock-h) - 8px);
+    width: var(--dock-tabs);
     transition: width .42s var(--dock-spring);
     contain: strict;
     height: 100%;
@@ -5085,7 +5086,7 @@ html.jf-glass.jf-dock {
     --dock-ground: rgba(24, 24, 37, .5);
 }
 
-html.jf-glass.jf-dock :is(.jf-dock-tabs, .jf-dock-search, .appfooter > .nowPlayingBar) {
+html.jf-glass.jf-dock :is(.jf-dock-tabs, .jf-dock-search, .jf-request-nav, .appfooter > .nowPlayingBar) {
     -webkit-backdrop-filter: blur(16px) saturate(1.6) !important;
     backdrop-filter: blur(16px) saturate(1.6) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .12), 0 6px 24px rgba(0, 0, 0, .35) !important;
@@ -7294,56 +7295,255 @@ html.jf-title {
 }
 
 /* #####################################################################################################################
-   REQUEST (requires request.js): a field on the home page, and the panel it opens
+   REQUEST (requires request.js): a button in the bar, and the panel it opens
    ##################################################################################################################### */
-.jf-request-field {
-    position: relative;
-    z-index: 1; /* on TVs the rows above and below reach over it */
-    display: flex;
-    margin-bottom: 1.1em;
-    pointer-events: none;
-}
-
-.jf-request-open {
+/* The button. Large and filled at first (jf-request-new on <html>), a plus later: request.js counts */
+.jf-request-nav {
     display: inline-flex;
     align-items: center;
-    gap: .7em;
-    width: min(100%, 24em);
-    height: 46px;
-    padding: 0 1.2em 0 .5em;
-    border: 1px solid rgba(var(--white-off), .12);
+    justify-content: center;
+    box-sizing: border-box;
+    flex: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
     border-radius: var(--rounding-circle);
-    background: rgba(var(--dark), .72);
-    color: rgba(var(--text), .8);
-    font: 500 15px/1 Inter, sans-serif;
-    text-align: start;
-    cursor: pointer;
-    pointer-events: auto;
-    transition: background-color .2s ease, border-color .2s ease, color .2s ease;
-}
-
-.jf-request-open .material-icons {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: rgba(var(--accent), .16);
-    color: rgb(var(--accent));
-    font-size: 20px;
-    transition: background-color .2s ease, color .2s ease;
-}
-
-.jf-request-open:is(:hover, :focus-visible) {
-    border-color: rgba(var(--accent), .6);
-    background: rgba(var(--dark), .95);
-    color: rgb(var(--white));
+    background: none;
+    color: rgb(var(--text));
+    font: 600 14px/1 Inter, sans-serif;
+    white-space: nowrap;
     outline: none;
+    cursor: pointer;
+    transition: background-color .3s ease, color .3s ease, width .4s cubic-bezier(.3, .9, .3, 1);
+    -webkit-tap-highlight-color: transparent;
 }
 
-.jf-request-open:is(:hover, :focus-visible) .material-icons {
+.jf-request-nav .material-icons {
+    font-size: 24px;
+}
+
+.jf-request-word {
+    overflow: hidden;
+    max-width: 0;
+    opacity: 0;
+    transition: max-width .4s cubic-bezier(.3, .9, .3, 1), opacity .25s ease, margin .4s ease;
+}
+
+.jf-request-nav.jf-top {
+    width: 40px;
+    height: 40px;
+    align-self: center;
+    margin: 0 2px;
+}
+
+.jf-request-nav.jf-top:hover {
+    background: rgba(var(--text), .1);
+}
+
+.jf-request-nav:focus-visible {
+    box-shadow: inset 0 0 0 2px rgb(var(--accent));
+}
+
+.jf-request-new .jf-request-nav:is(.jf-top, .jf-dock) {
     background: rgb(var(--accent));
     color: rgb(var(--darkest));
+}
+
+.jf-request-new .jf-request-nav.jf-top:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, rgb(var(--accent)) 85%, #fff);
+    box-shadow: 0 0 0 2px rgb(var(--darkest)), 0 0 0 4px rgb(var(--accent));
+}
+
+/* Where the search is a field: right behind it. The field gives way */
+@media (min-width: 1100px) {
+    .layout-desktop .jf-request-nav.jf-top {
+        --side: min(220px, 13vw);
+        position: absolute;
+        left: calc(50% + var(--side) + 8px);
+        height: 38px;
+        width: 38px;
+        margin: 0;
+        background: rgba(var(--text), .07);
+        box-shadow: inset 0 0 0 1px rgba(var(--text), .08);
+        color: rgb(var(--accent));
+    }
+
+    .layout-desktop .jf-request-nav.jf-top:hover {
+        background: rgba(var(--text), .14);
+    }
+
+    .layout-desktop.jf-request-new .jf-request-nav.jf-top {
+        width: 112px;
+        color: rgb(var(--darkest));
+        background: rgb(var(--accent));
+        padding-inline-end: 6px;
+    }
+
+    .layout-desktop.jf-request-new .jf-top .jf-request-word {
+        max-width: 80px;
+        margin-inline-start: 5px;
+        opacity: 1;
+    }
+
+    @supports (anchor-name: --a) and (left: anchor(left)) {
+        .layout-desktop.jf-request-has div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+            anchor-name: --jf-search;
+            right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 62px);
+        }
+
+        .layout-desktop.jf-request-has.jf-request-new div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+            right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 136px);
+        }
+
+        .layout-desktop .jf-request-nav.jf-top {
+            left: calc(anchor(--jf-search right) + 8px);
+        }
+    }
+}
+
+/* Phones: a round button beside the search, and the tabs a little closer together */
+html.jf-dock.jf-request-has {
+    --dock-tabs: calc(var(--dock-w) - 2 * var(--dock-h) - 16px);
+}
+
+.jf-request-nav.jf-dock {
+    width: var(--dock-h);
+    height: 100%;
+    margin: 0 8px 0 auto;
+    background: var(--dock-ground);
+    box-shadow: inset 0 0 0 1px rgba(var(--text), .08), 0 6px 22px rgba(0, 0, 0, .35);
+    color: rgb(var(--accent));
+    pointer-events: auto;
+}
+
+.jf-request-nav.jf-dock .material-icons {
+    font-size: 27px;
+    transition: transform .35s var(--dock-spring);
+}
+
+.jf-request-nav.jf-dock:active .material-icons {
+    transform: scale(.8);
+}
+
+.jf-request-first {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 52px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--rounding-circle);
+    outline: none;
+    background: rgb(var(--accent));
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .45);
+    color: rgb(var(--darkest));
+    font: 600 15px/1 Inter, sans-serif;
+    pointer-events: auto;
+    cursor: pointer;
+    /* The middle of the plus below */
+    transform-origin: calc(100% - 1.5 * var(--dock-h) - 8px) calc(100% + 10px + var(--dock-h) / 2);
+    animation: jf-request-first .6s cubic-bezier(.3, 1.2, .4, 1) .5s backwards;
+    transition: opacity .3s ease, transform .4s cubic-bezier(.4, 0, .3, 1), visibility 0s .4s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.jf-request-first .material-icons {
+    font-size: 24px;
+}
+
+@keyframes jf-request-first {
+    from { opacity: 0; transform: scale(.15); }
+}
+
+/* Out of the way while the page is being read */
+:is(html.jf-dock-folded, .jf-sheet-open) .jf-request-first,
+.jf-request-first.jf-off {
+    visibility: hidden;
+    opacity: 0;
+    transform: scale(.15);
+}
+
+html.jf-dock:not(.jf-dock-folded) .jf-request-first:not(.jf-off) {
+    transition-delay: 0s;
+}
+
+/* On TVs it stands in the page */
+.layout-tv .jf-request-first {
+    position: relative;
+    z-index: 1; /* the rows above and below reach over it */
+    right: auto;
+    bottom: auto;
+    width: auto;
+    height: 64px;
+    margin: 0 0 1.4em 3.3%;
+    padding: 0 34px 0 22px;
+    transform-origin: 0 50%;
+    animation: none;
+    background: rgba(var(--accent), .16);
+    box-shadow: none;
+    color: rgb(var(--accent));
+    font-size: 22px;
+    transition: opacity .3s ease, transform .3s ease, background-color .2s ease;
+}
+
+.layout-tv .jf-request-first .material-icons {
+    font-size: 32px;
+}
+
+.layout-tv .jf-request-first:focus {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+/* TVs: the last word in the row */
+.jf-request-nav.jf-tab {
+    vertical-align: middle;
+    gap: .3em;
+    height: 2.7em;
+    margin: .3em .9em;
+    padding: 0 .5em;
+    border-radius: 14px;
+    color: rgba(var(--text), .75);
+    font-size: inherit;
+    font-weight: 600;
+}
+
+.jf-request-nav.jf-tab .material-icons {
+    font-size: 1.3em;
+}
+
+.jf-request-nav.jf-tab .jf-request-word {
+    max-width: none;
+    opacity: 1;
+}
+
+.jf-request-new .jf-request-nav.jf-tab {
+    padding: 0 1em 0 .7em;
+    border-radius: 99px;
+    background: rgba(var(--accent), .22);
+    color: rgb(var(--accent));
+}
+
+.jf-request-nav.jf-tab.jf-tab:focus {
+    border-radius: 14px;
+    background: rgb(var(--accent));
+    box-shadow: none;
+    color: rgb(var(--darkest));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jf-request-nav,
+    .jf-request-nav *,
+    .jf-request-first {
+        animation: none !important;
+        transition: none !important;
+    }
 }
 
 /* The panel. Below the plugin's own windows (10000), which open on top of it */
@@ -7742,10 +7942,7 @@ html.jf-request-on body {
     color: rgb(var(--accent));
 }
 
-/* Phones: three posters in a row, the field over the full width */
-.layout-mobile .jf-request-open {
-    width: 100%;
-}
+/* Phones: three posters in a row */
 
 @media (max-width: 600px) {
     .jf-request-inner {
@@ -7807,26 +8004,6 @@ html.jf-request-on body {
 }
 
 /* TVs: larger, and the focus is what you see first */
-.layout-tv .jf-request-open {
-    width: 24em;
-    height: 60px;
-    font-size: 20px;
-}
-
-.layout-tv .jf-request-open .material-icons {
-    width: 44px;
-    height: 44px;
-    font-size: 26px;
-}
-
-.layout-tv .jf-request-open:focus {
-    border-color: rgb(var(--accent));
-    background: rgb(var(--dark));
-    color: rgb(var(--white));
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(var(--accent), .5);
-}
-
 .layout-tv .jf-request-grid:not(.jf-list) {
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 38px 28px;
@@ -8225,7 +8402,8 @@ button.card.jf-way {
     transform: translateX(-100%);
 }
 
-.jf-way-art:is([data-state="requested"], [data-state="queued"], [data-state="landing"]) .jf-way-light {
+.jf-way-art:is([data-state="requested"], [data-state="queued"], [data-state="landing"]) .jf-way-light,
+.jf-way-art[data-state="searching"]:not(:has(.jf-way-dim)) .jf-way-light {
     opacity: 1;
     animation: jf-way-light 3.2s ease-in-out infinite;
 }
@@ -8302,8 +8480,8 @@ button.card.jf-way {
 /* A show that is there already, with more of it coming */
 .jf-way-chip {
     position: absolute;
-    z-index: 1;
-    bottom: 8px;
+    z-index: 2;
+    top: 8px;
     left: 8px;
     display: flex;
     align-items: center;
@@ -8345,11 +8523,11 @@ button.card.jf-way {
 
 .jf-way-art[data-state="searching"] .jf-way-lens {
     opacity: 1;
-    animation: jf-way-lens 8s ease-in-out infinite;
+    animation: jf-way-lens 8s ease-in-out var(--way-off, 0s) infinite;
 }
 
 .jf-way-art[data-state="searching"] .jf-way-lens > span {
-    animation: jf-way-lens-back 8s ease-in-out infinite;
+    animation: jf-way-lens-back 8s ease-in-out var(--way-off, 0s) infinite;
 }
 
 @keyframes jf-way-lens {

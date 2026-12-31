@@ -12,7 +12,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `banner-boost.js` | JavaScript Injector plugin, script "banner boost", pasted in, see below |
 | `light.js` | A light that shows where things happen, see below. Loaded by `glass/glass.js` |
 | `poster-warm.js` | Makes posters ready on the server ahead of time, see below. Loaded by `glass/glass.js` |
-| `request.js` | A field on the home page to request films and shows, see below. Loaded by `glass/glass.js` |
+| `request.js` | A button in the bar to request films and shows, see below. Loaded by `glass/glass.js` |
 | `on-the-way.js` | Requested titles fill up while they download, see below. Loaded by `glass/glass.js` |
 | `moonfin/coral_night.theme.json` | The same colours for the Moonfin apps (TV, phone), see below |
 | `extras.js` | Colour choice, search page, quick jump, music colours, see below. Loaded by `glass/glass.js` |
@@ -204,7 +204,9 @@ and once more in `extras.js` for the dots in the settings.
 
 ## Requesting films and shows
 
-`request.js` puts "Request a film or show" on the home page. It opens a panel that searches Seerr, shows what is popular
+`request.js` puts a button into the bar, beside the search: on phones into the bar at the bottom, on TVs into the row of
+words. It is large and filled at first. Once somebody has used it, or has seen it on five visits, it is a small plus
+(remembered in the browser for each account). It opens a panel that searches Seerr, shows what is popular
 there, and lists the user's own requests. A film is requested with one press, a show asks which seasons. What the library
 already has shows "Watch" instead. `glass.js` loads it, so there is nothing to add in Jellyfin.
 

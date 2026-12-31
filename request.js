@@ -1,6 +1,6 @@
 /* =====================================================================================================================
    REQUEST: ask for films and shows without leaving Jellyfin. Looks are in theme.css, under the same name.
-   A field on the home page opens a panel that searches Seerr, shows what is popular there, and lists your own requests.
+   A button in the bar, beside the search, opens a panel that searches Seerr, shows what is popular there, and lists your own requests.
    Everything goes through the Jellyfin Enhanced plugin, which talks to Seerr on the server: no address and no key of
    Seerr's is in here. Without that plugin, or with its Seerr part switched off, nothing shows.
    Loaded by glass/glass.js. Works without the glass. From elsewhere: jfRequest.open('typed text')
@@ -58,22 +58,69 @@
         return ask;
     }
 
-    /* ---------- the field on the home page ---------- */
-    function addField() {
-        var home = document.querySelector('.homeSectionsContainer'), JE = plugin();
-        var there = home && home.querySelector('.jf-request-field');
-        if (!home || !home.children.length || !JE) { if (there && !JE) there.remove(); return; }
-        /* On top; on TVs below the first row, because a remote starts on the first thing there is */
-        var first = home.querySelector(':scope > :not(.jf-request-field):not(.hide)');
-        if (!first) return;
-        var place = isTv() ? first.nextElementSibling : home.firstElementChild;
-        if (there) { if (place !== there) home.insertBefore(there, place); return; }
-        var row = el('div', 'jf-request-field padded-left padded-right'), b = el('button', 'jf-request-open');
+    /* ---------- the button in the bar ---------- */
+    /* Hard to miss at first: filled, with its words. Once somebody has used it, or had it before them on five visits, it is a
+       small plus. Kept in this browser, for each account */
+    var FIRST = 5, visit = '';
+    function known(change) {
+        var key = 'jfRequestKnown.' + window.ApiClient.getCurrentUserId(), n = 0;
+        try {
+            n = +localStorage.getItem(key) || 0;
+            if (change) localStorage.setItem(key, n = change(n));
+        } catch (e) { /* not allowed: it stays large */ }
+        return n;
+    }
+    function button(kind) {
+        var b = el('button', 'jf-request-nav jf-' + kind);
+        b.setAttribute('aria-label', 'Request a film or show');
+        b.title = kind === 'tab' ? '' : 'Request a film or show';
         b.appendChild(icon('add'));
-        b.appendChild(el('span', '', 'Request a film or show'));
-        b.addEventListener('click', function () { open(''); });
-        row.appendChild(b);
-        home.insertBefore(row, place);
+        b.appendChild(el('span', 'jf-request-word', 'Request'));
+        b.addEventListener('click', function (e) { e.stopPropagation(); open(''); });
+        return b;
+    }
+    /* Beside the search: phones have a bar at the bottom, TVs a row of words, everything else the bar on top */
+    function place() {
+        var search = root.classList.contains('jf-dock') && document.querySelector('.jf-dock-search');
+        if (search) return { kind: 'dock', before: search, box: search.parentNode };
+        var row = isTv() && document.querySelector('.skinHeader:not(.osdHeader) .headerTabs:not(.hide) .emby-tabs-slider');
+        if (row) return { kind: 'tab', box: row };
+        search = document.querySelector('div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a[href^="#/search"]');
+        return search && { kind: 'top', after: search, box: search.parentNode };
+    }
+    function addButton() {
+        var JE = plugin(), at = JE && place(), all = document.querySelectorAll('.jf-request-nav'), there = null;
+        [].forEach.call(all, function (b) { if (at && !there && b.parentNode === at.box) there = b; else b.remove(); });
+        root.classList.toggle('jf-request-has', !!at);
+        var home = document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)'), user = JE && window.ApiClient.getCurrentUserId();
+        if (at && !there) {
+            there = button(at.kind);
+            at.box.insertBefore(there, at.before || (at.after ? at.after.nextSibling : null));
+        }
+        /* (Something of a plugin's came after it: the last word in the row is ours) */
+        else if (at && at.kind === 'tab' && there.nextElementSibling) at.box.appendChild(there);
+        /* One visit: the home page seen since Jellyfin was opened */
+        if (at && home && visit !== user) { visit = user; root.classList.toggle('jf-request-new', known(function (n) { return n + 1; }) <= FIRST); }
+        else if (at && visit !== user) root.classList.toggle('jf-request-new', known() < FIRST);
+        if (there && at.kind === 'tab') { var tab = at.box.querySelector('.emby-tab-button'); if (tab) there.style.fontSize = getComputedStyle(tab).fontSize; }
+        /* On phones the words lie above the bar, and go into the plus. On TVs, where the page starts further down, they stand
+           below the first row: a remote starts on the first thing there is */
+        var words = document.querySelector('.jf-request-first'), want = at && at.kind !== 'top' && home && root.classList.contains('jf-request-new');
+        var rows = want && at.kind === 'tab' && home.querySelector('.homeSectionsContainer'), first = rows && rows.querySelector(':scope > :not(.jf-request-first):not(.hide)');
+        if (rows && !first) want = false;
+        if (want && !words) {
+            words = el('button', 'jf-request-first');
+            words.appendChild(icon('add'));
+            words.appendChild(el('span', '', 'Request a film or show'));
+            words.addEventListener('click', function () { open(''); });
+            if (!rows) at.box.appendChild(words);
+        }
+        if (want && rows && first.nextElementSibling !== words) rows.insertBefore(words, first.nextElementSibling);
+        else if (!want && words && !words.classList.contains('jf-off')) {
+            words.classList.add('jf-off');
+            words.tabIndex = -1;
+            setTimeout(function () { words.remove(); }, 450);
+        }
     }
 
     /* ---------- the panel ---------- */
@@ -399,6 +446,10 @@
             root.classList.remove('jf-request-on');
             box.classList.remove('jf-on');
             setTimeout(function () { box.remove(); }, 220);
+            root.classList.remove('jf-request-new');
+            addButton();
+            /* (The large button is on its way out: the focus goes on to what stays) */
+            if (before && before.classList.contains('jf-request-first')) before = before.parentNode && isTv() ? before.nextElementSibling && before.nextElementSibling.querySelector('.card') : document.querySelector('.jf-request-nav');
             if (before && before.isConnected) before.focus({ preventScroll: true });
         }
         function close() {
@@ -427,6 +478,8 @@
 
         document.body.appendChild(box);
         root.classList.add('jf-request-on');
+        /* Found: small from now on (behind the panel, so nothing moves before anybody's eyes) */
+        known(function () { return 99; });
         history.pushState(mark(), '', location.href);
         window.addEventListener('hashchange', gone);
         input.value = term || '';
@@ -449,7 +502,7 @@
     var soon = 0;
     function look() {
         if (soon) return;
-        soon = setTimeout(function () { soon = 0; addField(); }, 120);
+        soon = setTimeout(function () { soon = 0; addButton(); }, 120);
     }
     new MutationObserver(look).observe(document.body, { childList: true, subtree: true });
     document.addEventListener('viewshow', look);
