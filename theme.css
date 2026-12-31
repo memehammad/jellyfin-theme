@@ -8280,6 +8280,11 @@ button.card.jf-way {
     100% { box-shadow: 0 0 0 16px rgba(var(--accent), 0); }
 }
 
+/* Under the plugin's own mark there */
+.jellyseerr-poster-image .jf-way-number {
+    top: 42px;
+}
+
 /* The panel's cards have their own button at the bottom, the list's thumbnails are too small for words */
 .jf-request-poster .jf-way-play,
 .jf-request-thumb :is(.jf-way-number, .jf-way-play, .jf-way-art > .material-icons) {
