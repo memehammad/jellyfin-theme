@@ -4472,3 +4472,1231 @@ input[type="range"].mdl-slider::-moz-range-thumb {
     background: rgb(var(--accent)) !important;
     border: 1px solid rgba(0, 0, 0, 0.2) !important;
 }
+
+/* #####################################################################################################################
+   TITLE PAGES: film, show, season, episode, person, collection, album
+   The picture stands on the right and melts into a page of its own colour; everything to read is on that colour.
+   title-page.js works the two colours out (--jf-ground, --jf-tint), brings the picture where Jellyfin has none, and adds
+   what Play will start and the way from season to season. Without it the page keeps the theme's own dark blue.
+   All sizes hang on --u: one number per layout, so the page grows with the screen as a whole.
+   ##################################################################################################################### */
+:root {
+    --jf-ground: var(--darkest);
+    --jf-tint: 170, 178, 210;
+}
+
+#itemDetailPage {
+    --u: clamp(15px, .42vw + 8px, 26px);
+    --side: 5vw;
+    --hero: clamp(15em, 43vh, 40em);     /* from the top of the page to the line with the year */
+    --logo: min(23vh, 11em);
+    font-size: var(--u);
+}
+
+.layout-tv #itemDetailPage {
+    --u: clamp(15px, 1.25vw, 48px);
+    --side: 4vw;
+    --hero: 52vh;
+    padding-top: 0 !important;
+}
+
+/* ---------- the picture ---------- */
+html.jf-title:not(.layout-mobile) .backdropContainer {
+    background: rgb(var(--jf-ground));
+    transition: background-color .2s;
+}
+
+html.jf-title:not(.layout-mobile) .backgroundContainer.backgroundContainer {
+    background: none !important;
+}
+
+html.jf-title:not(.layout-mobile) .backdropImage {
+    inset: 0 0 auto auto;
+    width: min(78vw, 170vh);
+    height: min(44vw, 95vh);
+    background-position: center 25%;
+    filter: none;
+}
+
+/* (Two veils in the page's colour. A mask would do the same, but costs a layer of its own while the picture fades.) */
+html.jf-title:not(.layout-mobile) .backdropImage::before {
+    display: none;
+}
+
+html.jf-title:not(.layout-mobile) .backdropImage::after {
+    inset: 0 -1px -1px -1px;
+    height: auto;
+    -webkit-mask: none;
+    mask: none;
+    transition: none;
+    background:
+        linear-gradient(90deg, rgb(var(--jf-ground)), rgba(var(--jf-ground), .86) 12%, rgba(var(--jf-ground), .5) 26%, rgba(var(--jf-ground), .18) 40%, rgba(var(--jf-ground), 0) 54%),
+        linear-gradient(0deg, rgb(var(--jf-ground)), rgba(var(--jf-ground), .84) 14%, rgba(var(--jf-ground), .46) 30%, rgba(var(--jf-ground), .14) 46%, rgba(var(--jf-ground), 0) 60%);
+}
+
+/* People: their portrait takes the picture's place */
+html.jf-title[data-jf-picture="portrait"]:not(.layout-mobile) .backdropImage {
+    width: min(36vw, 78vh);
+    height: min(50vw, 106vh);
+    background-position: center top;
+}
+
+/* (Jellyfin keeps the picture of the last page behind the new one) */
+html.jf-title[data-jf-picture="none"] .backdropImage,
+html.jf-title:not(.layout-mobile) .backdropImage:not(.displayingBackdropImage) {
+    display: none;
+}
+
+/* It steps back while the page scrolls over it */
+@supports not (animation-timeline: scroll()) {
+    html.jf-title:not(.layout-mobile) .backdropImage {
+        transition: opacity .4s;
+    }
+
+    html.jf-title.jf-title-away:not(.layout-mobile) .backdropImage {
+        opacity: .12;
+    }
+}
+
+@keyframes jf-step-back {
+    to { opacity: .12; translate: 0 -5vh; }
+}
+
+/* ---------- the frame ---------- */
+#itemDetailPage#itemDetailPage {
+    color: rgba(255, 255, 255, .86);
+}
+
+html:not(.layout-mobile) #itemDetailPage .itemBackdrop.itemBackdrop {
+    height: 0 !important;
+}
+
+html:not(.layout-mobile) #itemDetailPage .detailPageWrapperContainer {
+    background: none !important;
+    min-height: 100vh;
+}
+
+html:not(.layout-mobile) #itemDetailPage .detailPagePrimaryContainer.detailPagePrimaryContainer {
+    display: block;
+    left: 0;
+    width: auto;
+    padding: 0 var(--side) !important;
+    font-size: 1em !important;
+}
+
+html:not(.layout-mobile) #itemDetailPage .infoWrapper.infoWrapper {
+    margin: 0;
+    padding: 0;
+}
+
+html:not(.layout-mobile) #itemDetailPage .detailPagePrimaryContent.detailPagePrimaryContent {
+    display: block;
+    width: auto;
+    padding: 0 !important;
+}
+
+#itemDetailPage#itemDetailPage .detailPageSecondaryContainer {
+    font-size: 1em;
+}
+
+html:not(.layout-mobile) #itemDetailPage .detailPageSecondaryContainer.detailPageSecondaryContainer {
+    padding: 0 0 5em var(--side) !important;
+}
+
+/* ---------- name ---------- */
+html:not(.layout-mobile) #itemDetailPage .nameContainer.nameContainer {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    box-sizing: border-box;
+    min-height: var(--hero) !important;
+    height: auto !important;
+    max-height: none;
+    margin: 0;
+    padding: 5em 0 .8em !important;
+}
+
+html:not(.layout-mobile) #itemDetailPage .nameContainer.nameContainer > * {
+    width: auto;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    filter: none;
+}
+
+#itemDetailPage#itemDetailPage .nameContainer bdi {
+    position: static;
+}
+
+html:not(.layout-mobile) #itemDetailPage .nameContainer .button-link.button-link {
+    display: inline;
+    width: auto;
+    height: auto;
+}
+
+#itemDetailPage#itemDetailPage .nameContainer h1 {
+    color: #fff;
+    font-weight: 750;
+    letter-spacing: -.028em;
+    line-height: 1.06;
+    text-wrap: balance;
+    white-space: normal;
+}
+
+html:not(.layout-mobile) #itemDetailPage .nameContainer h1 {
+    max-width: 17em;
+    font-size: clamp(2.1em, 3.7vw, 3.9em);
+}
+
+#itemDetailPage#itemDetailPage .nameContainer :is(h3, h4) {
+    color: #fff;
+    font-size: 1.35em;
+    font-weight: 600;
+    white-space: normal;
+}
+
+#itemDetailPage#itemDetailPage .nameContainer h1 + h3 {
+    padding-top: .25em !important;
+}
+
+/* The logo is the title. Its lower edge is where the title's would be; seasons and episodes have their own name below it. */
+html:not(.layout-mobile) #itemDetailPage > .detailLogo.detailLogo {
+    top: calc(var(--hero) - .8em);
+    left: var(--side);
+    width: min(40vw, 32em) !important;
+    height: var(--logo);
+    margin: 0 !important;
+    background-position: left bottom;
+    transform: translateY(-100%);
+    animation: none;
+}
+
+html:not(.layout-mobile) #itemDetailPage > .detailLogo.detailLogo:has(+ .detailPageWrapperContainer .nameContainer h3) {
+    top: calc(var(--hero) - 3.4em);
+}
+
+html:not(.layout-mobile) #itemDetailPage > .detailLogo:not(.hide) + .detailPageWrapperContainer h1 {
+    display: none;
+}
+
+#itemDetailPage > .detailLogo.detailLogo.detailLogo.hide {
+    display: none !important;
+}
+
+/* Nothing to show: no room kept free for it */
+#itemDetailPage.jf-plain {
+    --hero: 11em;
+}
+
+/* ---------- year, length, ratings ---------- */
+#itemDetailPage#itemDetailPage .itemMiscInfo {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .45em 1.15em;
+    margin: 0 0 1.3em !important;
+    font-size: 1em;
+    font-weight: 500;
+    filter: none;
+}
+
+#itemDetailPage#itemDetailPage .itemMiscInfo > .mediaInfoItem,
+#itemDetailPage#itemDetailPage .kt-season-info > .mediaInfoItem {
+    margin: 0 !important;
+}
+
+#itemDetailPage#itemDetailPage .itemMiscInfo.hide {
+    display: none;
+}
+
+#itemDetailPage#itemDetailPage .kt-season-info {
+    gap: 1.15em;
+}
+
+#itemDetailPage#itemDetailPage .mediaInfoOfficialRating {
+    padding: .12em .5em;
+    border: 1px solid rgba(var(--jf-tint), .55);
+    border-radius: .35em;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: .88em;
+}
+
+#itemDetailPage#itemDetailPage .starIcon {
+    margin: 0 .15em 0 0;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: rgb(var(--honey-yellow));
+    font-size: 1.25em;
+    transform: none;
+}
+
+/* ---------- buttons ---------- */
+html:not(.layout-mobile) #itemDetailPage .mainDetailButtons.mainDetailButtons {
+    flex-wrap: wrap;
+    margin: 0 0 1.6em !important;
+    padding: 0;
+    filter: none;
+}
+
+html.layout-desktop #itemDetailPage .mainDetailButtons > .detailButton:not(.btnPlay) {
+    background: rgba(var(--jf-tint), .16);
+}
+
+html.layout-desktop #itemDetailPage .mainDetailButtons > .detailButton:not(.btnPlay):hover {
+    background: rgba(var(--jf-tint), .34) !important;
+}
+
+/* What Play starts and how long it still takes (title-page.js), and how much of it is seen */
+#itemDetailPage#itemDetailPage .btnPlay[data-more]::after {
+    content: attr(title) "  " attr(data-more) !important;
+    white-space: pre;
+}
+
+#itemDetailPage#itemDetailPage .btnPlay[data-done] {
+    background-image: linear-gradient(rgb(var(--accent)), rgb(var(--accent)));
+    background-repeat: no-repeat;
+    background-position: left bottom;
+    background-size: var(--done) 4px;
+}
+
+/* ---------- text on the left, facts on the right ---------- */
+html:not(.layout-mobile) #itemDetailPage .detailSection.detailSection {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 23em);
+    column-gap: 6vw;
+    align-items: start;
+    margin: 0;
+}
+
+html:not(.layout-mobile) #itemDetailPage .detailSection.detailSection > * {
+    grid-column: 1 / -1 !important;
+    min-width: 0;
+}
+
+#itemDetailPage#itemDetailPage .detailSection > :is(.trackSelections, .itemDetailsGroup) {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    background: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+html:not(.layout-mobile) #itemDetailPage .detailSection > .detailSectionContent.detailSectionContent {
+    grid-column: 1 !important;
+    grid-row: 1;
+    order: 0;
+    margin: 0;
+    padding: 0 !important;
+}
+
+html:not(.layout-mobile) #itemDetailPage#itemDetailPage .detailSection > .trackSelections.trackSelections {
+    grid-column: 1 !important;
+    grid-row: 2;
+    order: 0;
+    padding-top: 1.1em;
+}
+
+html:not(.layout-mobile) #itemDetailPage .detailSection > .itemDetailsGroup.itemDetailsGroup {
+    grid-column: 2 !important;
+    grid-row: 1 / span 2;
+    align-self: end;
+    order: 0;
+}
+
+#itemDetailPage#itemDetailPage :is(.overview, .tagline) {
+    width: auto;
+    margin: 0;
+    filter: none;
+    font-size: 1.06em !important;
+    font-weight: 400;
+    line-height: 1.55;
+}
+
+html:not(.layout-mobile) #itemDetailPage#itemDetailPage :is(.overview, .tagline) {
+    max-width: 41em;
+}
+
+#itemDetailPage#itemDetailPage .tagline {
+    margin: 0 0 .4em;
+    color: #fff;
+    font-size: 1.2em !important;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 1.35;
+    text-wrap: balance;
+}
+
+#itemDetailPage#itemDetailPage :is(.itemGenres:empty, .detailSectionContent > .hide) {
+    display: none;
+}
+
+/* "Show more" in words, below the text */
+#itemDetailPage#itemDetailPage .overview-controls {
+    width: auto;
+    height: auto;
+    display: block;
+}
+
+#itemDetailPage#itemDetailPage .overview-expand.emby-button {
+    height: auto;
+    margin: .35em 0 0 !important;
+    padding: 0 !important;
+    border-radius: .3em;
+    background: none;
+    color: rgb(var(--jf-tint));
+    font-size: .94em;
+    font-weight: 600;
+}
+
+#itemDetailPage#itemDetailPage .overview-expand.emby-button.hide {
+    display: none;
+}
+
+#itemDetailPage#itemDetailPage .overview-expand.emby-button::after {
+    content: none;
+}
+
+#itemDetailPage#itemDetailPage .overview-expand.emby-button:is(:hover, :focus) {
+    color: #fff;
+}
+
+#itemDetailPage#itemDetailPage :is(#itemBirthday, #itemBirthLocation, #itemDeathDate) {
+    margin: .9em 0 0;
+    color: rgba(255, 255, 255, .7);
+}
+
+#itemDetailPage#itemDetailPage :is(#itemBirthday, #itemBirthLocation, #itemDeathDate) + :is(#itemBirthLocation, #itemDeathDate) {
+    margin-top: .3em;
+}
+
+/* Links to other sites */
+html:not(.layout-mobile) #itemDetailPage .itemExternalLinks.itemExternalLinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--u) * .3) calc(var(--u) * 1.3);          /* (its own font size is 0, which hides the commas) */
+    margin: calc(var(--u) * 1.1) 0 0 !important;
+    padding: 0;
+    filter: none;
+}
+
+/* (Plain words with an arrow: the fields below are for choosing, these lead away) */
+html:not(.layout-mobile) #itemDetailPage#itemDetailPage .itemExternalLinks.itemExternalLinks > .button-link {
+    margin: 0;
+    padding: 0;
+    border-radius: .2em;
+    background: none !important;
+    color: rgba(255, 255, 255, .66) !important;
+    font-size: calc(var(--u) * .9) !important;
+    font-weight: 500;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transition: color .15s;
+}
+
+html:not(.layout-mobile) #itemDetailPage .itemExternalLinks.itemExternalLinks > .button-link::after {
+    content: "\2197";
+    display: inline-block;
+    margin-left: .25em;
+    opacity: .7;
+    transition: translate .2s cubic-bezier(.16, 1, .3, 1);
+}
+
+html:not(.layout-mobile) #itemDetailPage#itemDetailPage .itemExternalLinks.itemExternalLinks > .button-link:is(:hover, :focus-visible) {
+    color: #fff !important;
+}
+
+html:not(.layout-mobile) #itemDetailPage .itemExternalLinks.itemExternalLinks > .button-link:is(:hover, :focus-visible)::after {
+    translate: .15em -.15em;
+}
+
+/* Director, studio, genres */
+#itemDetailPage#itemDetailPage .detailsGroupItem {
+    display: flex;
+    margin: 0 0 .7em;
+    font-size: .94em;
+    line-height: 1.4;
+}
+
+#itemDetailPage#itemDetailPage .detailsGroupItem .label {
+    flex: 0 0 6.2em;
+    margin: 0;
+    color: rgba(255, 255, 255, .6);
+    font: inherit;
+    letter-spacing: 0;
+}
+
+#itemDetailPage#itemDetailPage .detailsGroupItem .button-link {
+    font-weight: 600;
+}
+
+/* Version, sound, subtitles: one line of small fields instead of a form */
+#itemDetailPage#itemDetailPage .trackSelections:not(.hide) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5em;
+}
+
+#itemDetailPage#itemDetailPage .trackSelections > .selectContainer:not(.hide) {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+}
+
+#itemDetailPage#itemDetailPage .trackSelections .selectLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+#itemDetailPage#itemDetailPage .trackSelections .emby-select {
+    width: auto;
+    max-width: min(24em, 100%);
+    padding: .58em 2.3em .58em 1.05em !important;
+    border: 1px solid transparent !important;
+    border-radius: 99px !important;
+    background: rgba(var(--jf-tint), .14) !important;
+    color: rgba(255, 255, 255, .9) !important;
+    font-size: .9em;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+}
+
+#itemDetailPage#itemDetailPage .trackSelections .emby-select:hover:not([disabled]) {
+    background: rgba(var(--jf-tint), .24) !important;
+}
+
+#itemDetailPage#itemDetailPage .trackSelections .emby-select:focus {
+    border-color: rgb(var(--accent)) !important;
+}
+
+#itemDetailPage#itemDetailPage .trackSelections .emby-select[disabled] {
+    padding-right: 1.05em !important;
+    background: none !important;
+    border-color: rgba(var(--jf-tint), .3) !important;
+}
+
+#itemDetailPage#itemDetailPage .trackSelections .emby-select > option {
+    background: rgb(var(--jf-ground));
+    color: #fff;
+}
+
+#itemDetailPage#itemDetailPage .trackSelections .selectArrowContainer {
+    top: 0;
+    right: .7em;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+}
+
+#itemDetailPage#itemDetailPage .trackSelections .emby-select[disabled] + .selectArrowContainer {
+    display: none;
+}
+
+#itemDetailPage#itemDetailPage .trackSelections .selectArrow {
+    width: auto;
+    height: auto;
+    margin: 0;
+    font-size: 1.2em;
+}
+
+/* ---------- rows ---------- */
+#itemDetailPage#itemDetailPage .verticalSection {
+    margin: 0;
+    padding-top: 2.2em;
+}
+
+#itemDetailPage#itemDetailPage .verticalSection .verticalSection {
+    padding-top: 0;
+}
+
+#itemDetailPage#itemDetailPage .sectionTitle:not(summary) {
+    margin: 0 0 .55em;
+    padding: 0;
+    color: #fff;
+    font-size: 1.3em;
+    font-weight: 650;
+    letter-spacing: -.01em;
+}
+
+#itemDetailPage#itemDetailPage .sectionTitleContainer {
+    align-items: center;
+    margin: 0 0 .7em;
+}
+
+#itemDetailPage#itemDetailPage .sectionTitleContainer .sectionTitle:not(summary) {
+    margin: 0;
+}
+
+/* (The buttons beside a heading speak as quietly as the fields above) */
+#itemDetailPage#itemDetailPage :is(.multi-query-picker-button, .sectionTitleContainer-cards > .clearLink) {
+    margin: 0 0 0 1em !important;
+    padding: .45em 1em !important;
+    border-radius: 99px !important;
+    background: rgba(var(--jf-tint), .16) !important;
+    color: #fff !important;
+    font-size: .86em;
+    font-weight: 600;
+}
+
+#itemDetailPage#itemDetailPage :is(.multi-query-picker-button, .sectionTitleContainer-cards > .clearLink):is(:hover, :focus) {
+    background: rgba(var(--jf-tint), .32) !important;
+}
+
+/* Names below the pictures start where the picture starts */
+#itemDetailPage#itemDetailPage .card:not(.personCard) .cardText {
+    padding: 0 .1em;
+    text-align: start !important;
+    line-height: 1.35;
+}
+
+#itemDetailPage#itemDetailPage .card:not(.personCard) .cardText-first {
+    padding-top: .55em;
+    color: rgba(255, 255, 255, .92);
+    font-weight: 550;
+}
+
+#itemDetailPage#itemDetailPage .cardText-secondary {
+    color: rgba(255, 255, 255, .62);
+}
+
+/* On a show's own page its name is not worth repeating under every episode */
+#itemDetailPage#itemDetailPage .series-episodes-section .cardText-first:has(+ .cardText) {
+    display: none;
+}
+
+#itemDetailPage#itemDetailPage .series-episodes-section .cardText-first + .cardText {
+    padding-top: .55em;
+    color: rgba(255, 255, 255, .92);
+    font-weight: 550;
+}
+
+html:not(.layout-mobile) #itemDetailPage .series-episodes-section .card.overflowBackdropCard {
+    width: clamp(15em, 19.4vw, 26em) !important;
+}
+
+html:not(.layout-mobile) #itemDetailPage .detailSection > .series-episodes-section {
+    margin-right: calc(var(--side) * -1);
+}
+
+/* ---------- people ---------- */
+/* Round and small: faces, not a second row of posters */
+#itemDetailPage#itemDetailPage :is(#castContent, #guestCastContent) .personCard.personCard {
+    width: 8.6em !important;
+    height: auto;
+    margin: 0 !important;
+    font-size: 1em !important;
+}
+
+.layout-mobile #itemDetailPage#itemDetailPage :is(#castContent, #guestCastContent) .personCard.personCard {
+    width: 6.4em !important;
+}
+
+#itemDetailPage#itemDetailPage :is(#castContent, #guestCastContent) .personCard .cardBox {
+    margin: 0 1.3em 0 0;
+    padding: 0;
+}
+
+.layout-mobile #itemDetailPage#itemDetailPage :is(#castContent, #guestCastContent) .personCard .cardBox {
+    margin-right: .8em;
+}
+
+#itemDetailPage#itemDetailPage :is(#castContent, #guestCastContent) .personCard .cardPadder {
+    padding-bottom: 100%;
+}
+
+#itemDetailPage#itemDetailPage :is(#castContent, #guestCastContent) .personCard :is(.cardScalable, .cardPadder, .cardImageContainer, .cardOverlayContainer) {
+    border-radius: 50% !important;
+}
+
+#itemDetailPage#itemDetailPage :is(#castContent, #guestCastContent) .personCard .cardImageContainer {
+    background-position: center 18%;
+}
+
+#itemDetailPage#itemDetailPage :is(#castContent, #guestCastContent) .personCard :is(.cardPadder, .cardImageContainer:not([style*="url"])) {
+    background-color: rgba(var(--jf-tint), .12) !important;
+}
+
+#itemDetailPage#itemDetailPage :is(#castContent, #guestCastContent) .personCard .cardImageIcon {
+    color: rgba(var(--jf-tint), .8);
+    font-size: 3em;
+}
+
+#itemDetailPage#itemDetailPage :is(#castContent, #guestCastContent) .personCard .cardText {
+    padding: 0;
+    font-size: .86em;
+    line-height: 1.3;
+    text-align: center;
+}
+
+#itemDetailPage#itemDetailPage :is(#castContent, #guestCastContent) .personCard .cardText-first {
+    padding-top: .7em;
+    color: rgba(255, 255, 255, .92);
+    font-weight: 550;
+}
+
+/* A round picture has no corner for a button; its menu is on the person's page and on a right click */
+#itemDetailPage#itemDetailPage :is(#castContent, #guestCastContent) .personCard .cardOverlayButton-br {
+    display: none;
+}
+
+/* ---------- episodes of a season ---------- */
+.jf-seasons {
+    display: flex;
+    gap: .5em;
+    order: 6;
+    margin: 1.1em 0 .4em;
+    padding: .2em 0;
+    overflow-x: auto;
+    scrollbar-width: none !important;
+}
+
+.jf-seasons::-webkit-scrollbar {
+    display: none;
+}
+
+#itemDetailPage .jf-seasons > a {
+    flex: none;
+    padding: .5em 1.05em;
+    border-radius: 99px;
+    outline: none;
+    background: rgba(var(--jf-tint), .13);
+    color: rgba(255, 255, 255, .84);
+    font-size: .94em;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color .15s, color .15s;
+}
+
+#itemDetailPage .jf-seasons > a:is(:hover, :focus-visible) {
+    background: rgba(var(--jf-tint), .32);
+    color: #fff;
+}
+
+#itemDetailPage .jf-seasons > a[aria-current] {
+    background: rgb(var(--jf-tint));
+    color: rgb(var(--jf-ground));
+}
+
+.layout-tv #itemDetailPage .jf-seasons > a:focus {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+html:not(.layout-mobile) #itemDetailPage #listChildrenCollapsible.listChildrenCollapsible,
+html:not(.layout-mobile) #itemDetailPage #listChildrenCollapsible {
+    width: auto;
+    max-width: none;
+    padding-top: 1.2em;
+}
+
+html:not(.layout-mobile) #itemDetailPage #childrenContent > .vertical-list:has(> .listItem-largeImage) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(20.5em, 100%), 1fr));
+    gap: 2em 1.4em;
+    padding: 0 !important;
+}
+
+html:not(.layout-mobile) #itemDetailPage #childrenContent .listItem-largeImage.listItem-largeImage {
+    display: block;
+    align-self: start;                     /* (on a TV they are buttons, which hold their content in the middle) */
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0;
+    border-radius: 0 !important;
+    background: none !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    overflow: visible;
+}
+
+html:not(.layout-mobile) #itemDetailPage .listItem-largeImage .listItem-content {
+    position: relative;
+    display: block;
+    height: auto;
+}
+
+html:not(.layout-mobile) #itemDetailPage .listItem-largeImage .listItemImage-large.listItemImage-large.listItemImage-large {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 16 / 9;
+    margin: 0;
+    border-radius: var(--rounding) !important;
+    background-color: rgba(var(--jf-tint), .12);
+}
+
+html:not(.layout-mobile) #itemDetailPage .listItem-largeImage .listItemBody {
+    display: block;
+    padding: .7em .1em 0;
+    font-size: 1em;
+}
+
+html:not(.layout-mobile) #itemDetailPage .listItem-largeImage .listItemBodyText {
+    margin: 0;
+    padding: 0;
+}
+
+html:not(.layout-mobile) #itemDetailPage .listItem-largeImage .listItemBodyText:not(.secondary) {
+    color: #fff;
+    font-size: 1.06em;
+    font-weight: 600;
+}
+
+#itemDetailPage#itemDetailPage .listItem-largeImage .listItemMediaInfo {
+    gap: 1em;
+    color: rgba(255, 255, 255, .62);
+    font-size: .88em;
+}
+
+/* (When each of ten episodes would end if it was started now) */
+#itemDetailPage#itemDetailPage .listItem-largeImage .listItemMediaInfo .endsAt {
+    display: none;
+}
+
+html:not(.layout-mobile) #itemDetailPage .listItem-largeImage .listItem-overview.listItem-overview {
+    height: auto !important;
+    margin-top: .35em;
+    color: rgba(255, 255, 255, .72);
+    font-size: .92em;
+    line-height: 1.45;
+    -webkit-line-clamp: 3;
+}
+
+/* Play in the middle of the picture, the other buttons in its corner */
+html.layout-desktop #itemDetailPage .listItem-largeImage .listItemImageButton {
+    width: 2.1em;
+    height: 2.1em;
+    background: rgba(0, 0, 0, .5);
+    color: #fff;
+    opacity: 0;
+}
+
+html.layout-desktop #itemDetailPage .listItem-largeImage .listItemImageButton:hover {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest)) !important;
+    transform: scale(1.08);
+}
+
+html.layout-desktop #itemDetailPage .listItem-largeImage .listViewUserDataButtons {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-end;
+    aspect-ratio: 16 / 9;
+    box-sizing: border-box;
+    padding: .5em;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .15s;
+}
+
+html.layout-desktop #itemDetailPage .listItem-largeImage .listItemButton {
+    width: 2.3em;
+    height: 2.3em;
+    margin: 0 0 0 .3em;
+    padding: 0;
+    border-radius: 50% !important;
+    background: rgba(0, 0, 0, .55);
+    pointer-events: auto;
+}
+
+html.layout-desktop #itemDetailPage .listItem-largeImage .listItemButton > .material-icons {
+    font-size: 1.35em;
+}
+
+html.layout-desktop #itemDetailPage .listItem-largeImage:is(:hover, :focus-within) :is(.listItemImageButton, .listViewUserDataButtons) {
+    opacity: 1;
+}
+
+/* Fingers have no hover */
+@media (hover: none) {
+    html.layout-desktop #itemDetailPage .listItem-largeImage :is(.listItemImageButton, .listViewUserDataButtons) {
+        opacity: 1;
+    }
+}
+
+/* ---------- album, playlist: the cover belongs to it, so it stays in one piece ---------- */
+html.jf-title:not(.layout-mobile) #itemDetailPage:is([data-jf-type="MusicAlbum"], [data-jf-type="Playlist"]) .detailImageContainer.hide-mobile {
+    float: left;
+    margin: 5em 2.4em 1.5em 0;
+}
+
+html.jf-title:not(.layout-mobile) #itemDetailPage:is([data-jf-type="MusicAlbum"], [data-jf-type="Playlist"]) .detailImageContainer.hide-mobile .card.card.card.card {
+    position: static !important;
+    display: block !important;
+    width: min(17em, 28vw) !important;
+    margin: 0;
+    padding: 0;
+    float: none;
+}
+
+html.jf-title:not(.layout-mobile) #itemDetailPage:is([data-jf-type="MusicAlbum"], [data-jf-type="Playlist"]) .detailImageContainer.hide-mobile .cardBox {
+    display: block;
+    margin: 0;
+}
+
+html.jf-title #itemDetailPage:is([data-jf-type="MusicAlbum"], [data-jf-type="Playlist"]) {
+    --hero: 14em;
+}
+
+html.jf-title:not(.layout-mobile) #itemDetailPage:is([data-jf-type="MusicAlbum"], [data-jf-type="Playlist"]) .detailPagePrimaryContent {
+    clear: left;
+}
+
+/* ---------- narrow windows: one column ---------- */
+@media (max-width: 1099px) {
+    html:not(.layout-mobile) #itemDetailPage .detailSection.detailSection {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    html:not(.layout-mobile) #itemDetailPage .detailSection > :is(.detailSectionContent, .trackSelections, .itemDetailsGroup):is(.detailSectionContent, .trackSelections, .itemDetailsGroup) {
+        grid-column: 1 !important;
+    }
+
+    html:not(.layout-mobile) #itemDetailPage#itemDetailPage .detailSection > .itemDetailsGroup.itemDetailsGroup {
+        grid-row: 3;
+        margin-top: 1.4em;
+    }
+}
+
+/* ---------- phones and tablets ---------- */
+html.jf-title.layout-mobile :is(body, .backgroundContainer, .preload) {
+    background: rgb(var(--jf-ground)) !important;
+}
+
+.layout-mobile #itemDetailPage {
+    --u: 16px;
+    font-size: 1rem;                       /* the logo and the text's place below it hang on this one */
+}
+
+.layout-mobile #itemDetailPage#itemDetailPage :is(.detailPagePrimaryContainer, .detailPageSecondaryContainer) {
+    font-size: var(--u) !important;
+}
+
+.layout-mobile #itemDetailPage#itemDetailPage .itemMiscInfo {
+    justify-content: center;
+    margin-bottom: 1.1em !important;
+}
+
+/* (One line down the left side for text, pictures and faces) */
+.layout-mobile #itemDetailPage {
+    --side: 18px;
+}
+
+.layout-mobile #itemDetailPage .detailPagePrimaryContent.detailPagePrimaryContent {
+    padding: 0 !important;
+}
+
+.layout-mobile #itemDetailPage .detailSection.detailSection {
+    margin: 0;
+    padding: .6em var(--side) 0;
+}
+
+.layout-mobile #itemDetailPage .detailSection.detailSection > * {
+    grid-column: 1 / -1 !important;
+    min-width: 0;
+}
+
+.layout-mobile #itemDetailPage .detailSection > .series-episodes-section {
+    margin-right: calc(var(--side) * -1);
+}
+
+.layout-mobile #itemDetailPage .detailPageSecondaryContainer.detailPageSecondaryContainer {
+    padding: 0 0 4em var(--side) !important;
+}
+
+.layout-mobile #itemDetailPage .detailSection > :is(.detailSectionContent, .trackSelections, .itemDetailsGroup).detailSectionContent,
+.layout-mobile #itemDetailPage .detailSection > :is(.trackSelections, .itemDetailsGroup):is(.trackSelections, .itemDetailsGroup) {
+    margin: 0;
+    padding: 0 !important;
+}
+
+.layout-mobile #itemDetailPage#itemDetailPage .detailSectionContent:has(> :is(.tagline, .overview):not(:empty, .hide)),
+.layout-mobile #itemDetailPage#itemDetailPage .detailSection > :is(.trackSelections, .itemDetailsGroup) {
+    margin-top: 1.1em;
+}
+
+.layout-mobile #itemDetailPage#itemDetailPage .verticalSection {
+    padding-top: 1.6em;
+}
+
+.layout-mobile #itemDetailPage#itemDetailPage :is(.verticalSection .verticalSection, #listChildrenCollapsible) {
+    padding-top: .6em;
+}
+
+.layout-mobile #itemDetailPage .jf-seasons {
+    margin: .9em calc(var(--side) * -1) 0;
+    padding: 0 var(--side);
+}
+
+/* What is there to choose comes before who made it */
+.layout-mobile #itemDetailPage .detailSection > .trackSelections {
+    order: 2;
+}
+
+.layout-mobile #itemDetailPage .detailSection > .itemDetailsGroup {
+    order: 3;
+}
+
+.layout-mobile #itemDetailPage .mainDetailButtons.mainDetailButtons > button:not(.btnPlay) {
+    background-color: rgba(var(--jf-tint), .17) !important;
+}
+
+html.jf-title[data-jf-picture="portrait"].layout-mobile #itemDetailPage .itemBackdrop {
+    background-position: center 20% !important;
+}
+
+/* ---------- TV ---------- */
+/* (Jellyfin leaves the logo out there) */
+.layout-tv #itemDetailPage > .detailLogo.detailLogo:not(.hide) {
+    display: block;
+}
+
+.layout-tv #itemDetailPage .mainDetailButtons.mainDetailButtons {
+    gap: .7em;
+    margin-left: 0;
+}
+
+.layout-tv #itemDetailPage .mainDetailButtons.mainDetailButtons > .detailButton.detailButton:not(.hide) {
+    height: 2.9em;
+    margin: 0 !important;
+    padding: 0;
+    border-radius: 99px !important;
+}
+
+.layout-tv #itemDetailPage .mainDetailButtons > .detailButton:not(.btnPlay, .hide) {
+    width: 2.9em;
+    background: rgba(var(--jf-tint), .16);
+}
+
+.layout-tv #itemDetailPage .mainDetailButtons > .btnPlay.detailButton:not(.hide) {
+    flex-direction: row;
+    padding: 0 1.3em 0 .9em;
+    background-color: rgb(var(--text));
+    color: rgb(var(--darkest)) !important;
+    font-weight: 650;
+}
+
+.layout-tv #itemDetailPage .mainDetailButtons > .btnPlay.detailButton::after {
+    content: attr(title);
+}
+
+.layout-tv #itemDetailPage .mainDetailButtons > .btnPlay .detailButton-icon {
+    color: inherit;
+}
+
+.layout-tv #itemDetailPage .mainDetailButtons > .detailButton:not(.jf-glass-round, .jf-glass-main):focus {
+    background-color: rgb(var(--accent)) !important;
+    box-shadow: 0 0 0 .18em rgb(var(--jf-ground)), 0 0 0 .38em rgb(var(--accent));
+}
+
+.layout-tv #itemDetailPage .detailSection .detailSectionContent {
+    padding-right: 0;
+}
+
+.layout-tv #itemDetailPage #childrenContent .listItem-largeImage:focus .listItemImage-large {
+    box-shadow: 0 0 0 .2em rgb(var(--jf-ground)), 0 0 0 .45em rgb(var(--accent));
+}
+
+/* ---------- motion ----------
+   One curve for everything: quick to start, long to settle. Only place, size and opacity move, which the graphics chip
+   does by itself; nothing runs while the page rests. title-page.js says when a title has arrived (data-jf-in). */
+html.jf-title {
+    --jf-out: cubic-bezier(.16, 1, .3, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* The picture comes out of the page's colour and settles */
+    html.jf-title:not(.layout-mobile) .backdropContainer > .backdropImage {
+        animation: jf-settle 1.4s var(--jf-out) both;
+        transform-origin: 70% 30%;
+    }
+
+    html.jf-title:not(.layout-mobile) .backdropContainer > .backdropImage::before {
+        content: "";
+        display: block;
+        position: absolute;
+        inset: -1px;
+        z-index: 1;
+        height: auto;
+        background: rgb(var(--jf-ground));
+        opacity: 0;
+        animation: jf-uncover .9s ease-out;
+        transition: background-color .2s;
+    }
+
+    html.jf-title:not(.layout-mobile) .backdropContainer > .backdropImage.jf-old::before {
+        opacity: 1;
+        animation: none;
+    }
+
+    @supports (animation-timeline: scroll()) {
+        html.jf-title:not(.layout-mobile) .backdropContainer > .backdropImage {
+            animation: jf-settle 1.4s var(--jf-out) both, jf-step-back linear both;
+            animation-timeline: auto, scroll(root);
+            animation-range: normal, 0 85vh;
+        }
+
+        .layout-mobile #itemDetailPage[data-jf-in] > .itemBackdrop {
+            transform-origin: top;
+            animation: jf-step-back linear both;
+            animation-timeline: scroll(root);
+            animation-range: 0 60vh;
+        }
+
+        /* Rows rise into place as they are scrolled in, at the speed of the finger */
+        #itemDetailPage[data-jf-in] .detailPageSecondaryContainer > .verticalSection:not(#childrenCollapsible, #listChildrenCollapsible, .hide) {
+            animation: jf-row-in linear both;
+            animation-timeline: view(block);
+            animation-range: entry 0 entry 180px;
+        }
+
+        /* (Each row is a layer now: the one in use has to lie on top, for what grows out of it) */
+        #itemDetailPage[data-jf-in] .detailPageSecondaryContainer > .verticalSection {
+            position: relative;
+        }
+
+        #itemDetailPage[data-jf-in] .detailPageSecondaryContainer > .verticalSection:is(:hover, :focus-within) {
+            z-index: 1;
+        }
+    }
+
+    /* Name, facts, buttons and text follow one another, a blink apart */
+    #itemDetailPage[data-jf-in="new"] :is(.nameContainer, .itemMiscInfo, .mainDetailButtons, .detailSection > *, .jf-seasons),
+    html:not(.layout-mobile) #itemDetailPage[data-jf-in="new"] > .detailLogo.detailLogo,
+    .layout-mobile #itemDetailPage[data-jf-in="new"] > .detailLogo {
+        animation: jf-arrive .7s var(--jf-out) backwards;
+    }
+
+    #itemDetailPage[data-jf-in="new"] .itemMiscInfo { animation-delay: .06s; }
+    #itemDetailPage[data-jf-in="new"] .mainDetailButtons { animation-delay: .11s; }
+    #itemDetailPage[data-jf-in="new"] .detailSection > * { animation-delay: .17s; }
+    #itemDetailPage[data-jf-in="new"] .detailSection > .itemDetailsGroup { animation-delay: .24s; }
+    #itemDetailPage[data-jf-in="new"] .jf-seasons { animation-delay: .22s; }
+
+    /* From season to season only what changes moves, and it comes from the side of the season that was chosen */
+    #itemDetailPage[data-jf-in="side"] :is(.nameContainer h3, .itemMiscInfo, .detailSectionContent) {
+        animation: jf-appear .4s ease-out;
+    }
+
+    #itemDetailPage[data-jf-in] #childrenContent .listItem-largeImage {
+        animation: jf-beside .6s var(--jf-out) backwards;
+    }
+
+    #itemDetailPage[data-jf-in] #childrenContent .listItem-largeImage:nth-child(2) { animation-delay: .04s; }
+    #itemDetailPage[data-jf-in] #childrenContent .listItem-largeImage:nth-child(3) { animation-delay: .08s; }
+    #itemDetailPage[data-jf-in] #childrenContent .listItem-largeImage:nth-child(4) { animation-delay: .12s; }
+    #itemDetailPage[data-jf-in] #childrenContent .listItem-largeImage:nth-child(5) { animation-delay: .16s; }
+    #itemDetailPage[data-jf-in] #childrenContent .listItem-largeImage:nth-child(n+6) { animation-delay: .2s; }
+
+    /* How much is seen is drawn, not just there */
+    #itemDetailPage#itemDetailPage .btnPlay[data-done] {
+        animation: jf-seen 1s var(--jf-out) .35s backwards;
+    }
+
+    #itemDetailPage .mainDetailButtons > .detailButton {
+        transition-property: background-color, color, opacity, transform, width, min-width, padding, margin, scale;
+    }
+
+    #itemDetailPage .jf-seasons:has(> i) > a[aria-current] {
+        animation: jf-ink .3s linear;
+    }
+
+    #itemDetailPage :is(.mainDetailButtons > .detailButton, .jf-seasons > a):active {
+        scale: .95;
+    }
+
+    .jf-seasons > a {
+        transition: scale .2s var(--jf-out);
+    }
+
+    /* A face or an episode comes a little closer when it is pointed at */
+    html.layout-desktop #itemDetailPage .listItem-largeImage .listItemImage-large {
+        transition: scale .45s var(--jf-out), box-shadow .45s var(--jf-out);
+    }
+
+    html.layout-desktop #itemDetailPage .listItem-largeImage:is(:hover, :focus-within) .listItemImage-large {
+        scale: 1.025;
+        box-shadow: 0 1em 2.4em rgba(0, 0, 0, .4);
+    }
+}
+
+@keyframes jf-settle {
+    from { scale: 1.07; }
+}
+
+@keyframes jf-uncover {
+    from { opacity: 1; }
+}
+
+@keyframes jf-arrive {
+    from { opacity: 0; translate: 0 22px; }
+}
+
+@keyframes jf-appear {
+    from { opacity: 0; }
+}
+
+@keyframes jf-beside {
+    from { opacity: 0; translate: var(--jf-from, 0) var(--jf-below, 22px); }
+}
+
+@keyframes jf-ink {
+    from { color: rgba(255, 255, 255, .84); }
+}
+
+@keyframes jf-row-in {
+    from { opacity: .15; translate: 0 48px; }
+}
+
+@keyframes jf-seen {
+    from { background-size: 0 4px; }
+}
+
+/* The mark of the chosen season on its way over from the last one */
+.jf-seasons {
+    position: relative;
+}
+
+.jf-seasons > i {
+    position: absolute;
+    z-index: 0;
+    border-radius: 99px;
+    background: rgb(var(--jf-tint));
+}
+
+.jf-seasons > a {
+    position: relative;
+    z-index: 1;
+}
+
+#itemDetailPage .jf-seasons > a[aria-current] {
+    transition: none;
+}
+
+/* The buttons of the last season stand there already: they do not grow in again */
+#itemDetailPage[data-jf-in="carried"] .mainDetailButtons > .detailButton {
+    transition: none;
+}
+
+/* (and the line above them keeps its place while its words are fetched) */
+#itemDetailPage#itemDetailPage#itemDetailPage:is([data-jf-in="carried"], [data-jf-in="side"]) .itemMiscInfo-primary {
+    display: flex !important;
+    min-height: 1.6em;
+}
+
+#itemDetailPage#itemDetailPage[data-jf-in="carried"] .itemMiscInfo-secondary {
+    display: none;
+}
+
+#itemDetailPage .jf-seasons:has(> i) > a[aria-current] {
+    background: none;
+}
