@@ -13,6 +13,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `light.js` | A light that shows where things happen, see below. Loaded by `glass/glass.js` |
 | `poster-warm.js` | Makes posters ready on the server ahead of time, see below. Loaded by `glass/glass.js` |
 | `extras.js` | Colour choice, search page, quick jump, music colours, see below. Loaded by `glass/glass.js` |
+| `phone-bar.js` | The floating bar at the bottom of phones, see below. Loaded by `glass/glass.js` |
 | `glass/` | Glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
@@ -159,6 +160,8 @@ On a test server with two processor cores, a screen full of posters took 1.3 sec
 - Top bar on computers: the libraries are icons, with their names under the mouse. The page you are on shows its name, and so do
   libraries that share an icon. Search is a field in the middle, in windows from 1100 pixels wide. On TVs the
   tabs are words with a line under the one you are on.
+- Phones: a floating bar at the bottom with Home, Favorites, Libraries and search (`phone-bar.js`). It folds up while you scroll
+  down. Libraries opens Jellyfin's menu as a sheet above it. Tablets, TVs, the player and the dashboard keep Jellyfin's bar.
 - Search page: your last searches (kept in the browser, "Clear" removes them), and Jellyfin's suggestions as posters.
 - Titles you started show how much is left, in front of the year or the episode.
 - What is playing, and the lyrics: the colours of the cover fill the page. It is five by five dots enlarged, so it costs nothing while it stands.
