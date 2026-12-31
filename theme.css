@@ -4472,3 +4472,720 @@ input[type="range"].mdl-slider::-moz-range-thumb {
     background: rgb(var(--accent)) !important;
     border: 1px solid rgba(0, 0, 0, 0.2) !important;
 }
+
+/* #####################################################################################################################
+   REQUEST (requires request.js): a field on the home page, and the panel it opens
+   ##################################################################################################################### */
+.jf-request-field {
+    position: relative;
+    z-index: 1; /* on TVs the rows above and below reach over it */
+    display: flex;
+    margin-bottom: 1.1em;
+    pointer-events: none;
+}
+
+.jf-request-open {
+    display: inline-flex;
+    align-items: center;
+    gap: .7em;
+    width: min(100%, 24em);
+    height: 46px;
+    padding: 0 1.2em 0 .5em;
+    border: 1px solid rgba(var(--white-off), .12);
+    border-radius: var(--rounding-circle);
+    background: rgba(var(--dark), .72);
+    color: rgba(var(--text), .8);
+    font: 500 15px/1 Inter, sans-serif;
+    text-align: start;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+
+.jf-request-open .material-icons {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(var(--accent), .16);
+    color: rgb(var(--accent));
+    font-size: 20px;
+    transition: background-color .2s ease, color .2s ease;
+}
+
+.jf-request-open:is(:hover, :focus-visible) {
+    border-color: rgba(var(--accent), .6);
+    background: rgba(var(--dark), .95);
+    color: rgb(var(--white));
+    outline: none;
+}
+
+.jf-request-open:is(:hover, :focus-visible) .material-icons {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+/* The panel. Below the plugin's own windows (10000), which open on top of it */
+.jf-request {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    outline: none;
+    background:
+        radial-gradient(60vw 42vh at 12% -6%, rgba(var(--accent), .17), transparent 70%),
+        radial-gradient(50vw 40vh at 100% 0, rgba(140, 130, 220, .13), transparent 70%),
+        rgb(var(--darkest));
+    background-attachment: local;
+    background-repeat: no-repeat;
+    color: rgb(var(--text));
+    font-family: Inter, sans-serif;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity .2s ease, transform .2s ease;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--white-off), .2) transparent;
+}
+
+.jf-request.jf-on {
+    opacity: 1;
+    transform: none;
+}
+
+html.jf-request-on,
+html.jf-request-on body {
+    overflow: hidden;
+}
+
+.jf-request button {
+    margin: 0;
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.jf-request-inner {
+    box-sizing: border-box;
+    max-width: 1560px;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 0 3.3% 4em;
+}
+
+.jf-request-top {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 0 -3.5%;
+    padding: 22px 3.5% 14px;
+    transition: background-color .2s ease;
+}
+
+/* Posters pass under it: a ground of its own then, over the whole width of the window */
+.jf-request-top.jf-over {
+    background: rgb(var(--darkest));
+    box-shadow: 0 0 0 100vmax rgb(var(--darkest));
+    clip-path: inset(0 -100vmax);
+}
+
+.jf-request-search {
+    display: flex;
+    flex: 0 1 720px;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    height: 54px;
+    padding: 0 22px;
+    border: 1px solid rgba(var(--white-off), .14);
+    border-radius: var(--rounding-circle);
+    background: rgb(var(--dark));
+    cursor: text;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.jf-request-search:focus-within {
+    border-color: rgba(var(--accent), .75);
+    box-shadow: 0 0 0 4px rgba(var(--accent), .13);
+}
+
+.jf-request-search .material-icons {
+    color: rgb(var(--accent));
+    font-size: 24px;
+}
+
+.jf-request-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: rgb(var(--white));
+    font: 500 18px/1.2 Inter, sans-serif;
+}
+
+.jf-request-search input::placeholder {
+    color: rgba(var(--text), .5);
+}
+
+.jf-request-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: rgba(var(--white-off), .08);
+    color: rgb(var(--text));
+    font-size: 24px;
+}
+
+.jf-request-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px;
+    margin: 0 -4px;
+    scrollbar-width: none;
+}
+
+.jf-request-tabs button {
+    flex: none;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: var(--rounding-circle);
+    background: none;
+    color: rgba(var(--text), .72);
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color .2s ease, color .2s ease;
+}
+
+.jf-request-tabs button[aria-pressed="true"] {
+    background: rgba(var(--accent), .16);
+    color: rgb(var(--accent));
+}
+
+.jf-request-title {
+    margin: 22px 0 14px;
+    font-size: 20px;
+    font-weight: 600;
+    color: rgb(var(--white));
+    overflow-wrap: anywhere;
+}
+
+.jf-request-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+    gap: 24px 18px;
+}
+
+.jf-request-card {
+    min-width: 0;
+}
+
+.jf-request-art,
+.jf-request-wait {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--rounding);
+}
+
+.jf-request-poster {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    background: rgb(var(--dark));
+    color: rgba(var(--text), .25);
+    font-size: 48px;
+}
+
+.jf-request-poster img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity .3s ease, transform .35s ease;
+}
+
+.jf-request-poster img.jf-on {
+    opacity: 1;
+}
+
+/* Shade under the button, so that it reads on every poster */
+.jf-request-poster::after {
+    content: "";
+    position: absolute;
+    inset: 55% 0 0;
+    background: linear-gradient(transparent, rgba(var(--darkest), .82));
+}
+
+.jf-request-do.jf-request-do {
+    position: absolute;
+    inset: auto 10px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 38px;
+    padding: 0 8px;
+    border-radius: var(--rounding-circle);
+    background: rgba(var(--darkest), .78);
+    color: rgb(var(--text));
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color .2s ease, transform .15s ease;
+}
+
+.jf-request-do[hidden] {
+    display: none;
+}
+
+.jf-request-do .material-icons {
+    font-size: 19px;
+}
+
+.jf-request-do.jf-ask {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+.jf-request-do[aria-disabled="true"] {
+    cursor: default;
+}
+
+.jf-request-do:not([aria-disabled="true"]):active {
+    transform: scale(.96);
+}
+
+.jf-request-do.jf-busy .material-icons {
+    animation: jf-row-refresh-spin .8s linear infinite;
+}
+
+.jf-request-name {
+    margin-top: 10px;
+    overflow: hidden;
+    color: rgb(var(--white));
+    font-size: 14px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.jf-request-about {
+    margin-top: 3px;
+    color: rgba(var(--text), .6);
+    font-size: 13px;
+}
+
+.jf-request :is(button, input):focus {
+    outline: none;
+}
+
+.jf-request button:focus-visible {
+    box-shadow: 0 0 0 2px rgb(var(--darkest)), 0 0 0 4px rgb(var(--accent));
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .jf-request-close:hover,
+    .jf-request-tabs button:not([aria-pressed="true"]):hover {
+        background: rgba(var(--white-off), .14);
+        color: rgb(var(--white));
+    }
+
+    .jf-request-poster:hover img {
+        transform: scale(1.04);
+    }
+
+    .jf-request-do:not(.jf-ask):not([aria-disabled="true"]):hover {
+        background: rgb(var(--dark));
+    }
+
+    .jf-request-do.jf-ask:hover {
+        background: color-mix(in srgb, rgb(var(--accent)), #fff 22%);
+    }
+}
+
+.jf-request-wait {
+    background: rgba(var(--white-off), .06);
+    animation: jf-request-wait 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes jf-request-wait {
+    to { opacity: .45; }
+}
+
+.jf-request-note {
+    padding: 0 1em;
+    color: rgba(var(--text), .75);
+    font-size: 16px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.jf-request-note p {
+    max-width: 32em;
+    margin: 3em auto 1.2em;
+}
+
+.jf-request-note button {
+    height: 42px;
+    padding: 0 22px;
+    border-radius: var(--rounding-circle);
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* My requests: a list */
+.jf-request-grid.jf-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+    gap: 10px;
+}
+
+.jf-list .jf-request-wait {
+    height: 84px;
+    aspect-ratio: auto;
+}
+
+.jf-request button.jf-request-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 10px 16px 10px 10px;
+    border-radius: var(--rounding);
+    background: rgba(var(--dark), .85);
+    color: inherit;
+    text-align: start;
+}
+
+.jf-request-thumb {
+    flex: none;
+    width: 44px;
+    height: 64px;
+    border-radius: 7px;
+    background: rgba(var(--white-off), .08) center / cover;
+}
+
+.jf-request-words {
+    display: grid;
+    flex: 1;
+    gap: 5px;
+    min-width: 0;
+}
+
+.jf-request-words b {
+    overflow: hidden;
+    color: rgb(var(--white));
+    font-size: 15px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.jf-request-words small {
+    color: rgba(var(--text), .6);
+    font-size: 13px;
+}
+
+.jf-request-state {
+    flex: none;
+    padding: 6px 12px;
+    border-radius: var(--rounding-circle);
+    background: rgba(var(--white-off), .09);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.jf-request-state.jf-ready {
+    background: rgba(var(--accent), .16);
+    color: rgb(var(--accent));
+}
+
+/* Phones: three posters in a row, the field over the full width */
+.layout-mobile .jf-request-open {
+    width: 100%;
+}
+
+@media (max-width: 600px) {
+    .jf-request-inner {
+        padding-inline: 14px;
+        padding-bottom: calc(3em + env(safe-area-inset-bottom));
+    }
+
+    .jf-request-top {
+        gap: 8px;
+        margin-inline: -14px;
+        padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
+    }
+
+    .jf-request-search {
+        flex: 1;
+        height: 48px;
+        padding: 0 16px;
+    }
+
+    .jf-request-search input {
+        font-size: 16px;
+    }
+
+    .jf-request-tabs {
+        justify-content: flex-start;
+    }
+
+    .jf-request-tabs button {
+        padding: 0 14px;
+    }
+
+    .jf-request-title {
+        margin: 16px 0 12px;
+        font-size: 18px;
+    }
+
+    .jf-request-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px 10px;
+    }
+
+    .jf-request-do.jf-request-do {
+        inset: auto 6px 6px;
+        gap: 3px;
+        height: 34px;
+        padding: 0 4px;
+        font-size: 12px;
+    }
+
+    .jf-request-do .material-icons {
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 359px) {
+    .jf-request-do .material-icons {
+        display: none;
+    }
+}
+
+/* TVs: larger, and the focus is what you see first */
+.layout-tv .jf-request-open {
+    width: 24em;
+    height: 60px;
+    font-size: 20px;
+}
+
+.layout-tv .jf-request-open .material-icons {
+    width: 44px;
+    height: 44px;
+    font-size: 26px;
+}
+
+.layout-tv .jf-request-open:focus {
+    border-color: rgb(var(--accent));
+    background: rgb(var(--dark));
+    color: rgb(var(--white));
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(var(--accent), .5);
+}
+
+.layout-tv .jf-request-grid:not(.jf-list) {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 38px 28px;
+}
+
+.layout-tv .jf-request-search {
+    height: 66px;
+}
+
+.layout-tv .jf-request-search input {
+    font-size: 24px;
+}
+
+.layout-tv .jf-request-tabs button {
+    height: 50px;
+    padding: 0 26px;
+    font-size: 19px;
+}
+
+.layout-tv .jf-request-title {
+    font-size: 27px;
+}
+
+.layout-tv .jf-request-do.jf-request-do {
+    height: 50px;
+    font-size: 19px;
+}
+
+.layout-tv .jf-request-name {
+    font-size: 21px;
+}
+
+.layout-tv .jf-request-about,
+.layout-tv .jf-request-state {
+    font-size: 18px;
+}
+
+.layout-tv .jf-request-words b {
+    font-size: 21px;
+}
+
+.layout-tv .jf-request button:focus {
+    box-shadow: 0 0 0 3px rgb(var(--darkest)), 0 0 0 7px rgb(var(--accent));
+}
+
+/* The plugin's own windows (which seasons, details) in the theme's colours instead of navy and purple. Everywhere, not only from here */
+.jellyseerr-season-modal.jellyseerr-season-modal {
+    background: rgba(var(--darkest), .86);
+    font-family: Inter, sans-serif;
+}
+
+.jellyseerr-season-modal .jellyseerr-season-content {
+    border-color: rgba(var(--white-off), .1);
+    border-radius: var(--rounding-large);
+    background: rgb(var(--dark));
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+}
+
+.jellyseerr-season-modal .jellyseerr-season-header {
+    border-radius: var(--rounding-large) var(--rounding-large) 0 0;
+}
+
+.jellyseerr-season-modal .jellyseerr-season-header::before {
+    background: linear-gradient(rgba(var(--dark), .2), rgba(var(--dark), .7) 60%, rgb(var(--dark)));
+}
+
+.jellyseerr-season-modal .jellyseerr-season-title {
+    color: rgb(var(--accent));
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-shadow: none;
+    text-transform: none;
+}
+
+.jellyseerr-season-modal .jellyseerr-auto-approve {
+    border: 0;
+    background: rgba(var(--accent), .12);
+    color: rgb(var(--text));
+}
+
+.jellyseerr-season-modal .jellyseerr-auto-approve .material-icons {
+    color: rgb(var(--accent));
+}
+
+.jellyseerr-season-modal :is(.jellyseerr-season-header-row, .jellyseerr-season-item, .jellyseerr-collection-header-row, .jellyseerr-collection-movie-row, .jellyseerr-tvdb-match, .jellyseerr-tvdb-match-row) {
+    border-color: transparent;
+    background: rgba(var(--white-off), .06);
+}
+
+.jellyseerr-season-modal :is(.jellyseerr-season-item, .jellyseerr-collection-movie-row, .jellyseerr-tvdb-match-row):hover:not(.disabled) {
+    border-color: rgba(var(--accent), .35);
+    background: rgba(var(--white-off), .1);
+}
+
+.jellyseerr-season-modal :is(.jellyseerr-season-header-label, .jellyseerr-collection-header-label) {
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.jellyseerr-season-modal :is(.jellyseerr-season-checkbox, .jellyseerr-collection-checkbox):checked {
+    background: rgb(var(--accent));
+}
+
+.jellyseerr-season-modal :is(.jellyseerr-season-checkbox, .jellyseerr-collection-checkbox):focus-visible,
+.layout-tv .jellyseerr-season-modal :is(.jellyseerr-season-checkbox, .jellyseerr-collection-checkbox):focus {
+    outline-color: rgb(var(--accent));
+}
+
+.jellyseerr-season-modal [class*="jellyseerr-season-status"] {
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.jellyseerr-season-modal .jellyseerr-season-status-not-requested {
+    border-color: transparent;
+    background: rgba(var(--white-off), .08);
+    color: rgba(var(--text), .75);
+}
+
+.jellyseerr-season-modal .jellyseerr-season-status-processing {
+    border-color: transparent;
+    background: rgba(var(--accent), .16);
+    color: rgb(var(--accent));
+}
+
+.jellyseerr-season-modal .jellyseerr-modal-footer {
+    border-color: rgba(var(--white-off), .08);
+    background: none;
+}
+
+.jellyseerr-season-modal .jellyseerr-modal-button {
+    border: 0;
+    border-radius: var(--rounding-circle);
+    font-family: inherit;
+}
+
+.jellyseerr-season-modal .jellyseerr-modal-button-secondary,
+.jellyseerr-season-modal .jellyseerr-modal-button-secondary:hover {
+    background: rgba(var(--white-off), .1);
+    color: rgb(var(--text));
+}
+
+.jellyseerr-season-modal .jellyseerr-modal-button-primary.jellyseerr-modal-button-primary,
+.jellyseerr-season-modal .jellyseerr-modal-button-primary.jellyseerr-modal-button-primary:hover:not(:disabled) {
+    background: rgb(var(--accent));
+    box-shadow: none;
+    color: rgb(var(--darkest));
+}
+
+.jellyseerr-season-modal .jellyseerr-modal-button:focus-visible,
+.layout-tv .jellyseerr-season-modal .jellyseerr-modal-button:focus {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 3px;
+}
+
+.layout-tv .jellyseerr-season-modal .jellyseerr-season-title {
+    font-size: 20px;
+}
+
+.je-more-info-modal .modal-container.modal-container {
+    background: rgb(var(--darkest));
+    font-family: Inter, sans-serif;
+}
+
+.je-more-info-modal .je-modal-backdrop-overlay.je-modal-backdrop-overlay {
+    background: linear-gradient(rgba(var(--darkest), .35), rgba(var(--darkest), 0) 28%, rgba(var(--darkest), .55) 62%, rgba(var(--darkest), .92) 86%, rgb(var(--darkest)));
+}
+
+.je-more-info-modal .jellyseerr-request-button.jellyseerr-button-request.jellyseerr-button-request.jellyseerr-button-request:not(:disabled) {
+    border-radius: var(--rounding-circle);
+    background: rgb(var(--accent)) !important;
+    box-shadow: none;
+    color: rgb(var(--darkest)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jf-request,
+    .jf-request * {
+        animation: none !important;
+        transition: none !important;
+    }
+}

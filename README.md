@@ -12,6 +12,8 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `banner-boost.js` | JavaScript Injector plugin, script "banner boost", pasted in, see below |
 | `light.js` | A light that shows where things happen, see below. Loaded by `glass/glass.js` |
 | `poster-warm.js` | Makes posters ready on the server ahead of time, see below. Loaded by `glass/glass.js` |
+| `request.js` | A field on the home page to request films and shows, see below. Loaded by `glass/glass.js` |
+| `moonfin/coral_night.theme.json` | The same colours for the Moonfin apps (TV, phone), see below |
 | `glass/` | Glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
@@ -160,3 +162,22 @@ well. Jellyfin's own header, toolbars and settings use those.
 - The home page also gets styles from Media Bar Enhanced, KefinTweaks and Jellyfin Enhanced.
 - Browser extensions such as Dark Reader recolour the theme. Turn them off for Jellyfin when
   checking colours.
+
+## Requesting films and shows
+
+`request.js` puts "Request a film or show" on the home page. It opens a panel that searches Seerr, shows what is popular
+there, and lists the user's own requests. A film is requested with one press, a show asks which seasons. What the library
+already has shows "Watch" instead. `glass.js` loads it, so there is nothing to add in Jellyfin.
+
+It needs the Jellyfin Enhanced plugin with its Seerr part switched on, and nothing shows without it. The plugin talks to
+Seerr on the server, so no address or key of Seerr's is in this repository. Users have to exist in Seerr: "Auto import
+Jellyfin users to Seerr" in the plugin's Seerr settings does that by itself.
+
+The plugin's own windows (seasons, details) get the theme's colours everywhere, also on the search page.
+
+### On a TV
+
+The Jellyfin app for Android TV loads neither themes nor web plugins. Moonfin's app for Android TV can request by itself
+(Dashboard > Plugins > Moonbase > Integrations > Seerr on the server, then Settings > Integrations > Seerr in the app).
+For the same colours there, upload `moonfin/coral_night.theme.json` under Themes on the Moonbase page, then pick
+"Coral Night" under Settings > Appearance > App Theme.
