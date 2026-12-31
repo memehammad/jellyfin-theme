@@ -7,6 +7,8 @@
    5. Music: the colours of the cover behind what is playing
    6. TV guide: a line at the present time
    7. Top bar: names for the icons of the menu
+   8. Libraries with few titles: no letters on the right
+   9. Outlines of posters while a library loads
    Loaded by glass/glass.js. Works without the glass.
    ===================================================================================================================== */
 (function () {
@@ -388,6 +390,58 @@
     }
     setInterval(function () { if (!document.hidden) nowLine(); }, 60000);
 
+    /* ---------- 8. few titles need no letters ---------- */
+    function letters() {
+        [].forEach.call(document.querySelectorAll('.page:not(.hide)'), function (p) {
+            var rail = p.querySelector('.alphaPicker-fixed-right, .alphaPicker-fixed');
+            if (!rail) return;
+            /* A chosen letter must stay within reach */
+            var chosen = rail.querySelector('[aria-pressed="true"], .alphaPickerButton-selected');
+            var n = p.querySelectorAll('.itemsContainer > :is(.card, .listItem)').length;
+            var few = !chosen && n > 0 && !p.querySelector('.emby-scroller') && p.scrollHeight < window.innerHeight * 1.5;
+            if (p.hasAttribute('data-jf-few') !== few) p.toggleAttribute('data-jf-few', few);
+        });
+    }
+
+    /* ---------- 9. a library that is still loading: outlines where the posters will be ---------- */
+    var outlines = null, since = 0;
+    var SHAPES = { movies: 'portraitCard', tv: 'portraitCard', music: 'squareCard', boxsets: 'squareCard', playlists: 'squareCard' };
+    function waiting() {
+        var m = /^#\/(\w+)\?/.exec(location.hash), shape = m && SHAPES[m[1]], tab = /[?&]tab=(\d+)/.exec(location.hash);
+        if (!shape || tab && tab[1] !== '0' || isTv()) return '';
+        var p = document.querySelector('.page:not(.hide)');
+        return p && p.querySelector('.card, .listItem, .noItemsMessage, .itemsContainer > *') ? '' : shape;
+    }
+    function outline() {
+        var shape = waiting();
+        if (!shape) {
+            since = 0;
+            if (outlines) {
+                var old = outlines;
+                outlines = null;
+                old.classList.add('jf-gone');
+                setTimeout(function () { old.remove(); }, 200);
+            }
+            return;
+        }
+        if (outlines) return;
+        /* (A page that is there at once should not flicker) */
+        if (!since) { since = Date.now(); setTimeout(outline, 130); return; }
+        if (Date.now() - since < 120) return;
+        outlines = el('div', 'jf-waiting padded-left padded-right');
+        outlines.setAttribute('aria-hidden', 'true');
+        var box = outlines.appendChild(el('div', 'itemsContainer vertical-wrap'));
+        for (var i = 0; i < 28; i++) {
+            var c = box.appendChild(el('div', 'card ' + shape));
+            c.style.setProperty('--n', i);
+            c.innerHTML = '<div class="cardBox cardBox-bottompadded"><div class="cardScalable"><div class="cardPadder cardPadder-' + shape.replace('Card', '') + '"></div></div><i></i></div>';
+        }
+        var bar = document.querySelector('header.MuiAppBar-root');
+        outlines.style.top = (bar ? bar.getBoundingClientRect().bottom : 60) + 'px';
+        document.body.appendChild(outlines);
+        setTimeout(function () { if (outlines && !waiting()) outline(); }, 4000);
+    }
+
     /* ---------- 7. top bar ---------- */
     function navNames() {
         var links = document.querySelectorAll('header.MuiAppBar-root .MuiStack-root > a[href]:not([href="#/"])'), icons = {};
@@ -414,6 +468,8 @@
         glow();
         nowLine();
         navNames();
+        letters();
+        outline();
     }
     var timer = 0;
     function soon() {
@@ -426,6 +482,6 @@
         if (all.some(function (m) { return m.target.matches('.nowPlayingPageImage, .nowPlayingImage'); })) soon();
     }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['src'] });
     document.addEventListener('viewshow', soon);
-    window.addEventListener('hashchange', soon);
+    window.addEventListener('hashchange', function () { since = 0; setTimeout(outline, 0); soon(); });
     soon();
 }());
