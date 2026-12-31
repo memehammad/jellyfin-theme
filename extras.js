@@ -6,6 +6,7 @@
    4. Quick jump: Ctrl+K / Cmd+K opens a small search from anywhere
    5. Music: the colours of the cover behind what is playing
    6. TV guide: a line at the present time
+   7. Top bar: names for the icons of the menu
    Loaded by glass/glass.js. Works without the glass.
    ===================================================================================================================== */
 (function () {
@@ -387,6 +388,24 @@
     }
     setInterval(function () { if (!document.hidden) nowLine(); }, 60000);
 
+    /* ---------- 7. top bar ---------- */
+    function navNames() {
+        var links = document.querySelectorAll('header.MuiAppBar-root .MuiStack-root > a[href]:not([href="#/"])'), icons = {};
+        var all = [].map.call(links, function (a) {
+            var icon = a.querySelector('.MuiButton-startIcon'), path = icon && icon.querySelector('path');
+            var name = [].filter.call(a.childNodes, function (n) { return n !== icon && !(n.classList && n.classList.contains('MuiTouchRipple-root')); })
+                .map(function (n) { return n.textContent; }).join('').trim();
+            var key = path ? path.getAttribute('d') : icon ? icon.textContent.trim() : '';
+            icons[key] = (icons[key] || 0) + 1;
+            return { a: a, name: name, key: key };
+        });
+        all.forEach(function (x) {
+            if (x.a.dataset.jfName !== x.name) x.a.dataset.jfName = x.name;
+            /* No icon, or the same as another library's: the name stays */
+            x.a.toggleAttribute('data-jf-twin', !x.key || icons[x.key] > 1);
+        });
+    }
+
     /* ---------- when ---------- */
     function look() {
         addAccents();
@@ -394,6 +413,7 @@
         searchStart();
         glow();
         nowLine();
+        navNames();
     }
     var timer = 0;
     function soon() {

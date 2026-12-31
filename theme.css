@@ -636,7 +636,8 @@ div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-textPrimary {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    div#reactRoot header.MuiAppBar-root .MuiStack-root::before {
+    div#reactRoot header.MuiAppBar-root .MuiStack-root::before,
+    div#reactRoot header.MuiAppBar-root .MuiStack-root > a::after {
         transition: none;
     }
 }
@@ -676,16 +677,65 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
     outline-offset: -2px;
 }
 
-/* 6. Search is a field where there is room. The key comes from extras.js, which opens the quick jump with it. */
-@media (min-width: 1700px) {
+/* 6. The menu is icons, and only the page you are on has its name beside it. The names come up under the mouse, and stay
+      visible where two libraries have the same icon (both from extras.js; without it the browser shows nothing extra). */
+.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) {
+    width: 44px;
+    min-width: 44px;
+    height: 40px;
+    padding: 0 !important;
+    font-size: 0 !important;
+}
+
+.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) .MuiButton-startIcon {
+    margin: 0 !important;
+}
+
+.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"]) .MuiButton-startIcon > .MuiSvgIcon-root {
+    font-size: 22px !important;
+}
+
+.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-name]:not(.MuiButton-textPrimary, [data-jf-twin])::after {
+    content: attr(data-jf-name);
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 6px);
+    left: 50%;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: rgb(var(--dark));
+    box-shadow: inset 0 0 0 1px rgba(var(--text), .1), 0 4px 16px rgba(0, 0, 0, .4);
+    color: rgb(var(--text));
+    font-size: 13px;
+    line-height: 1.2;
+    opacity: 0;
+    translate: -50% -4px;
+    transition: opacity .15s, translate .15s;
+    pointer-events: none;
+}
+
+.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-name]:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    translate: -50% 0;
+}
+
+/* 7. Search is a field in the middle. It gives way to the menu on its left and to the buttons on its right.
+      The key comes from extras.js, which opens the quick jump with it. */
+@media (min-width: 1100px) {
     .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+        position: absolute;
+        left: calc(50% - min(220px, 13vw));
+        right: calc(50% - min(220px, 13vw));
         justify-content: flex-start;
         gap: 10px;
-        width: 220px !important;
-        height: 36px !important;
-        margin: 0 10px !important;
-        padding: 0 10px 0 12px !important;
+        width: auto !important;
+        min-width: 40px;
+        height: 38px !important;
+        margin: 0 !important;
+        padding: 0 14px !important;
+        overflow: hidden;
         font-size: 14px;
+        white-space: nowrap;
         background-color: rgba(var(--text), 0.07) !important;
         box-shadow: inset 0 0 0 1px rgba(var(--text), 0.08);
     }
@@ -694,11 +744,12 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
         background-color: rgba(var(--text), 0.12) !important;
     }
 
-    .layout-desktop div#reactRoot header.MuiAppBar-root a.MuiIconButton-root[href^="#/search"] > .MuiSvgIcon-root {
+    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] > .MuiSvgIcon-root {
+        flex: none;
         font-size: 20px;
     }
 
-    .layout-desktop div#reactRoot header.MuiAppBar-root a.MuiIconButton-root[href^="#/search"]::before {
+    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::before {
         content: attr(aria-label);
         order: 1;
         flex: 1;
@@ -706,15 +757,30 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
         opacity: .7;
     }
 
-    .layout-desktop div#reactRoot header.MuiAppBar-root a.MuiIconButton-root[href^="#/search"]::after {
+    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::after {
         content: var(--jf-jump-key, "");
         order: 2;
         font-size: 12px;
         opacity: .5;
     }
+
+    @supports (anchor-name: --a) and (left: anchor(left)) {
+        .layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root:has(> a[href="#/"]) {
+            anchor-name: --jf-menu;
+        }
+
+        .layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root + .MuiBox-root > :first-child:not([href^="#/search"]) {
+            anchor-name: --jf-buttons;
+        }
+
+        .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+            left: max(50% - min(220px, 13vw), anchor(--jf-menu right, 0px) + 16px);
+            right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 16px);
+        }
+    }
 }
 
-/* 7. Touch Ripple Accent Tinting */
+/* 8. Touch Ripple Accent Tinting */
 div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
     background-color: rgba(var(--accent), 0.4) !important;
 }
@@ -4035,27 +4101,6 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
     flex-wrap: wrap;
 }
 
-/* Laptops: the menu and two or three plugins' buttons fit side by side */
-@media (min-width: 1100px) and (max-width: 1399px) {
-    .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root > .MuiButton-root:not([href="#/"]) {
-        margin: 0 !important;
-        padding-left: 9px !important;
-        padding-right: 9px !important;
-    }
-}
-
-/* The menu runs into the icons on the right before Jellyfin folds it away (below 900px) */
-@media (min-width: 900px) and (max-width: 1099px) {
-    .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root .MuiButton-root:not([href="#/"]) {
-        padding-left: 7px !important;
-        padding-right: 7px !important;
-    }
-
-    .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root .MuiButton-root:not([href="#/"]) .MuiButton-startIcon {
-        display: none !important;
-    }
-}
-
 /* #####################################################################################################################
    ONE FONT
    Jellyfin's own text was Noto Sans and the theme's Inter, side by side. Chinese, Japanese and Korean keep Jellyfin's order.
@@ -5194,6 +5239,57 @@ html:not(.layout-tv) #loginPage form {
 .layout-tv .skinHeader:not(.osdHeader) .headerTop {
     position: relative;
     top: -.4em;
+}
+
+/* No boxes: words and icons on the picture, and a line under the tab you are on. A shade from the top keeps them readable. */
+.layout-tv .skinHeader:not(.osdHeader) :is(.headerRight, .headerTabs) {
+    background: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+.layout-tv .skinHeader:not(.osdHeader)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -2em;
+    background: linear-gradient(rgba(var(--darkest), .8), rgba(var(--darkest), .5) 55%, transparent);
+    pointer-events: none;
+}
+
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button.show-focus {
+    height: 2.7em !important;
+    margin: .3em .9em !important;
+    padding: 0 .35em !important;
+}
+
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button:not(:focus) {
+    border-radius: 0 !important;
+    background: none !important;
+    color: rgba(var(--text), .75) !important;
+}
+
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button.emby-tab-button-active:not(:focus) {
+    box-shadow: inset 0 -4px rgb(var(--accent));
+}
+
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button-active:not(:focus)::before,
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button-active:not(:focus, .kefin-home-category-btn) .emby-button-foreground {
+    color: rgb(var(--text)) !important;
+}
+
+/* With the remote on it, a tab is filled, so it is seen from the sofa */
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button.show-focus:focus {
+    border-radius: 14px !important;
+    background: rgb(var(--accent)) !important;
+    color: rgb(var(--darkest)) !important;
+}
+
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button:focus::before,
+.layout-tv .skinHeader:not(.osdHeader) .headerTabs .emby-tab-button.emby-tab-button:focus .emby-button-foreground {
+    color: rgb(var(--darkest)) !important;
 }
 
 .layout-tv .chapterCard .innerCardFooter {
