@@ -227,9 +227,26 @@ page, and in the Movies and Shows libraries where they will stand later (sorted 
 - Progress comes from Sonarr and Radarr, so both have to be set up in Jellyfin Enhanced, and its Requests page has to be
   on. Without them titles say "Requested" until they are there. Seerr is only asked for the list of titles, when a page
   with it opens and after a request.
-- The plugin asks Sonarr and Radarr every 30 seconds at most ("Poll interval" of the Requests page), and they ask the
-  download program about once a minute. In between, the level moves on by the time that is left.
+- By themselves these are slow: Sonarr and Radarr look at the download program once a minute, Jellyfin Enhanced keeps their
+  answer for 30 seconds, and Jellyfin waits a minute before it takes in a new file. In between, the level moves on by the
+  time that is left. The add-on below makes all of it a matter of seconds.
 - Requests show for three days, older ones only while they download. What is not out yet stays under "My requests".
+
+#### Quick Updates, a small add-on for the server
+
+In Jellyfin: Dashboard > Plugins > Repositories (or Catalog > the gear), add
+`https://memehammad.github.io/jellyfin-theme/quick-updates/manifest.json`, install "Quick Updates" and restart Jellyfin.
+There is nothing to set: it uses every Sonarr and Radarr that is entered in Jellyfin Enhanced, and no key leaves the server.
+
+- While somebody has a page open that waits for a title, it presses the "Refresh" of Sonarr's and Radarr's queue whenever a
+  page asks: every 2 seconds after a request, every 3 while it downloads, slowly less often (8 at most), and more often again
+  near the end. Many people cost no more than one. While nobody waits it only looks for new files, every 20 seconds.
+- An imported film, show or episode is put into Jellyfin at once, by reading its own folder only. A better copy or another
+  version of something that is there is left to Jellyfin.
+- Paths may differ between Sonarr/Radarr and Jellyfin (`/library/movies` and `/media/movies`) as long as the film's folder has the
+  same name. Otherwise use "Path mappings" in Jellyfin Enhanced.
+
+`quick-updates/build.sh 1.0.1.0` builds a new version with Docker. Jellyfin offers it as an update once it is on `main`.
 
 The plugin's own windows (seasons, details) get the theme's colours everywhere, also on the search page.
 
