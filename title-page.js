@@ -16,7 +16,7 @@
     var root = document.documentElement;
     var turn = 0;                // rises with every page, so that a slow answer for an old page is dropped
     var ours = null;             // the picture this script brought
-    var guard = null;            // looks after it
+    var guard = null;            // looks at Jellyfin's
     var filled = null;           // waits for Jellyfin to fill the page
     var step = null;             // the way from one season to the next
     var watch = null;            // looks at the page's own buttons
@@ -159,39 +159,57 @@
         });
     }
 
+    /* The veil the picture melts into the page with (see .jf-veil in theme.css). It lies in the layer above Jellyfin's
+       pictures, as does the one this script brings: KefinTweaks throws out whatever is more than two in theirs. */
+    function drawVeil() {
+        var above = document.querySelector('.backgroundContainer');
+        if (!above || above.querySelector('.jf-veil')) return;
+        var veil = document.createElement('div');
+        veil.className = 'jf-veil';
+        above.appendChild(veil);
+    }
+
     function takeAway() {
-        if (guard) guard.disconnect();
-        guard = null;
         if (ours) ours.remove();
         ours = null;
     }
 
-    /* Jellyfin clears its pictures a moment after the page opens, and would take ours along */
-    function keep(behind, url) {
-        function show() {
-            ours.className = 'backdropImage displayingBackdropImage backdropImageFadeIn jf-picture';
-            ours.style.backgroundImage = 'url("' + url + '")';
-            if (ours.parentNode !== behind) behind.appendChild(ours);
-            var ground = document.querySelector('.backgroundContainer');
-            if (ground) ground.classList.add('withBackdrop');
-        }
-        ours = document.createElement('div');
-        show();
-        guard = new MutationObserver(function () {
-            if (behind.querySelector('.displayingBackdropImage:not(.jf-picture)')) takeAway();     // now it has one itself
-            else if (!ours.isConnected || !ours.classList.contains('displayingBackdropImage')) show();
+    function tagOf(text) { return (/[?&]tag=(\w+)/.exec(text) || [])[1]; }
+
+    /* Jellyfin has two places for pictures and uses them in turn. What the last title left there sinks into the page's
+       colour; a new picture in the same place is this title's again. With several pictures Jellyfin goes from one to the
+       next, and the colour goes along. */
+    function follow(item, picture) {
+        var behind = document.querySelector('.backdropContainer');
+        if (guard) guard.disconnect();
+        if (!behind) return;
+        var mine = picture && tagOf(picture.url), hashes = item.ImageBlurHashes && item.ImageBlurHashes.Backdrop || {}, shown = mine;
+        behind.querySelectorAll('.backdropImage').forEach(function (el) {
+            var tag = tagOf(el.style.backgroundImage);
+            el.jfOld = tag && tag !== mine && !hashes[tag] ? el.style.backgroundImage : null;
+            el.classList.toggle('jf-old', !!el.jfOld);
         });
-        guard.observe(behind, { childList: true, subtree: true, attributeFilter: ['class'] });
+        guard = new MutationObserver(function () {
+            behind.querySelectorAll('.backdropImage').forEach(function (el) {
+                if (el.jfOld && el.style.backgroundImage !== el.jfOld) {
+                    el.jfOld = null;
+                    el.classList.remove('jf-old');
+                }
+            });
+            var now = behind.querySelector('.displayingBackdropImage:not(.jf-old)');
+            if (!now) return;
+            takeAway();
+            var tag = tagOf(now.style.backgroundImage), points = tag !== shown && hashes[tag] && pointsOfHash(hashes[tag]);
+            if (points) paint(coloursOf(points));
+            shown = tag;
+        });
+        guard.observe(behind, { subtree: true, attributeFilter: ['class', 'style'] });
     }
 
-    function bring(page, picture, mine) {
+    function bring(page, item, picture, mine) {
         root.dataset.jfPicture = picture ? picture.kind : 'none';
         page.classList.toggle('jf-plain', !picture);
-        /* The last title's picture sinks into the colour before that changes */
-        document.querySelectorAll('.backdropContainer > .displayingBackdropImage').forEach(function (old) {
-            var tag = picture && /[?&]tag=(\w+)/.exec(picture.url);
-            old.classList.toggle('jf-old', !tag || old.style.backgroundImage.indexOf(tag[1]) < 0);
-        });
+        follow(item, picture);
         if (!picture) return;
 
         var known = picture.hash && pointsOfHash(picture.hash);
@@ -202,7 +220,7 @@
         var spot = page.querySelector('.itemBackdrop');
         var behind = document.querySelector('.backdropContainer');
         function shownAlready() {
-            return phone ? !spot || /url/.test(spot.style.backgroundImage) : !behind || behind.querySelector('.displayingBackdropImage');
+            return phone ? !spot || /url/.test(spot.style.backgroundImage) : !behind || behind.querySelector('.displayingBackdropImage:not(.jf-old)');
         }
         /* (Jellyfin brings it itself on phones, and in wide windows on a computer) */
         var jellyfins = picture.kind === 'backdrop' && !picture.borrowed && (phone || root.classList.contains('layout-desktop') && window.innerWidth >= 1000);
@@ -220,7 +238,12 @@
                 return;
             }
             takeAway();
-            keep(behind, picture.url);
+            var above = document.querySelector('.backgroundContainer');
+            if (!above) return;
+            ours = document.createElement('div');
+            ours.className = 'backdropImage displayingBackdropImage jf-picture';
+            ours.style.backgroundImage = 'url("' + picture.url + '")';
+            above.prepend(ours);
         }).catch(function () { /* no picture then */ });
     }
 
@@ -410,6 +433,9 @@
         turn++;
         step = null;
         takeAway();
+        if (guard) guard.disconnect();
+        guard = null;
+        document.querySelectorAll('.backdropImage.jf-old').forEach(function (el) { el.classList.remove('jf-old'); });
         if (filled) filled.disconnect();
         if (watch) watch.disconnect();
         watch = null;
@@ -427,18 +453,19 @@
         var mine = turn, api = window.ApiClient;
         var id = pageId();
         root.classList.add('jf-title');
+        drawVeil();
         if (!id || !api) return;
         var user = api.getCurrentUserId();
         api.getItem(user, id).then(function (item) {
             if (mine !== turn) return;
             page.dataset.jfType = item.Type;
             var picture = pictureOf(item, api);
-            if (picture || item.Type !== 'BoxSet') bring(page, picture, mine);
+            if (picture || item.Type !== 'BoxSet') bring(page, item, picture, mine);
             else {
                 pictureInside(item, api, user).then(function (p) {
                     if (p) p.borrowed = true;
-                    if (mine === turn) bring(page, p, mine);
-                }).catch(function () { if (mine === turn) bring(page, null, mine); });
+                    if (mine === turn) bring(page, item, p, mine);
+                }).catch(function () { if (mine === turn) bring(page, item, null, mine); });
             }
             seasons(page, item, api, user, mine);
             sayWhatPlays(page, item, api, user, mine);
@@ -461,6 +488,7 @@
         if (e.target.id !== 'itemDetailPage') leave();
         else {
             root.classList.add('jf-title');
+            drawVeil();
             var id = pageId();
             if (step && step.id !== id) step = null;
             e.target.style.removeProperty('--jf-from');
