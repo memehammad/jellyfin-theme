@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "id": "coral_night",
+  "displayName": "Coral Night",
+  "description": "Dark blue with a coral accent, to match the Jellyfin website",
+  "colors": {
+    "background": "#FF181825",
+    "onBackground": "#FFDBE2F0",
+    "surface": "#FF1E1E2E",
+    "onSurface": "#FFDBE2F0",
+    "surfaceVariant": "#FF313244",
+    "scrim": "#CC11111B",
+    "accent": "#FFEE99A0",
+    "onAccent": "#FF181825",
+    "buttonNormal": "#FF313244",
+    "buttonFocused": "#FFEE99A0",
+    "buttonDisabled": "#FF232334",
+    "buttonActive": "#FF45475A",
+    "onButtonNormal": "#FFDBE2F0",
+    "onButtonFocused": "#FF181825",
+    "onButtonDisabled": "#FF6C7086",
+    "inputBackground": "#FF1E1E2E",
+    "inputFocused": "#FF313244",
+    "inputBorder": "#FF45475A",
+    "inputBorderFocused": "#FFEE99A0",
+    "rangeTrack": "#FF45475A",
+    "rangeProgress": "#FFEE99A0",
+    "rangeThumb": "#FFEE99A0",
+    "seekbarBuffered": "#66DBE2F0",
+    "badgeBackground": "#FFEE99A0",
+    "onBadge": "#FF181825",
+    "badgeUnplayed": "#FFEE99A0",
+    "badgeWatched": "#FFEE99A0",
+    "recordingActive": "#FFD43353",
+    "recordingScheduled": "#FFFFC255"
+  },
+  "semantic": {
+    "statusAvailable": "#FF00AC6F",
+    "statusRequested": "#FFEE99A0",
+    "statusPending": "#FFFFC255",
+    "statusDownloading": "#FF8CB4FA",
+    "mediaTypeBadgeMovie": "#FF45475A",
+    "mediaTypeBadgeShow": "#FF585B70"
+  },
+  "book": {
+    "background": "#FF181825",
+    "accent": "#FFEE99A0",
+    "mutedText": "#FFA6ADC8",
+    "primaryText": "#FFF3F2F3",
+    "sectionTitle": "#FFF3F2F3",
+    "divider": "#22CFDDE9",
+    "placeholder": "#FF45475A",
+    "shadow": "#24000000",
+    "gradientTop": "#FF1E1E2E",
+    "gradientBottom": "#FF181825",
+    "inactiveChip": "#8845475A",
+    "placeholderPalette": [
+      "#FF8C5A66",
+      "#FF4F5B8C",
+      "#FF5E4F7D",
+      "#FF3F6B6B"
+    ]
+  },
+  "borders": {
+    "cardBorder": {
+      "color": "#00000000",
+      "width": 1
+    },
+    "chipBorder": {
+      "color": "#55EE99A0",
+      "width": 1
+    },
+    "focusBorder": {
+      "color": "#FFEE99A0",
+      "width": 3
+    },
+    "cardRadius": 12,
+    "chipRadius": 999,
+    "chipBackground": "#1FEE99A0",
+    "focusGlow": [
+      {
+        "color": "#66EE99A0",
+        "blurRadius": 14,
+        "spreadRadius": 1,
+        "offsetX": 0,
+        "offsetY": 0
+      }
+    ]
+  }
+}

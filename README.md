@@ -12,6 +12,9 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `banner-boost.js` | JavaScript Injector plugin, script "banner boost", pasted in, see below |
 | `light.js` | A light that shows where things happen, see below. Loaded by `glass/glass.js` |
 | `poster-warm.js` | Makes posters ready on the server ahead of time, see below. Loaded by `glass/glass.js` |
+| `request.js` | A button in the bar to request films and shows, see below. Loaded by `glass/glass.js` |
+| `on-the-way.js` | Requested titles fill up while they download, see below. Loaded by `glass/glass.js` |
+| `moonfin/coral_night.theme.json` | The same colours for the Moonfin apps (TV, phone), see below |
 | `extras.js` | Colour choice, search page, quick jump, music colours, see below. Loaded by `glass/glass.js` |
 | `phone-bar.js` | The floating bar at the bottom of phones, see below. Loaded by `glass/glass.js` |
 | `glass/` | Glass for the controls that float over pictures, see below |
@@ -198,3 +201,41 @@ and once more in `extras.js` for the dots in the settings.
 - The home page also gets styles from Media Bar Enhanced, KefinTweaks and Jellyfin Enhanced.
 - Browser extensions such as Dark Reader recolour the theme. Turn them off for Jellyfin when
   checking colours.
+
+## Requesting films and shows
+
+`request.js` puts a button into the bar, beside the search: on phones into the bar at the bottom, on TVs into the row of
+words. It is large and filled at first. Once somebody has used it, or has seen it on five visits, it is a small plus
+(remembered in the browser for each account). On computers a small hint points at it on the very first visit. It opens a panel that searches Seerr, shows what is popular
+there, and lists the user's own requests. A film is requested with one press, a show asks which seasons. What the library
+already has shows "Watch" instead. `glass.js` loads it, so there is nothing to add in Jellyfin.
+
+It needs the Jellyfin Enhanced plugin with its Seerr part switched on, and nothing shows without it. The plugin talks to
+Seerr on the server, so no address or key of Seerr's is in this repository. Users have to exist in Seerr: "Auto import
+Jellyfin users to Seerr" in the plugin's Seerr settings does that by itself.
+
+### On the way
+
+`on-the-way.js` puts requested titles that are already out among the other posters: first in "Recently Added" on the home
+page, and in the Movies and Shows libraries where they will stand later (sorted by name) or first (sorted otherwise).
+
+- While Sonarr or Radarr looks for a copy, a light wanders over the grey poster ("Searching", after ten minutes "Still
+  looking"). Then the poster fills up with its colours while it downloads and says how long it still takes.
+- Once Jellyfin has the title, its own poster loads underneath and ours fades away from it.
+- The title's own window has a button that fills up the same way and turns into Play. A show that is partly there keeps its
+  own poster with a small mark, and has the button on its page.
+- Progress comes from Sonarr and Radarr, so both have to be set up in Jellyfin Enhanced, and its Requests page has to be
+  on. Without them titles say "Requested" until they are there. Seerr is only asked for the list of titles, when a page
+  with it opens and after a request.
+- The plugin asks Sonarr and Radarr every 30 seconds at most ("Poll interval" of the Requests page), and they ask the
+  download program about once a minute. In between, the level moves on by the time that is left.
+- Requests show for three days, older ones only while they download. What is not out yet stays under "My requests".
+
+The plugin's own windows (seasons, details) get the theme's colours everywhere, also on the search page.
+
+### On a TV
+
+The Jellyfin app for Android TV loads neither themes nor web plugins. Moonfin's app for Android TV can request by itself
+(Dashboard > Plugins > Moonbase > Integrations > Seerr on the server, then Settings > Integrations > Seerr in the app).
+For the same colours there, upload `moonfin/coral_night.theme.json` under Themes on the Moonbase page, then pick
+"Coral Night" under Settings > Appearance > App Theme.
