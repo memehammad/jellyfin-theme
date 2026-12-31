@@ -209,7 +209,7 @@
         }
 
         /* ----- own requests ----- */
-        var WORDS = { pending: 'Waiting for approval', processing: 'On its way', 'partially available': 'Partly here', available: 'Ready to watch' };
+        var WORDS = { pending: 'Waiting for approval', approved: 'Requested', processing: 'On its way', 'partially available': 'Partly here', available: 'Ready to watch' };
         function addRequest(r) {
             var id = r.jellyfinMediaId, declined = r.requestStatus === 3;
             var ready = /available/i.test(r.mediaStatus || '') && id && !declined;

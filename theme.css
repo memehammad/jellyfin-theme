@@ -7289,6 +7289,7 @@ html.jf-request-on body {
 
 .jf-request-poster {
     position: absolute;
+    isolation: isolate; /* the filling poster stays under the button */
     inset: 0;
     display: grid;
     place-items: center;
@@ -8102,8 +8103,180 @@ html.jf-request-on body {
     font-size: 18px;
 }
 
+/* On top of a library. Its list starts right under the bar */
+.libraryPage > .jf-way-row {
+    margin: .4em 0 0;
+}
+
+/* The button of a title's own window or page: fills from the left, then becomes Play */
+.jf-way-pill {
+    position: relative;
+    display: grid;
+    align-items: center;
+    overflow: hidden;
+    box-sizing: border-box;
+    width: min(100%, 330px);
+    height: 54px;
+    margin: 16px 0 4px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rounding-circle);
+    outline: none;
+    background: rgba(var(--white-off), .1);
+    color: rgb(var(--white));
+    font-family: Inter, sans-serif;
+    cursor: default;
+    isolation: isolate;
+    animation: jf-way-in .45s cubic-bezier(.2, .8, .2, 1) backwards;
+    transition: box-shadow .2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.jf-way-bar {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(var(--accent), .3), rgba(var(--accent), .5) 88%, rgba(var(--accent), .95));
+    transform: translateX(-100%);
+    transition: transform 1s linear;
+}
+
+.jf-way-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(var(--accent));
+    opacity: 0;
+    transition: opacity .5s ease;
+}
+
+.jf-way-pill[data-state="ready"] .jf-way-bar::after {
+    opacity: 1;
+}
+
+.jf-way-going,
+.jf-way-go {
+    display: flex;
+    grid-area: 1 / 1;
+    align-items: center;
+    transition: opacity .4s ease, transform .5s cubic-bezier(.3, .8, .2, 1);
+}
+
+.jf-way-going {
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+    padding: 0 22px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.jf-way-going b {
+    font-weight: 600;
+}
+
+.jf-way-going span {
+    overflow: hidden;
+    color: rgba(var(--text), .85);
+    font-size: 13px;
+    text-overflow: ellipsis;
+}
+
+.jf-way-go {
+    justify-content: center;
+    gap: 6px;
+    color: rgb(var(--darkest));
+    font-size: 16px;
+    font-weight: 700;
+    opacity: 0;
+    transform: translateY(12px);
+}
+
+.jf-way-go .material-icons {
+    font-size: 26px;
+}
+
+.jf-way-pill[data-state="ready"] {
+    cursor: pointer;
+}
+
+.jf-way-pill.jf-way-more {
+    width: min(100%, 390px);
+    margin: 14px 0 0;
+}
+
+/* As wide as Play above it */
+.layout-mobile .jf-way-pill.jf-way-more {
+    width: calc(100% - 32px);
+    margin: 14px 16px 0;
+}
+
+.jf-way-pill[data-state="ready"] .jf-way-going {
+    opacity: 0;
+    transform: translateY(-12px);
+}
+
+.jf-way-pill[data-state="ready"] .jf-way-go {
+    opacity: 1;
+    transform: none;
+    transition-delay: .3s;
+}
+
+.jf-way-pill:is([data-state="requested"], [data-state="queued"], [data-state="landing"]) .jf-way-light {
+    opacity: 1;
+    animation: jf-way-light 3.2s ease-in-out infinite;
+}
+
+.jf-way-pill:focus-visible,
+.layout-tv .jf-way-pill:focus {
+    box-shadow: 0 0 0 3px rgb(var(--darkest)), 0 0 0 6px rgb(var(--accent));
+}
+
+.layout-tv .jf-way-pill.jf-way-pill {
+    width: min(100%, 540px);
+    height: 66px;
+}
+
+.layout-tv :is(.jf-way-going, .jf-way-going span, .jf-way-go) {
+    font-size: 19px;
+}
+
+.layout-mobile .je-more-info-modal .jf-way-going {
+    gap: 8px;
+    padding: 0 16px;
+    font-size: 13px;
+}
+
+.layout-mobile .je-more-info-modal .jf-way-going span {
+    font-size: 12px;
+}
+
+/* In the plugin's window it stands for the plugin's own mark and download list, which do not move on */
+.je-more-info-modal .header-info:has(> .jf-way-pill) :is(.title-chip, .je-downloads) {
+    display: none;
+}
+
+.je-more-info-modal .header-poster {
+    position: relative;
+}
+
+.header-poster > .jf-way-art {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    aspect-ratio: auto;
+    border-radius: inherit;
+}
+
+.header-poster :is(.jf-way-number, .jf-way-play) {
+    display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .jf-way,
+    .jf-way-pill,
+    .jf-way-pill *,
     .jf-way-art,
     .jf-way-art * {
         animation: none !important;

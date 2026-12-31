@@ -1,10 +1,11 @@
 /* =====================================================================================================================
-   ON THE WAY: what you requested, on the home page. Each poster fills up with colour while it downloads, says how long it
+   ON THE WAY: what you requested, on the home page and on top of the Movies and Shows libraries. Each poster fills up with colour while it downloads, says how long it
    still takes, and turns into something to watch once it is in the library. Looks are in theme.css, under the same name.
+   The title's own window or page has a button that fills up and then becomes Play.
    Progress comes from Sonarr and Radarr through the Jellyfin Enhanced plugin ("/arr/queue"). Seerr is asked which titles
    there are when the home page opens and after a request, never while waiting: it is slow and a minute behind.
    Whether a title is there is asked of Jellyfin itself. Between two answers the level moves on by the time that is left.
-   Nothing is asked while the page is hidden, or while neither the home page nor the request panel is open.
+   Nothing is asked while the page is hidden, or while nothing of this is on the screen.
    Loaded by glass/glass.js, used by request.js. Without the plugin nothing shows.
    ===================================================================================================================== */
 (function () {
@@ -28,6 +29,12 @@
         return JE && JE.pluginConfig && JE.pluginConfig.JellyseerrEnabled && JE.core && JE.core.api && user() ? JE : null;
     }
     function home() { return document.querySelector('.page:not(.hide) .homeSectionsContainer'); }
+    /* A library's first tab: the list of its films or shows */
+    function library() {
+        var tab = /[?&]tab=(\d+)/.exec(location.hash);
+        return tab && tab[1] !== '0' ? null : document.querySelector('#moviesPage:not(.hide), #tvshowsPage:not(.hide)');
+    }
+    function details() { return document.querySelector('.je-more-info-modal.active'); }
     function keyOf(type, id) { return type + id; }
     function all() { return Object.keys(titles).map(function (k) { return titles[k]; }); }
     /* Not out yet. Some versions of the plugin say so of every film without a date for discs, however old */
@@ -49,7 +56,7 @@
         } catch (e) { /* nothing kept */ }
     }
     function keep() {
-        try { localStorage.setItem('jfOnTheWay.' + owner, JSON.stringify(titles, function (k, v) { return k === 'level' || k === 'queue' ? undefined : v; })); } catch (e) { /* full or not allowed */ }
+        try { localStorage.setItem('jfOnTheWay.' + owner, JSON.stringify(titles, function (k, v) { return k === 'fresh' || k === 'queue' ? undefined : v; })); } catch (e) { /* full or not allowed */ }
     }
 
     /* ---------- where a title stands ---------- */
@@ -199,9 +206,21 @@
     /* The other rows of the home page show it too */
     function refresh() {
         var page = home();
+        if (library()) again();
         if (page) [].forEach.call(page.querySelectorAll('.itemsContainer'), function (c) {
             if (c.fetchData && c.refreshItems && !c.contains(document.activeElement)) { try { c.refreshItems(); } catch (e) { /* its own business */ } }
         });
+    }
+
+    /* Libraries are drawn by React and keep what they got from the server. Its store is told that the lists are old */
+    function again() {
+        var top = document.getElementById('reactRoot'), k = top && Object.keys(top).filter(function (n) { return n.indexOf('__reactContainer') === 0; })[0];
+        for (var f = k && top[k], i = 0; f && i < 60; f = f.child, i++) {
+            var store = f.memoizedProps && f.memoizedProps.client;
+            if (!store || !store.invalidateQueries) continue;
+            store.invalidateQueries({ predicate: function (q) { return /ViewByType/.test(JSON.stringify(q.queryKey)); } });
+            return;
+        }
     }
 
     /* ---------- which titles: Seerr's list, once per visit ---------- */
@@ -250,6 +269,7 @@
     }
     function art(t) {
         var box = el('span', 'jf-way-art');
+        box.setAttribute('aria-hidden', 'true');
         box.appendChild(el('span', 'material-icons ' + (t.type === 'tv' ? 'tv' : 'movie'))).setAttribute('aria-hidden', 'true');
         var level = null, hold = null;
         if (t.poster) {
@@ -296,7 +316,7 @@
         v.change = change;
         box.appendChild(v.box);
         views.push(v);
-        draw();
+        paint();
     }
 
     /* ---------- the row ---------- */
@@ -325,18 +345,23 @@
         return b;
     }
     function place() {
-        var page = home(), list = all().filter(function (t) { return shown(t) && !t.opened; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+        var page = home(), shelf = page ? null : library(), type = shelf && (shelf.id === 'moviesPage' ? 'movie' : 'tv');
+        if (shelf) page = shelf;
         if (!page || !page.children.length) return;
+        /* In a library what is ready stands in the list itself: only what arrives while you look stays up here */
+        var list = all().filter(function (t) {
+            return shown(t) && !t.opened && (!shelf || (t.type === type && (t.state !== 'ready' || (t.fresh && Date.now() - t.since < 12e4))));
+        }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
         if (!list.length) { if (row) { row.remove(); row = null; } return; }
-        var field = page.querySelector(':scope > .jf-request-field');
-        if (!field) return;
+        var field = shelf ? null : page.querySelector(':scope > .jf-request-field');
+        if (!shelf && !field) return;
         if (!row || !row.isConnected || row.parentNode !== page) {
             if (row) row.remove();
             row = el('div', 'verticalSection jf-way-row');
             row.appendChild(el('h2', 'sectionTitle sectionTitle-cards padded-left', 'On the way'));
             row.appendChild(el('div', 'jf-way-list padded-left padded-right'));
         }
-        if (field.nextElementSibling !== row) field.after(row);
+        if (field ? field.nextElementSibling !== row : page.firstElementChild !== row) { if (field) field.after(row); else page.prepend(row); }
         var box = row.lastChild, old = {};
         [].slice.call(box.children).forEach(function (c) { old[c.dataset.key] = c; });
         list.forEach(function (t, i) {
@@ -349,13 +374,113 @@
         });
         Object.keys(old).forEach(function (k) { old[k].remove(); });
     }
+
+    /* ---------- the button on a title's own window or page ---------- */
+    function pill(t, press) {
+        var b = el('button', 'jf-way-pill'), v = { key: keyOf(t.type, t.id), into: b, pill: b };
+        b.type = 'button';
+        v.bar = b.appendChild(el('span', 'jf-way-bar'));
+        b.appendChild(el('span', 'jf-way-light'));
+        var going = b.appendChild(el('span', 'jf-way-going'));
+        v.head = going.appendChild(el('b'));
+        v.note = going.appendChild(el('span'));
+        var ready = b.appendChild(el('span', 'jf-way-go'));
+        ready.appendChild(el('span', 'material-icons play_arrow')).setAttribute('aria-hidden', 'true');
+        v.go = ready.appendChild(el('span', '', 'Play'));
+        b.addEventListener('click', function () { var now = titles[v.key]; if (now && now.state === 'ready') press(now); });
+        views.push(v);
+        return b;
+    }
+    var HEADS = { waiting: 'Requested', requested: 'Requested', queued: 'In the queue', paused: 'Paused', stuck: 'Held up', landing: 'Downloaded' };
+    var NOTES = { waiting: 'Waiting for approval', requested: 'Looking for it', queued: 'Starts soon', paused: '', stuck: 'Taking longer than usual', landing: 'Almost there' };
+    function pourPill(v, t) {
+        var p = progress(t), b = v.pill;
+        if (v.state !== t.state) {
+            v.state = b.dataset.state = t.state;
+            b.setAttribute('aria-disabled', String(t.state !== 'ready'));
+        }
+        if (v.at === undefined || p > v.at || v.at - p > 6) { v.at = p; v.bar.style.transform = 'translateX(' + (p - 100) + '%)'; }
+        var head = t.state === 'loading' ? 'Downloading ' + Math.floor(v.at) + '%' : HEADS[t.state] || '';
+        var note = t.state === 'loading' ? [t.queue && t.queue.eta ? words(t) : '', count(t)].filter(Boolean).join(' · ') : NOTES[t.state] || '';
+        if (t.state === 'ready') return;
+        if (v.head.textContent !== head) v.head.textContent = head;
+        if (v.note.textContent !== note) v.note.textContent = note;
+    }
+    /* To its page, and Play there is pressed: like this Back leads to the page, and a show starts where Jellyfin would */
+    function play(t) {
+        var JE = plugin(), until = Date.now() + 8000, at = '#/details?id=' + t.jf;
+        t.opened = true;
+        keep();
+        if (JE && JE.jellyseerrMoreInfo) JE.jellyseerrMoreInfo.close();
+        location.hash = at + '&serverId=' + window.ApiClient.serverId();
+        var wait = setInterval(function () {
+            var b = document.querySelector('.itemDetailPage:not(.hide) .mainDetailButtons .btnPlay:not(.hide)');
+            if (Date.now() > until || location.hash.indexOf(at) !== 0) { clearInterval(wait); return; }
+            /* (The page is kept between titles: only once it shows this one) */
+            var name = document.querySelector('.itemDetailPage:not(.hide) .itemName');
+            if (!b || !name || !b.offsetWidth || !name.textContent || name.textContent === old) return;
+            clearInterval(wait);
+            b.click();
+        }, 150);
+        var last = document.querySelector('.itemDetailPage .itemName'), old = last ? last.textContent : '';
+    }
+    /* The plugin's window about a title that is not in the library yet */
+    function inWindow() {
+        var box = details(), info = box && box.querySelector('.header-info'), there = box && box.querySelector('.jf-way-pill');
+        if (!info) return;
+        var t = titles[keyOf(box.dataset.mediaType, box.dataset.tmdbId)];
+        /* What was there all along has the plugin's own button */
+        if (!t || !shown(t) || (there && there.dataset.key !== keyOf(t.type, t.id))) { if (there) there.remove(); if (!t || !shown(t)) return; there = null; }
+        if (!there) {
+            there = pill(t, play);
+            there.dataset.key = keyOf(t.type, t.id);
+            (info.querySelector('.je-more-info-actions') || info.lastElementChild).before(there);
+        }
+        var poster = box.querySelector('.header-poster');
+        if (poster) attach(poster, t.type, t.id);
+    }
+    /* Jellyfin's page of a show whose next episodes are still coming */
+    var page = { id: '', key: '' };
+    function onPage() {
+        var m = /^#\/details\?(?:.*&)?id=([0-9a-f]+)/i.exec(location.hash), box = document.querySelector('.itemDetailPage:not(.hide) .mainDetailButtons');
+        if (!m || !box) return;
+        if (page.id !== m[1]) {
+            page = { id: m[1], key: '' };
+            var mine = page;
+            /* Nothing on the way: no need to ask what page this is */
+            if (!all().some(function (t) { return t.type === 'tv' && t.state !== 'ready'; })) { page.id = ''; return; }
+            window.ApiClient.getItem(user(), m[1]).then(function (i) { if (i.Type === 'Series' && i.ProviderIds && i.ProviderIds.Tmdb) mine.key = keyOf('tv', i.ProviderIds.Tmdb); }, function () { /* no button then */ });
+            return;
+        }
+        var t = titles[page.key], there = box.parentNode.querySelector('.jf-way-pill');
+        if (there && (there.dataset.id !== page.id || !t || t.opened)) { there.remove(); there = null; }
+        if (!there && t && !t.opened && t.queue && t.state !== 'ready') {
+            there = pill(t, function (now) {
+                now.opened = true;
+                keep();
+                location.replace('#/details?id=' + page.id + '&serverId=' + window.ApiClient.serverId() + '&new=' + Date.now());
+            });
+            there.dataset.id = page.id;
+            there.classList.add('jf-way-more');
+            there.querySelector('.play_arrow').className = 'material-icons refresh';
+            there.querySelector('.jf-way-go > :last-child').textContent = 'Show new episodes';
+            box.after(there);
+        }
+    }
+
     function draw() {
         place();
+        inWindow();
+        onPage();
+        paint();
+    }
+    function paint() {
         views = views.filter(function (v) { return v.into.isConnected || !v.drawn; });
         views.forEach(function (v) {
             var t = titles[v.key];
             v.drawn = v.into.isConnected;
             if (!t) { if (v.change) { v.box.remove(); v.into = v.box; } return; }
+            if (v.pill) { pourPill(v, t); return; }
             pour(v, t);
             var text = words(t), many = count(t);
             if (v.note && v.note.textContent !== text) v.note.textContent = text;
@@ -384,6 +509,12 @@
         listed = Date.now() - AGAIN + 4e3;
     }
 
+    /* Requested in one of the plugin's own places: Seerr's list says what it was */
+    document.addEventListener('jellyseerr-media-requested', function (e) {
+        var d = e.detail || {};
+        if (!d.is4k && !titles[keyOf(d.mediaType, d.tmdbId)]) listed = Date.now() - AGAIN + 1500;
+    });
+
     window.jfOnTheWay = {
         add: add,
         attach: attach,
@@ -400,7 +531,7 @@
         var JE = plugin();
         if (!JE || document.hidden) return;
         read();
-        var here = home() || document.querySelector('.jf-request');
+        var here = home() || library() || details() || document.querySelector('.jf-request, .itemDetailPage:not(.hide)');
         if (!here) return;
         var now = Date.now(), list30 = JE.pluginConfig.DownloadsPollIntervalSeconds || 30;
         if (!listing && now - listed > AGAIN) list(JE);
