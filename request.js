@@ -111,6 +111,16 @@
         ['pointerdown', 'keydown', 'resize', 'hashchange'].forEach(function (n) { window.addEventListener(n, away, true); });
         timer = setTimeout(away, 10e3);
     }
+    /* From the plus in the large button to where the small one stands */
+    function measure(words) {
+        var plus = words.querySelector('.add'), w = words.offsetWidth, high = words.offsetHeight;
+        /* (Counted, not looked up: offsets are whole numbers, and it would hop by half a pixel at the end) */
+        var css = getComputedStyle(plus.parentNode), from = parseFloat(css.paddingLeft), to = parseFloat(css.paddingRight), all = plus.offsetWidth + 8 + plus.nextSibling.getBoundingClientRect().width;
+        /* (Another width: turned, or the fonts have arrived) */
+        if (words.dataset.w === w + '/' + all) return;
+        words.dataset.w = w + '/' + all;
+        words.style.setProperty('--way', w - 1.5 * high - 8 - from - (w - from - to - all) / 2 - plus.offsetWidth / 2 + 'px');
+    }
     function addButton() {
         var JE = plugin(), at = JE && place(), all = document.querySelectorAll('.jf-request-nav'), there = null;
         [].forEach.call(all, function (b) { if (at && !there && b.parentNode === at.box) there = b; else b.remove(); });
@@ -132,21 +142,24 @@
         }
         else if (at && visit !== user) root.classList.toggle('jf-request-new', known() < FIRST);
         if (there && at.kind === 'tab') { var tab = at.box.querySelector('.emby-tab-button'); if (tab) there.style.fontSize = getComputedStyle(tab).fontSize; }
-        /* On phones the words lie above the bar, and go into the plus. On TVs, where the page starts further down, they stand
+        /* On phones it lies above the bar, and becomes the plus. On TVs, where the page starts further down, they stand
            below the first row: a remote starts on the first thing there is */
-        var words = document.querySelector('.jf-request-first'), want = at && at.kind !== 'top' && home && root.classList.contains('jf-request-new');
+        var words = document.querySelector('.jf-request-first'), want = at && at.kind !== 'top' && home && root.classList.contains('jf-request-new') && !root.classList.contains('jf-request-used');
         var rows = want && at.kind === 'tab' && home.querySelector('.homeSectionsContainer'), first = rows && rows.querySelector(':scope > :not(.jf-request-first):not(.hide)');
         if (rows && !first) want = false;
         if (want && !words) {
-            words = el('button', 'jf-request-first jf-off');
+            words = el('button', 'jf-request-first jf-off jf-still');
             var face = words.appendChild(el('span', 'jf-request-face'));
             face.appendChild(icon('add'));
             face.appendChild(el('span', '', 'Request a film or show'));
             words.addEventListener('click', function () { open(''); });
             if (!rows) at.box.appendChild(words);
+            measure(words);
+            if (document.fonts) document.fonts.ready.then(function () { if (words.isConnected) measure(words); });
             /* The page comes first, then this */
-            setTimeout(function () { words.classList.remove('jf-off'); }, rows ? 50 : 700);
+            setTimeout(function () { measure(words); words.getBoundingClientRect(); words.classList.remove('jf-off', 'jf-still'); }, rows ? 50 : 700);
         }
+        else if (want) measure(words);
         if (want && rows && first.nextElementSibling !== words) rows.insertBefore(words, first.nextElementSibling);
         else if (!want && words && !words.dataset.gone) {
             words.dataset.gone = 'yes';
@@ -481,11 +494,16 @@
             clearTimeout(lock);
             box.classList.remove('jf-on');
             setTimeout(function () { box.remove(); if (window.jfOnTheWay) window.jfOnTheWay.draw(); }, 260);
-            root.classList.remove('jf-request-new');
+            /* On phones the large one becomes the plus first, and that then goes quiet */
+            root.classList.add('jf-request-used');
             addButton();
+            setTimeout(function () { root.classList.remove('jf-request-new', 'jf-request-used'); }, document.querySelector('.jf-dock-bar .jf-request-first') ? 620 : 0);
             /* (The large button is on its way out: the focus goes on to what stays) */
             if (before && before.classList.contains('jf-request-first')) before = before.parentNode && isTv() ? before.nextElementSibling && before.nextElementSibling.querySelector('.card') : document.querySelector('.jf-request-nav');
-            if (before && before.isConnected) before.focus({ preventScroll: true });
+            var back = before;
+            if (back && back.isConnected) back.focus({ preventScroll: true });
+            /* (Not there yet while the large one is still on its way) */
+            if (back && back.matches('.jf-dock')) setTimeout(function () { if (document.activeElement === document.body) back.focus({ preventScroll: true }); }, 650);
         }
         function close() {
             if (history.state && history.state.jfRequest === token) history.back(); else gone();
