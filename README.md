@@ -206,7 +206,7 @@ and once more in `extras.js` for the dots in the settings.
 
 `request.js` puts a button into the bar, beside the search: on phones into the bar at the bottom, on TVs into the row of
 words. It is large and filled at first. Once somebody has used it, or has seen it on five visits, it is a small plus
-(remembered in the browser for each account). It opens a panel that searches Seerr, shows what is popular
+(remembered in the browser for each account). On computers a small hint points at it on the very first visit. It opens a panel that searches Seerr, shows what is popular
 there, and lists the user's own requests. A film is requested with one press, a show asks which seasons. What the library
 already has shows "Watch" instead. `glass.js` loads it, so there is nothing to add in Jellyfin.
 

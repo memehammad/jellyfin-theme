@@ -88,6 +88,29 @@
         search = document.querySelector('div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a[href^="#/search"]');
         return search && { kind: 'top', after: search, box: search.parentNode };
     }
+    /* The very first time on a computer: what the button is for. Gone after a while, or with the first press anywhere */
+    function hint(b) {
+        if (!b.isConnected || panel || document.querySelector('.jf-request-hint')) return;
+        var h = el('div', 'jf-request-hint'), r = b.getBoundingClientRect(), timer = 0;
+        h.setAttribute('role', 'status');
+        h.appendChild(el('b', '', 'Something missing?'));
+        h.appendChild(el('span', '', 'Request films and shows here.'));
+        document.body.appendChild(h);
+        var left = Math.max(12, Math.min(r.left + r.width / 2 - h.offsetWidth / 2, window.innerWidth - h.offsetWidth - 24));
+        h.style.top = r.bottom + 14 + 'px';
+        h.style.left = left + 'px';
+        h.style.setProperty('--tip', r.left + r.width / 2 - left + 'px');
+        h.getBoundingClientRect();
+        h.classList.add('jf-on');
+        function away() {
+            clearTimeout(timer);
+            ['pointerdown', 'keydown', 'resize', 'hashchange'].forEach(function (n) { window.removeEventListener(n, away, true); });
+            h.classList.remove('jf-on');
+            setTimeout(function () { h.remove(); }, 350);
+        }
+        ['pointerdown', 'keydown', 'resize', 'hashchange'].forEach(function (n) { window.addEventListener(n, away, true); });
+        timer = setTimeout(away, 10e3);
+    }
     function addButton() {
         var JE = plugin(), at = JE && place(), all = document.querySelectorAll('.jf-request-nav'), there = null;
         [].forEach.call(all, function (b) { if (at && !there && b.parentNode === at.box) there = b; else b.remove(); });
@@ -101,7 +124,12 @@
         /* (Something of a plugin's came after it: the last word in the row is ours) */
         else if (at && at.kind === 'tab' && there.nextElementSibling) at.box.appendChild(there);
         /* One visit: the home page seen since Jellyfin was opened */
-        if (at && home && visit !== user) { visit = user; root.classList.toggle('jf-request-new', known(function (n) { return n + 1; }) <= FIRST); }
+        if (at && home && visit !== user) {
+            visit = user;
+            var times = known(function (n) { return n + 1; });
+            root.classList.toggle('jf-request-new', times <= FIRST);
+            if (times === 1 && at.kind === 'top') setTimeout(function () { hint(there); }, 1400);
+        }
         else if (at && visit !== user) root.classList.toggle('jf-request-new', known() < FIRST);
         if (there && at.kind === 'tab') { var tab = at.box.querySelector('.emby-tab-button'); if (tab) there.style.fontSize = getComputedStyle(tab).fontSize; }
         /* On phones the words lie above the bar, and go into the plus. On TVs, where the page starts further down, they stand
@@ -110,17 +138,21 @@
         var rows = want && at.kind === 'tab' && home.querySelector('.homeSectionsContainer'), first = rows && rows.querySelector(':scope > :not(.jf-request-first):not(.hide)');
         if (rows && !first) want = false;
         if (want && !words) {
-            words = el('button', 'jf-request-first');
-            words.appendChild(icon('add'));
-            words.appendChild(el('span', '', 'Request a film or show'));
+            words = el('button', 'jf-request-first jf-off');
+            var face = words.appendChild(el('span', 'jf-request-face'));
+            face.appendChild(icon('add'));
+            face.appendChild(el('span', '', 'Request a film or show'));
             words.addEventListener('click', function () { open(''); });
             if (!rows) at.box.appendChild(words);
+            /* The page comes first, then this */
+            setTimeout(function () { words.classList.remove('jf-off'); }, rows ? 50 : 700);
         }
         if (want && rows && first.nextElementSibling !== words) rows.insertBefore(words, first.nextElementSibling);
-        else if (!want && words && !words.classList.contains('jf-off')) {
+        else if (!want && words && !words.dataset.gone) {
+            words.dataset.gone = 'yes';
             words.classList.add('jf-off');
             words.tabIndex = -1;
-            setTimeout(function () { words.remove(); }, 450);
+            setTimeout(function () { words.remove(); }, 750);
         }
     }
 
@@ -204,6 +236,7 @@
                 if (card.state.has && card.state.id) { watch(card.state.id); return; }
                 windows(JE).then(function () { return JE.jellyseerrMoreInfo.open(item.id, item.mediaType, item); });
             });
+            box.style.setProperty('--n', cards.length % 20);
             cards.push(card);
             grid.appendChild(box);
         }
@@ -422,7 +455,7 @@
         }
 
         /* ----- opening and closing: Back closes the panel, like a page of its own ----- */
-        var token = 'r' + Date.now(), before = document.activeElement, then = null;
+        var token = 'r' + Date.now(), before = document.activeElement, then = null, lock = 0;
         function mark() {
             var s = history.state, copy = {};
             if (s && typeof s === 'object') for (var k in s) copy[k] = s[k];
@@ -444,9 +477,10 @@
             window.removeEventListener('popstate', step);
             window.removeEventListener('hashchange', gone);
             document.removeEventListener('jellyseerr-media-requested', requested);
-            root.classList.remove('jf-request-on');
+            root.classList.remove('jf-request-on', 'jf-request-lock');
+            clearTimeout(lock);
             box.classList.remove('jf-on');
-            setTimeout(function () { box.remove(); if (window.jfOnTheWay) window.jfOnTheWay.draw(); }, 220);
+            setTimeout(function () { box.remove(); if (window.jfOnTheWay) window.jfOnTheWay.draw(); }, 260);
             root.classList.remove('jf-request-new');
             addButton();
             /* (The large button is on its way out: the focus goes on to what stays) */
@@ -479,6 +513,11 @@
 
         document.body.appendChild(box);
         root.classList.add('jf-request-on');
+        /* It opens from where it was pressed */
+        var from = before && before.getBoundingClientRect ? before.getBoundingClientRect() : null;
+        if (from && from.width && before !== document.body) inner.style.transformOrigin = Math.round(from.left + from.width / 2) + 'px ' + Math.round(from.top + from.height / 2) + 'px';
+        /* The page behind loses its scroll bar, and moves with that, only once it is out of sight */
+        lock = setTimeout(function () { if (panel === me) root.classList.add('jf-request-lock'); }, 400);
         /* Found: small from now on (behind the panel, so nothing moves before anybody's eyes) */
         known(function () { return 99; });
         history.pushState(mark(), '', location.href);
