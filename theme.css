@@ -5035,6 +5035,495 @@ html:not(.layout-tv) #loginPage form {
 }
 
 /* #####################################################################################################################
+   PHONE BAR  (requires phone-bar.js, which builds the bar and sets jf-dock and jf-dock-folded on <html>)
+   Tabs and search float at the bottom. Folded, the tabs are one round button. Only small boxes change their size.
+   ##################################################################################################################### */
+.jf-dock-bar {
+    display: none;
+}
+
+html.jf-dock {
+    --dock-w: min(100vw - 24px, 420px);
+    --dock-h: 58px;
+    --dock-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    --dock-tab: calc((var(--dock-w) - var(--dock-h) - 8px - 8px) / 3);
+    --dock-ground: rgba(38, 38, 55, .96);
+    --dock-spring: cubic-bezier(.3, 1.3, .45, 1);
+}
+
+/* Phones held sideways have little height */
+@media (max-height: 500px) {
+    html.jf-dock {
+        --dock-w: min(100vw - 24px, 360px);
+        --dock-h: 50px;
+        --dock-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+html.jf-dock .jf-dock-bar {
+    position: fixed;
+    z-index: 1202;
+    bottom: var(--dock-bottom);
+    left: calc(50% - var(--dock-w) / 2);
+    display: flex;
+    justify-content: space-between;
+    width: var(--dock-w);
+    height: var(--dock-h);
+    pointer-events: none;
+    animation: jf-dock-in .5s var(--dock-spring) backwards;
+}
+
+@keyframes jf-dock-in {
+    from { transform: translateY(calc(100% + 30px)); }
+}
+
+/* The page darkens towards the bar, so posters do not end hard behind it */
+html.jf-dock .jf-dock-bar::before {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    inset: auto 0 0;
+    height: calc(var(--dock-h) + var(--dock-bottom) + 34px);
+    background: linear-gradient(transparent, rgba(var(--darkest), .6) 45%, rgba(var(--darkest), .92));
+    pointer-events: none;
+}
+
+.jf-dock-tabs,
+.jf-dock-search {
+    box-sizing: border-box;
+    border-radius: 99px;
+    background: var(--dock-ground);
+    box-shadow: inset 0 0 0 1px rgba(var(--text), .08), 0 6px 22px rgba(0, 0, 0, .35);
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.jf-dock-tabs {
+    position: relative;
+    overflow: hidden;
+    width: calc(var(--dock-w) - var(--dock-h) - 8px);
+    transition: width .42s var(--dock-spring);
+    contain: strict;
+    height: 100%;
+}
+
+html.jf-dock-folded .jf-dock-tabs {
+    width: var(--dock-h);
+}
+
+.jf-dock-tab {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: var(--dock-tab);
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgba(var(--text), .72);
+    font: 600 11px/1.1 Inter, sans-serif;
+    transform: translateX(calc(4px + var(--i) * var(--dock-tab)));
+    transition: transform .42s var(--dock-spring), opacity .22s, color .2s;
+    -webkit-tap-highlight-color: transparent;
+    outline: 0;
+}
+
+.jf-dock-tab .material-icons {
+    font-size: 23px;
+    transition: transform .35s var(--dock-spring);
+}
+
+.jf-dock-name {
+    max-width: calc(100% - 8px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: opacity .2s, transform .35s;
+}
+
+.jf-dock-tab.jf-on {
+    color: rgb(var(--accent));
+}
+
+.jf-searching .jf-dock-tab.jf-on {
+    color: rgba(var(--text), .72);
+}
+
+.jf-dock-tab:active .material-icons,
+.jf-dock-search:active .material-icons {
+    transform: scale(.8);
+}
+
+/* The mark: two edges that move at two speeds, so it stretches on its way */
+.jf-dock-mark {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: calc(4px + var(--at, 0) * var(--dock-tab));
+    right: calc(4px + (2 - var(--at, 0)) * var(--dock-tab));
+    border-radius: 99px;
+    background: rgba(var(--accent), .18);
+    transition: left .42s var(--dock-spring), right .42s var(--dock-spring), opacity .25s, transform .3s;
+}
+
+[data-way="right"] .jf-dock-mark {
+    transition-duration: .5s, .3s, .25s, .3s;
+}
+
+[data-way="left"] .jf-dock-mark {
+    transition-duration: .3s, .5s, .25s, .3s;
+}
+
+.jf-searching .jf-dock-mark {
+    opacity: 0;
+    transform: scale(.7);
+}
+
+html.jf-dock-folded .jf-dock-mark {
+    left: 4px;
+    right: 4px;
+    transition: left .42s var(--dock-spring), right .42s var(--dock-spring), opacity .25s, transform .3s;
+}
+
+html.jf-dock-folded .jf-dock-tab {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(calc((var(--dock-h) - var(--dock-tab)) / 2 + (var(--i) - var(--at, 0)) * 40px));
+}
+
+html.jf-dock-folded .jf-dock-tab.jf-on {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+html.jf-dock-folded .jf-dock-tab .material-icons {
+    transform: translateY(calc((11px * 1.1 + 3px) / 2)) scale(1.08);
+}
+
+html.jf-dock-folded .jf-dock-name {
+    opacity: 0;
+    transform: translateY(8px);
+}
+
+.jf-dock-search {
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    width: var(--dock-h);
+    height: 100%;
+    color: rgb(var(--text)) !important;
+    text-decoration: none;
+    transition: background-color .25s, color .25s;
+    outline: 0;
+}
+
+.jf-dock-search .material-icons {
+    font-size: 25px;
+    transition: transform .35s var(--dock-spring);
+}
+
+.jf-searching .jf-dock-search {
+    background: linear-gradient(rgba(var(--accent), .22), rgba(var(--accent), .22)), var(--dock-ground);
+    color: rgb(var(--accent)) !important;
+}
+
+.jf-dock-bar :is(button, a):focus-visible {
+    border-radius: 99px;
+    box-shadow: inset 0 0 0 2px rgb(var(--accent));
+}
+
+/* What is left at the top: the name of the page and the plugins' buttons, on a shade instead of a bar */
+html.jf-dock.jf-dock.jf-dock.jf-dock div#reactRoot header.MuiAppBar-root.MuiAppBar-root {
+    top: 0 !important;
+    right: 0 !important;
+    left: 0 !important;
+    width: auto !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    pointer-events: none;
+}
+
+html.jf-dock div#reactRoot header.MuiAppBar-root > .MuiToolbar-root > * {
+    pointer-events: auto;
+}
+
+html.jf-dock div#reactRoot header.MuiAppBar-root::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -26px;
+    background: linear-gradient(rgba(var(--darkest), .94), rgba(var(--darkest), .9) 70%, transparent);
+    transition: opacity .3s;
+    pointer-events: none;
+}
+
+/* (Before anything has moved under it there is no need for it, only a little on the banner and on a title's picture) */
+html.jf-dock:not(.jf-dock-down) div#reactRoot header.MuiAppBar-root::before {
+    opacity: .55;
+}
+
+html.jf-dock:not(.jf-dock-down) div#reactRoot header.MuiAppBar-root:has(> .MuiToolbar-root + .MuiToolbar-root)::before {
+    opacity: 0;
+}
+
+html.jf-dock div#reactRoot header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiIconButton-root:first-child,
+html.jf-dock div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a[href^="#/search"] {
+    display: none !important;
+}
+
+.jf-dock-title {
+    display: none;
+}
+
+html.jf-dock .jf-dock-title {
+    display: block;
+    order: -1;
+    flex: 0 1 auto;
+    overflow: hidden;
+    color: rgb(var(--text));
+    font: 700 21px/1.3 Inter, sans-serif;
+    letter-spacing: -.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The library's name stands in the first row, where the menu button was */
+html.jf-dock div#reactRoot header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root > .MuiButton-root:first-child {
+    position: absolute;
+    top: -44px;
+    left: 6px;
+    max-width: var(--jf-dock-room, 150px);
+    height: 40px;
+}
+
+html.jf-dock header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root {
+    position: relative;
+    min-height: 0;
+}
+
+/* (The number of titles would take a row of its own) */
+html.jf-dock header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root > .MuiBox-root:has(> .MuiChip-root) {
+    display: none;
+}
+
+html.jf-dock header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root > .MuiButton-root:first-child > .MuiTypography-root {
+    overflow: hidden;
+    font-size: 21px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+}
+
+/* The end of a page comes free of the bar */
+html.jf-dock .page.page {
+    padding-bottom: calc(var(--dock-h) + var(--dock-bottom) + 40px) !important;
+}
+
+/* The libraries: Jellyfin's menu as a sheet that grows out of the bar. Moved away to the left means closing. */
+html.jf-dock .MuiDrawer-root .MuiDrawer-paper.MuiDrawer-paper {
+    top: auto !important;
+    right: auto !important;
+    bottom: calc(var(--dock-h) + var(--dock-bottom) + 10px) !important;
+    left: calc(50% - var(--dock-w) / 2) !important;
+    width: var(--dock-w) !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: min(66vh, 560px) !important;
+    padding: 6px 0;
+    border: 0 !important;
+    border-radius: 28px !important;
+    background: var(--dock-ground) !important;
+    box-shadow: inset 0 0 0 1px rgba(var(--text), .08), 0 16px 50px rgba(0, 0, 0, .5) !important;
+    overscroll-behavior: contain;
+    transform: none !important;
+    transform-origin: 72% calc(100% + 40px);
+    transition: opacity .18s, scale .18s ease-in, translate .18s ease-in !important;
+    animation: jf-sheet-in .42s var(--dock-spring);
+}
+
+@keyframes jf-sheet-in {
+    from { opacity: 0; scale: .55 .3; translate: 0 30px; }
+    45% { opacity: 1; }
+}
+
+html.jf-dock .MuiDrawer-root .MuiDrawer-paper.MuiDrawer-paper[style*="translateX(-"] {
+    opacity: 0;
+    scale: .8 .6;
+    translate: 0 24px;
+}
+
+html.jf-dock .MuiDrawer-paper > .MuiBox-root {
+    display: flex;
+    flex-direction: column;
+    width: auto !important;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiListItemButton-root {
+    min-height: 46px;
+    border-radius: 16px !important;
+}
+
+html.jf-dock .MuiDrawer-root .MuiBackdrop-root {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* Libraries first, as tiles */
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> #libraries-subheader) {
+    order: -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 4px 12px 12px;
+}
+
+html.jf-dock .MuiDrawer-paper #libraries-subheader {
+    position: static;
+    grid-column: 1 / -1;
+    padding: 4px 6px 0;
+    background: none !important;
+    line-height: 32px;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> #libraries-subheader) .MuiListItem-root {
+    padding: 0 !important;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> #libraries-subheader) .MuiListItemButton-root {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    height: 76px;
+    margin: 0 !important;
+    padding: 8px 4px !important;
+    background: rgba(var(--text), .06);
+    text-align: center;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> #libraries-subheader) .MuiListItemButton-root.Mui-selected {
+    background: rgb(var(--accent)) !important;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> #libraries-subheader) :is(.MuiListItemIcon-root, .MuiListItemText-root) {
+    justify-content: center;
+    min-width: 0 !important;
+    max-width: 100%;
+    margin: 0 !important;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> #libraries-subheader) .MuiListItemText-primary {
+    overflow: hidden;
+    font-size: 12.5px !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The server's name last */
+html.jf-dock .MuiDrawer-paper .MuiList-root:has(> .MuiListItem-root .MuiListItemText-multiline) {
+    display: flex;
+    flex-direction: column;
+}
+
+html.jf-dock .MuiDrawer-paper .MuiList-root > .MuiListItem-root:has(.MuiListItemText-multiline) {
+    order: 1;
+}
+
+/* The two tabs of the bar need no second entry */
+html.jf-dock .MuiDrawer-paper .MuiListItem-root:not(:has(.MuiListItemText-multiline)):has(> a:is([href="#/home"], [href="#/"], [href="#/home?tab=1"])) {
+    display: none;
+}
+
+/* Music, if any plays: a pill above the tabs, between the two round buttons while they are folded */
+html.jf-dock .appfooter:has(> .nowPlayingBar) {
+    z-index: 1203 !important;
+    right: auto;
+    bottom: calc(var(--dock-bottom) + var(--dock-h) + 8px);
+    left: calc(50% - var(--dock-w) / 2);
+    width: var(--dock-w);
+    background: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    transform: none !important;
+    transition: left .42s var(--dock-spring), width .42s var(--dock-spring), bottom .42s var(--dock-spring);
+}
+
+html.jf-dock .appfooter > .nowPlayingBar {
+    height: var(--dock-h);
+    margin: 0 !important;
+    overflow: hidden;
+    border-radius: 99px !important;
+    background: var(--dock-ground);
+    box-shadow: inset 0 0 0 1px rgba(var(--text), .08), 0 6px 22px rgba(0, 0, 0, .35);
+}
+
+html.jf-dock .nowPlayingBar .nowPlayingBarTop {
+    height: 100%;
+    border: 0;
+    background: none !important;
+}
+
+html.jf-dock .nowPlayingBar .nowPlayingBarPositionContainer {
+    top: auto !important;
+    right: 28px !important;
+    bottom: -4px;
+    left: 28px !important;
+    width: auto !important;
+}
+
+html.jf-dock .nowPlayingBarPositionContainer .mdl-slider {
+    opacity: 0; /* only its thumb; it still takes the finger */
+}
+
+html.jf-dock .nowPlayingBar .nowPlayingImage {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+}
+
+html.jf-dock-folded .appfooter:has(> .nowPlayingBar) {
+    bottom: var(--dock-bottom);
+    left: calc(50% - var(--dock-w) / 2 + var(--dock-h) + 8px);
+    width: calc(var(--dock-w) - 2 * var(--dock-h) - 16px);
+}
+
+html.jf-dock-music .page.page {
+    padding-bottom: calc(2 * var(--dock-h) + var(--dock-bottom) + 50px) !important;
+}
+
+/* With the glass switched on: frosted, with a lit edge */
+html.jf-glass.jf-dock {
+    --dock-ground: rgba(24, 24, 37, .5);
+}
+
+html.jf-glass.jf-dock :is(.jf-dock-tabs, .jf-dock-search, .appfooter > .nowPlayingBar, .MuiDrawer-root .MuiDrawer-paper.MuiDrawer-paper) {
+    -webkit-backdrop-filter: blur(16px) saturate(1.6) !important;
+    backdrop-filter: blur(16px) saturate(1.6) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .12), 0 6px 24px rgba(0, 0, 0, .35) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jf-dock-bar,
+    .jf-dock-bar *,
+    html.jf-dock .appfooter:has(> .nowPlayingBar),
+    html.jf-dock .MuiDrawer-root .MuiDrawer-paper.MuiDrawer-paper {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* #####################################################################################################################
    TV LAYOUT
    ##################################################################################################################### */
 /* Title page: the picture is clear at the top and fades to dark behind the text further down */
