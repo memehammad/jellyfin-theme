@@ -156,6 +156,7 @@ On a test server with two processor cores, a screen full of posters took 1.3 sec
 - Colour: Settings (click your picture) has eight accent colours at the bottom, for that browser only.
 - Quick jump: Ctrl+K, on a Mac Cmd+K, opens a small search from any page except the video player. It finds titles, libraries
   and settings. Arrow keys and Enter open one. Empty, it shows what you were watching.
+- Top bar: the page you are on is marked, and in windows from 1700 pixels wide search is a field.
 - Search page: your last searches (kept in the browser, "Clear" removes them), and Jellyfin's suggestions as posters.
 - Titles you started show how much is left, in front of the year or the episode.
 - What is playing, and the lyrics: the colours of the cover fill the page. It is five by five dots enlarged, so it costs nothing while it stands.

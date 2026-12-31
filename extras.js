@@ -318,6 +318,8 @@
         ask();
         places(a).then(function (p) { all = p; if (jump === box) draw(true); });
     }
+    /* Shown in the top bar's search field (theme.css) */
+    root.style.setProperty('--jf-jump-key', /Mac|iP(hone|ad)/.test(navigator.platform) ? '"⌘ K"' : '"Ctrl K"');
     window.addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
             if (!api() || isTv()) return;

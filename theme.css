@@ -507,10 +507,13 @@ div#reactRoot .MuiAppBar-root .MuiButton-startIcon .MuiSvgIcon-root {
     fill: currentColor !important;
 }
 
-/* 3. Hover State */
-div#reactRoot .MuiAppBar-root .MuiButton-root:hover {
-    color: rgb(var(--accent)) !important;
-    background-color: rgba(var(--accent), 0.15) !important;
+/* 3. Hover State (light, so it is not taken for the page you are on, which has the accent colour) */
+div#reactRoot .MuiAppBar-root .MuiButton-root:not(.MuiButton-contained):hover {
+    background-color: rgba(var(--text), 0.1) !important;
+}
+
+div#reactRoot .MuiAppBar-root .MuiButton-contained:hover {
+    filter: brightness(1.08);
 }
 
 /* 4. Active State (e.g. Current Tab via href matching or dynamic class) */
@@ -536,8 +539,8 @@ div#reactRoot header.MuiAppBar-root {
     background: rgba(var(--darkest), 0.75) !important;
     backdrop-filter: blur(15px) saturate(180%) !important;
     -webkit-backdrop-filter: blur(15px) saturate(180%) !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
-    border-bottom: 1px solid rgba(137, 180, 250, 0.1) !important;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22) !important;
+    border-bottom: 1px solid rgba(var(--text), 0.06) !important;
 }
 
 div#reactRoot .MuiToolbar-root {
@@ -552,9 +555,7 @@ div#reactRoot .MuiAppBar-root .MuiIconButton-root {
 }
 
 div#reactRoot .MuiAppBar-root .MuiIconButton-root:hover {
-    color: rgb(var(--accent)) !important;
-    background-color: rgba(var(--accent), 0.15) !important;
-    transform: scale(1.05);
+    background-color: rgba(var(--text), 0.1) !important;
 }
 
 div#reactRoot .MuiAppBar-root .MuiSvgIcon-root {
@@ -570,8 +571,7 @@ div#reactRoot .MuiAppBar-root .headerButton {
 }
 
 div#reactRoot .MuiAppBar-root .headerButton:hover {
-    color: rgb(var(--accent)) !important;
-    background-color: rgba(var(--accent), 0.15) !important;
+    background-color: rgba(var(--text), 0.1) !important;
 }
 
 /* Plugins' buttons (Jellyfin Enhanced) stand in the row like the others, without a ground of their own */
@@ -593,7 +593,128 @@ div#reactRoot .MuiToolbar-root:has([aria-controls="app-user-menu"]) {
     display: none !important;
 }
 
-/* 4. Touch Ripple Accent Tinting */
+/* 4. The page you are on. One mark slides from link to link; from pages without a link it comes out of the logo.
+      Browsers without anchor positioning show it without the slide. */
+div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-textPrimary {
+    color: rgb(var(--accent)) !important;
+    background-color: rgba(var(--accent), 0.16) !important;
+}
+
+@supports (anchor-name: --a) and (left: anchor(left)) {
+    div#reactRoot header.MuiAppBar-root .MuiStack-root:has(> a[href="#/"]) {
+        position: relative;
+        isolation: isolate;
+    }
+
+    div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-textPrimary {
+        anchor-name: --jf-here;
+        background-color: transparent !important;
+    }
+
+    div#reactRoot header.MuiAppBar-root .MuiStack-root:not(:has(> a.MuiButton-textPrimary)) > a[href="#/"] {
+        anchor-name: --jf-here;
+    }
+
+    div#reactRoot header.MuiAppBar-root .MuiStack-root:has(> a[href="#/"])::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        position-anchor: --jf-here;
+        top: anchor(top);
+        right: anchor(right);
+        bottom: anchor(bottom);
+        left: anchor(left);
+        border-radius: 99px;
+        background: rgba(var(--accent), 0.16);
+        transition: left .35s cubic-bezier(.3, .9, .3, 1), right .35s cubic-bezier(.3, .9, .3, 1), opacity .25s;
+        pointer-events: none;
+    }
+
+    div#reactRoot header.MuiAppBar-root .MuiStack-root:not(:has(> a.MuiButton-textPrimary))::before {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    div#reactRoot header.MuiAppBar-root .MuiStack-root::before {
+        transition: none;
+    }
+}
+
+/* 5. The buttons on the right: round, one size, one distance, whichever plugin they come from */
+div#reactRoot header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiBox-root :is(.MuiIconButton-root, .headerButton):not([aria-controls="app-user-menu"]) {
+    width: 40px !important;
+    height: 40px !important;
+    margin: 0 2px !important;
+    padding: 0 !important;
+    align-self: center;
+}
+
+.layout-mobile div#reactRoot header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiBox-root :is(.MuiIconButton-root, .headerButton):not([aria-controls="app-user-menu"]) {
+    margin: 0 !important;
+}
+
+/* (The banner's settings button is a picture) */
+div#reactRoot header.MuiAppBar-root .media-bar-settings-button img {
+    width: 22px !important;
+    height: 22px !important;
+    object-fit: contain;
+}
+
+div#reactRoot header.MuiAppBar-root [aria-controls="app-user-menu"] .MuiAvatar-root {
+    width: 34px;
+    height: 34px;
+    transition: box-shadow .2s;
+}
+
+div#reactRoot header.MuiAppBar-root [aria-controls="app-user-menu"]:is(:hover, :focus-visible, [aria-expanded="true"]) .MuiAvatar-root {
+    box-shadow: 0 0 0 2px rgb(var(--darkest)), 0 0 0 4px rgb(var(--accent));
+}
+
+div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-menu"]):focus-visible {
+    outline: 2px solid rgb(var(--accent)) !important;
+    outline-offset: -2px;
+}
+
+/* 6. Search is a field where there is room. The key comes from extras.js, which opens the quick jump with it. */
+@media (min-width: 1700px) {
+    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+        justify-content: flex-start;
+        gap: 10px;
+        width: 220px !important;
+        height: 36px !important;
+        margin: 0 10px !important;
+        padding: 0 10px 0 12px !important;
+        font-size: 14px;
+        background-color: rgba(var(--text), 0.07) !important;
+        box-shadow: inset 0 0 0 1px rgba(var(--text), 0.08);
+    }
+
+    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]:hover {
+        background-color: rgba(var(--text), 0.12) !important;
+    }
+
+    .layout-desktop div#reactRoot header.MuiAppBar-root a.MuiIconButton-root[href^="#/search"] > .MuiSvgIcon-root {
+        font-size: 20px;
+    }
+
+    .layout-desktop div#reactRoot header.MuiAppBar-root a.MuiIconButton-root[href^="#/search"]::before {
+        content: attr(aria-label);
+        order: 1;
+        flex: 1;
+        text-align: start;
+        opacity: .7;
+    }
+
+    .layout-desktop div#reactRoot header.MuiAppBar-root a.MuiIconButton-root[href^="#/search"]::after {
+        content: var(--jf-jump-key, "");
+        order: 2;
+        font-size: 12px;
+        opacity: .5;
+    }
+}
+
+/* 7. Touch Ripple Accent Tinting */
 div#reactRoot .MuiAppBar-root .MuiTouchRipple-child {
     background-color: rgba(var(--accent), 0.4) !important;
 }
@@ -3914,6 +4035,15 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
     flex-wrap: wrap;
 }
 
+/* Laptops: the menu and two or three plugins' buttons fit side by side */
+@media (min-width: 1100px) and (max-width: 1399px) {
+    .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root > .MuiButton-root:not([href="#/"]) {
+        margin: 0 !important;
+        padding-left: 9px !important;
+        padding-right: 9px !important;
+    }
+}
+
 /* The menu runs into the icons on the right before Jellyfin folds it away (below 900px) */
 @media (min-width: 900px) and (max-width: 1099px) {
     .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root .MuiButton-root:not([href="#/"]) {
@@ -5058,6 +5188,12 @@ html:not(.layout-tv) #loginPage form {
 
 .layout-tv .headerRight {
     height: auto !important;
+}
+
+/* The row of buttons a little higher, so the tabs do not run into it */
+.layout-tv .skinHeader:not(.osdHeader) .headerTop {
+    position: relative;
+    top: -.4em;
 }
 
 .layout-tv .chapterCard .innerCardFooter {
