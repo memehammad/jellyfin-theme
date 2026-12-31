@@ -45,7 +45,10 @@
     warm.src = BASE + '../poster-warm.js';
     document.head.appendChild(warm);
 
-    /* Nor this: a field on the home page that asks Seerr for films and shows */
+    /* Nor these: a field on the home page that asks Seerr for films and shows, and what was asked for as it downloads */
+    var way = document.createElement('script');
+    way.src = BASE + '../on-the-way.js';
+    document.head.appendChild(way);
     var request = document.createElement('script');
     request.src = BASE + '../request.js';
     document.head.appendChild(request);
@@ -785,7 +788,7 @@
     /* Browsers keep these files for 10 minutes. Ask for newer ones once the page is up, so that a change shows on the
        next reload. Unchanged files are not downloaded again. */
     setTimeout(function () {
-        ['../theme.css', '../tv-backdrop.js', '../poster-warm.js', '../extras.js', '../request.js', '../phone-bar.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
+        ['../theme.css', '../tv-backdrop.js', '../poster-warm.js', '../extras.js', '../request.js', '../on-the-way.js', '../phone-bar.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
             fetch(new URL(file, BASE), { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ });
         });
     }, 5000);

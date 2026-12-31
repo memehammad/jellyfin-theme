@@ -44,7 +44,11 @@
         var info = item.mediaInfo || {}, status = info.status || 1, id = info.jellyfinMediaId, show = item.mediaType === 'tv';
         var may = !JE.jellyseerrAPI.mayRequest || JE.jellyseerrAPI.mayRequest(item.mediaType);
         var ask = may ? { act: 'ask', icon: 'add', text: 'Request' } : { text: '' };
+        var way = window.jfOnTheWay && window.jfOnTheWay.get(item.mediaType, item.id);
         if (item.asking) return { icon: 'refresh', text: 'Requesting', busy: true };
+        /* On its way: live, from Sonarr and Radarr */
+        if (way && way.state === 'ready' && way.id) return { act: 'watch', id: way.id, icon: 'play_arrow', text: 'Watch', has: true };
+        if (way && /^(loading|landing|queued|paused|stuck)$/.test(way.state)) return { icon: { loading: 'arrow_downward', landing: 'check', paused: 'pause', stuck: 'error_outline' }[way.state] || 'schedule', text: way.text };
         if (status === 5 && id) return { act: 'watch', id: id, icon: 'play_arrow', text: 'Watch', has: true };
         if (status === 5 && info.jellyfinMediaIdHidden) return { icon: 'check', text: 'Available', has: true };
         if (status === 4) return show && may ? { act: 'ask', id: id, icon: 'add', text: 'More seasons' } : { id: id, act: id && 'watch', icon: 'play_arrow', text: id ? 'Watch' : 'Partly here' };
@@ -60,7 +64,7 @@
         var there = home && home.querySelector('.jf-request-field');
         if (!home || !home.children.length || !JE) { if (there && !JE) there.remove(); return; }
         /* On top; on TVs below the first row, because a remote starts on the first thing there is */
-        var first = home.querySelector(':scope > :not(.jf-request-field):not(.hide)');
+        var first = home.querySelector(':scope > :not(.jf-request-field):not(.jf-way-row):not(.hide)');
         if (!first) return;
         var place = isTv() ? first.nextElementSibling : home.firstElementChild;
         if (there) { if (place !== there) home.insertBefore(there, place); return; }
@@ -123,6 +127,7 @@
             b.appendChild(el('span', '', s.text));
             b.setAttribute('aria-label', s.text + ': ' + nameOf(card.item));
             card.state = s;
+            if (window.jfOnTheWay) window.jfOnTheWay.attach(card.poster, card.item.mediaType, card.item.id, function () { if (!card.item.asking) dress(card); });
         }
         function addCard(item) {
             var box = el('div', 'jf-request-card'), art = box.appendChild(el('div', 'jf-request-art'));
@@ -138,7 +143,7 @@
                 img.src = IMAGES + item.posterPath;
                 poster.appendChild(img);
             }
-            var card = { item: item, button: art.appendChild(el('button')) };
+            var card = { item: item, poster: poster, button: art.appendChild(el('button')) };
             var name = box.appendChild(el('div', 'jf-request-name', nameOf(item)));
             name.title = nameOf(item);
             box.appendChild(el('div', 'jf-request-about', [(item.releaseDate || item.firstAirDate || '').slice(0, 4), item.mediaType === 'tv' ? 'Show' : 'Film'].filter(Boolean).join(' · ')));
@@ -183,6 +188,8 @@
         /* Also called for what was requested in the plugin's own windows */
         function taken(type, id, status) {
             kept = {};
+            var one = cards.filter(function (c) { return c.item.mediaType === type && String(c.item.id) === String(id); })[0];
+            if (one && window.jfOnTheWay) window.jfOnTheWay.add(one.item, type, status);
             cards.forEach(function (card) {
                 if (card.item.mediaType !== type || String(card.item.id) !== String(id)) return;
                 var info = card.item.mediaInfo || {}, copy = {};
@@ -212,8 +219,18 @@
             var text = row.appendChild(el('span', 'jf-request-words'));
             text.appendChild(el('b', '', r.title || 'Unknown title'));
             text.appendChild(el('small', '', [r.year, r.type === 'tv' ? 'Show' : 'Film'].filter(Boolean).join(' · ')));
-            var word = declined ? 'Declined' : r.isComingSoon ? 'Not out yet' : WORDS[(r.mediaStatus || '').toLowerCase()] || r.mediaStatus || 'Requested';
-            row.appendChild(el('span', 'jf-request-state' + (ready ? ' jf-ready' : ''), word));
+            var word = declined ? 'Declined' : (window.jfOnTheWay ? window.jfOnTheWay.early(r) : r.isComingSoon) ? 'Not out yet' : WORDS[(r.mediaStatus || '').toLowerCase()] || r.mediaStatus || 'Requested';
+            var mark = row.appendChild(el('span', 'jf-request-state' + (ready ? ' jf-ready' : ''), word));
+            /* While it downloads: how far it is, and a small poster that fills up */
+            function live() {
+                var way = window.jfOnTheWay.get(r.type, r.tmdbId);
+                if (!way || !/^(loading|landing|queued|paused|stuck|ready)$/.test(way.state)) return;
+                ready = way.state === 'ready' && !!way.id;
+                if (ready) id = way.id;
+                mark.textContent = way.state === 'loading' ? way.percent + '% · ' + way.text : way.text;
+                mark.classList.toggle('jf-ready', ready);
+            }
+            if (window.jfOnTheWay && !ready && !declined) { window.jfOnTheWay.attach(art, r.type, r.tmdbId, live); live(); }
             row.addEventListener('click', function () {
                 if (ready) { watch(id); return; }
                 windows(JE).then(function () { return JE.jellyseerrMoreInfo.open(r.tmdbId, r.type); });
