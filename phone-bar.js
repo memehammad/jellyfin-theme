@@ -1,7 +1,7 @@
 /* =====================================================================================================================
    PHONE BAR: a floating bar at the bottom of phones. Looks and movement are in theme.css ("PHONE BAR").
    Home, Favorites and Libraries, and a round search button beside them. While the page scrolls down it folds up: the tabs
-   become one round button and what is playing slides in between. Scrolling up unfolds it.
+   become one round button and what is playing slides in between, or else the title to go on with. Scrolling up unfolds it.
    Libraries opens a small sheet above the bar. It is filled from Jellyfin's own menu, which stays closed: the libraries, and
    behind "More" what plugins added. It is built ahead of time, so opening it only moves something that is already there.
    The bar at the top keeps the plugins' buttons, cast and the profile.
@@ -61,7 +61,54 @@
         tabs[2].setAttribute('aria-controls', 'jf-sheet-panel');
         tabs[2].setAttribute('aria-expanded', 'false');
         buildSheet();
+        resume = bar.insertBefore(el('button', 'jf-dock-resume'), search);
+        resume.type = 'button';
+        resume.hidden = true;
+        resume.innerHTML = '<i></i><span class="jf-dock-what"><b></b><small></small></span><span class="material-icons play_arrow" aria-hidden="true"></span><em></em>';
+        resume.addEventListener('click', play);
         document.body.appendChild(bar);
+        askResume();
+    }
+
+    /* What to go on with: the film or episode that was started last, or else the next episode */
+    var resume = null, next = null, asked = 0;
+    function left(ticks) {
+        var m = Math.max(1, Math.round(ticks / 6e8));
+        return (m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '')) + ' left';
+    }
+    function askResume() {
+        var a = window.ApiClient, user = a.getCurrentUserId();
+        asked = Date.now();
+        var common = { Limit: 1, EnableTotalRecordCount: false, ImageTypeLimit: 1, EnableImageTypes: 'Primary,Backdrop,Thumb' };
+        a.getJSON(a.getUrl('Users/' + user + '/Items/Resume', Object.assign({ MediaTypes: 'Video' }, common))).then(function (r) {
+            return r.Items[0] || a.getJSON(a.getUrl('Shows/NextUp', Object.assign({ UserId: user }, common))).then(function (n) { return n.Items[0]; });
+        }).then(function (item) {
+            next = item || null;
+            resume.hidden = !item;
+            if (!item) return;
+            var at = item.UserData && item.UserData.PlaybackPositionTicks || 0, episode = item.Type === 'Episode';
+            var number = episode && item.IndexNumber != null ? 'S' + item.ParentIndexNumber + ':E' + item.IndexNumber : '';
+            resume.querySelector('b').textContent = episode && item.SeriesName || item.Name;
+            resume.querySelector('small').textContent = [number, at && item.RunTimeTicks ? left(item.RunTimeTicks - at) : episode ? item.Name : ''].filter(Boolean).join(' \u00b7 ');
+            resume.setAttribute('aria-label', 'Continue: ' + resume.querySelector('b').textContent + ' ' + resume.querySelector('small').textContent);
+            resume.style.setProperty('--done', item.RunTimeTicks ? at / item.RunTimeTicks : 0);
+            resume.toggleAttribute('data-started', at > 0);
+            var tag = episode && item.SeriesPrimaryImageTag || item.ImageTags && item.ImageTags.Primary, of = episode && item.SeriesPrimaryImageTag ? item.SeriesId : item.Id;
+            resume.firstChild.style.backgroundImage = tag ? 'url("' + a.getUrl('Items/' + of + '/Images/Primary', { fillHeight: 120, quality: 90, tag: tag }) + '")' : '';
+        }, function () { resume.hidden = true; });
+    }
+    /* Opens the title and presses its Play (or Resume) there: the player cannot be reached from outside */
+    function play() {
+        if (!next) return;
+        var id = next.Id, since = Date.now();
+        location.hash = '#/details?id=' + id + '&serverId=' + (next.ServerId || window.ApiClient.serverId());
+        (function wait() {
+            if (Date.now() - since > 8000 || location.hash.indexOf(id) < 0) return;
+            /* (The page can still hold the title it showed before: its heart tells whose it is) */
+            var p = document.querySelector('#itemDetailPage:not(.hide)'), whose = p && p.querySelector('.mainDetailButtons .btnUserRating');
+            var b = whose && whose.dataset.id === id && [].find.call(p.querySelectorAll('.mainDetailButtons .btnPlay'), function (x) { return x.offsetWidth; });
+            if (b) b.click(); else setTimeout(wait, 80);
+        }());
     }
 
     /* The sheet */
@@ -167,10 +214,13 @@
         bar.dataset.at = at;
         bar.style.setProperty('--at', at);
         bar.classList.toggle('jf-searching', tab === -1 && !opened);
-        bar.classList.toggle('jf-sheet-open', !!opened);
+        bar.classList.toggle('jf-sheet-open', opened);
+        /* The settings belong to none of the three */
+        var nowhere = !opened && /^#\/(mypreferences|userprofile|quickconnect)/.test(location.hash);
+        bar.classList.toggle('jf-nowhere', nowhere);
         tabs.forEach(function (b, i) {
             b.classList.toggle('jf-on', i === at);
-            if (i === at && tab !== -1) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+            if (i === at && tab !== -1 && !nowhere) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
             var name = b.lastChild, w = word(i);
             if (name.textContent !== w) name.textContent = w;
         });
@@ -205,6 +255,8 @@
         name(row);
         var music = !!document.querySelector('.appfooter .nowPlayingBar:not(.hide)');
         root.classList.toggle('jf-dock-music', music);
+        /* Not beside a title's own Play button */
+        root.classList.toggle('jf-dock-more', !music && !!next && !/^#\/details/.test(location.hash));
     }
 
     var timer = 0;
@@ -230,6 +282,9 @@
         });
     }, { passive: true });
 
+    /* After watching something, and when the phone comes back to this page */
+    window.addEventListener('hashchange', function (e) { if (bar && /#\/video/.test(e.oldURL)) setTimeout(askResume, 1500); });
+    document.addEventListener('visibilitychange', function () { if (bar && !document.hidden && signedIn() && Date.now() - asked > 60000) askResume(); });
     window.addEventListener('hashchange', function () { went = 0; fold(false); show(false); if (bar) look(); else soon(); });
     document.addEventListener('viewshow', function () { last = window.scrollY; went = 0; root.classList.toggle('jf-dock-down', last > 60); soon(); });
     small.addEventListener('change', soon);

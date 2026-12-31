@@ -3471,6 +3471,480 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
 }
 
 /* #####################################################################################################################
+   PLAYER  (player.js adds the double tap)
+   ##################################################################################################################### */
+/* The line of time: thin, thicker while it is used */
+.videoOsdBottom .osdPositionSlider ~ .mdl-slider-background-flex-container > .mdl-slider-background-flex {
+    height: 5px;
+    margin-top: -2.5px;
+    border-radius: 99px;
+    transition: height .16s, margin-top .16s;
+}
+
+.videoOsdBottom .osdPositionSlider:is(:hover, :active, :focus-visible) ~ .mdl-slider-background-flex-container > .mdl-slider-background-flex {
+    height: 9px;
+    margin-top: -4.5px;
+}
+
+.videoOsdBottom .osdVolumeSlider ~ .mdl-slider-background-flex-container > .mdl-slider-background-flex {
+    height: 5px;
+    margin-top: -2.5px;
+    border-radius: 99px;
+}
+
+.videoOsdBottom .osdPositionSlider.mdl-slider::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+    border: 0 !important;
+}
+
+.videoOsdBottom .osdPositionSlider.mdl-slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 0 !important;
+}
+
+/* Touch screens: back, play and ahead in the middle of the picture, where the thumbs are */
+.layout-mobile .videoOsdBottom .buttons :is(.btnRewind, .btnPause, .btnFastForward).paper-icon-button-light {
+    display: flex !important;
+    position: fixed;
+    z-index: 1;
+    top: 50%;
+    left: 50%;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    margin: -30px 0 0 -30px !important;
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .38);
+    color: #fff;
+    pointer-events: auto;
+    touch-action: manipulation;
+    transition: scale .15s, background-color .15s;
+}
+
+.layout-mobile .videoOsdBottom .buttons .btnPause.paper-icon-button-light {
+    width: 78px;
+    height: 78px;
+    margin: -39px 0 0 -39px !important;
+}
+
+.layout-mobile .videoOsdBottom .buttons .btnRewind.paper-icon-button-light {
+    translate: calc(-1 * min(29vw, 130px)) 0;
+}
+
+.layout-mobile .videoOsdBottom .buttons .btnFastForward.paper-icon-button-light {
+    translate: min(29vw, 130px) 0;
+}
+
+.layout-mobile .videoOsdBottom .buttons :is(.btnRewind, .btnPause, .btnFastForward).paper-icon-button-light:active {
+    scale: .9;
+    background: rgba(0, 0, 0, .6);
+}
+
+.layout-mobile .videoOsdBottom .buttons :is(.btnRewind, .btnFastForward) > .material-icons {
+    font-size: 32px !important;
+}
+
+.layout-mobile .videoOsdBottom .buttons .btnPause > .material-icons {
+    font-size: 46px !important;
+}
+
+/* What is left of the row stands on the right, chapters and episodes on the left */
+.layout-mobile .videoOsdBottom .buttons {
+    justify-content: flex-end;
+}
+
+.layout-mobile .videoOsdBottom .buttons > div:first-child {
+    margin-right: auto;
+}
+
+.layout-mobile .videoOsdBottom .osdTimeText {
+    margin-right: 0;
+}
+
+/* Tapped twice: the side of the picture lights up and counts the seconds */
+.jf-skip {
+    display: flex;
+    position: fixed;
+    z-index: 1300;
+    top: calc(50% - min(50vh, 60vw));
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 40vw;
+    height: min(100vh, 120vw);
+    overflow: hidden;
+    color: #fff;
+    font: 600 15px/1.2 Inter, sans-serif;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+    background: rgba(255, 255, 255, .1);
+    pointer-events: none;
+    animation: jf-skip-in .16s;
+    transition: opacity .2s;
+}
+
+.jf-skip.jf-back {
+    left: 0;
+    border-radius: 0 50vh 50vh 0 / 0 50% 50% 0;
+}
+
+.jf-skip.jf-ahead {
+    right: 0;
+    border-radius: 50vh 0 0 50vh / 50% 0 0 50%;
+}
+
+.jf-skip.jf-gone {
+    opacity: 0;
+}
+
+.jf-skip > .material-icons {
+    font-size: 40px;
+}
+
+.jf-skip > i {
+    position: absolute;
+    width: 80vw;
+    height: 80vw;
+    margin: -40vw 0 0 -40vw;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .16);
+    animation: jf-skip-wave .5s ease-out both;
+}
+
+@keyframes jf-skip-in {
+    from { opacity: 0; }
+}
+
+@keyframes jf-skip-wave {
+    from { opacity: 1; transform: scale(.1); }
+    to { opacity: 0; transform: none; }
+}
+
+/* #####################################################################################################################
+   THE FOLDED PHONE BAR: what to go on with  (phone-bar.js)
+   ##################################################################################################################### */
+.jf-dock-resume {
+    display: flex;
+    position: absolute;
+    top: 0;
+    left: calc(var(--dock-h) + 8px);
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    width: calc(var(--dock-w) - 2 * var(--dock-h) - 16px);
+    height: var(--dock-h);
+    padding: 0 14px 0 7px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 99px;
+    background: var(--dock-ground);
+    box-shadow: inset 0 0 0 1px rgba(var(--text), .08), 0 6px 22px rgba(0, 0, 0, .35);
+    color: rgb(var(--text));
+    font: 600 13.5px/1.25 Inter, sans-serif;
+    text-align: left;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px) scale(.9);
+    transition: opacity .14s, transform .2s ease-in, visibility 0s .2s;
+    pointer-events: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.jf-dock-resume[hidden] {
+    display: none;
+}
+
+html.jf-dock-folded.jf-dock-more .jf-dock-resume {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity .2s .1s, transform .42s var(--dock-spring) .06s;
+    pointer-events: auto;
+}
+
+.jf-dock-resume > i {
+    flex: none;
+    width: calc(var(--dock-h) - 14px);
+    height: calc(var(--dock-h) - 14px);
+    border-radius: 50%;
+    background: rgba(var(--text), .1) center 20% / cover;
+}
+
+.jf-dock-what {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+
+.jf-dock-what > * {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.jf-dock-what > small {
+    color: rgba(var(--text), .65);
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+.jf-dock-resume > .material-icons {
+    flex: none;
+    color: rgb(var(--accent));
+    font-size: 28px;
+}
+
+html:not(.jf-dock-folded) .jf-nowhere .jf-dock-mark {
+    opacity: 0;
+}
+
+html:not(.jf-dock-folded) .jf-nowhere .jf-dock-tab.jf-on {
+    color: rgba(var(--text), .75);
+}
+
+/* How far it was watched */
+.jf-dock-resume > em {
+    position: absolute;
+    right: 52px;
+    bottom: 9px;
+    left: calc(var(--dock-h) + 3px);
+    height: 3px;
+    border-radius: 99px;
+    background: linear-gradient(rgb(var(--accent)), rgb(var(--accent))) 0 0 / calc(var(--done, 0) * 100%) 100% no-repeat rgba(var(--text), .15);
+}
+
+.jf-dock-resume:not([data-started]) > em {
+    display: none;
+}
+
+.jf-dock-resume[data-started] > .jf-dock-what {
+    margin-bottom: 7px;
+}
+
+.jf-dock-resume:active {
+    background: rgb(52, 52, 72);
+}
+
+html.jf-glass .jf-dock-resume {
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+}
+
+/* #####################################################################################################################
+   WAITING: outlines of posters while a library loads  (extras.js)
+   ##################################################################################################################### */
+.jf-waiting {
+    position: fixed;
+    z-index: 1;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    pointer-events: none;
+    animation: jf-skip-in .25s;
+    transition: opacity .18s;
+}
+
+.layout-desktop .jf-waiting > .itemsContainer {
+    margin-right: 28px;
+}
+
+.layout-desktop .jf-waiting .cardBox > i {
+    margin-bottom: 49px;
+}
+
+.jf-waiting.jf-gone {
+    opacity: 0;
+}
+
+.jf-waiting .cardScalable,
+.jf-waiting .cardBox > i {
+    border-radius: var(--rounding, 12px);
+    background: rgba(219, 226, 240, .09) !important;
+    animation: jf-breathe 1.5s calc(var(--n) * 70ms) ease-in-out infinite;
+}
+
+.jf-waiting .cardBox > i {
+    display: block;
+    width: 62%;
+    height: 10px;
+    margin: 12px auto 38px;
+}
+
+.jf-waiting .cardPadder {
+    background: none !important;
+}
+
+@keyframes jf-breathe {
+    50% { opacity: .35; }
+}
+
+/* (The outlines say it already) */
+body:has(> .jf-waiting) > .docspinner {
+    display: none !important;
+}
+
+/* #####################################################################################################################
+   SMALL REPAIRS, SECOND ROUND
+   ##################################################################################################################### */
+/* Two arrows in one field, where a description stands between the field and Jellyfin's own arrow */
+:is(.page:not(.itemDetailPage), .dialog) .emby-select-withcolor ~ .selectArrowContainer {
+    display: none;
+}
+
+/* Few titles, all in view: no letters to jump to, and no second line that counts them */
+.page[data-jf-few] > .alphaPicker-fixed,
+.page[data-jf-few] .alphaPicker-fixed-right {
+    display: none !important;
+}
+
+.page .itemsContainer ~ .flex.justify-content-center:has(> .paging):not(:has(button:not(.hide))) {
+    display: none;
+}
+
+/* Rows of the genre page ran under the letters */
+.layout-desktop .page:has(> .alphaPicker-fixed-right) .emby-scroller {
+    clip-path: inset(-60px 0 -60px -60px);
+}
+
+/* Names of rows stood further right than their posters, and their arrow too high */
+:is(.libraryPage, .page):not(.homePage, #itemDetailPage) .sectionTitleTextButton:has(> svg) {
+    display: inline-flex;
+    align-items: center;
+    padding-inline-start: 0 !important;
+}
+
+:is(.libraryPage, .page):not(.homePage, #itemDetailPage) .sectionTitleTextButton:has(> svg) > .sectionTitle.sectionTitle {
+    margin: .35em .2em .35em 0 !important;
+}
+
+/* Nothing to show: said in the middle, on lines of a readable length */
+.page .noItemsMessage.noItemsMessage {
+    display: flex;
+    left: 0;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    width: min(88vw, 30em);
+    height: auto;
+    margin: 0 auto;
+    padding: 22vh 0 0;
+    text-align: center;
+    transform: none;
+}
+
+.page .noItemsMessage::before {
+    content: "";
+    display: block;
+    flex: none;
+    width: 4.5em;
+    height: 4.5em;
+    margin: 0 auto 1em;
+    background: rgb(var(--accent));
+    opacity: .8;
+    -webkit-mask: var(--jf-empty) center / contain no-repeat;
+    mask: var(--jf-empty) center / contain no-repeat;
+    --jf-empty: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 13.5 6 6.2A1.8 1.8 0 0 1 7.700 5h8.600A1.800 1.800 0 0 1 18 6.200l2.500 7.300v4A1.500 1.500 0 0 1 19 19H5a1.500 1.500 0 0 1-1.500-1.500zM3.500 13.500H8.500a3.500 3.500 0 0 0 7 0h5'/%3E%3C/svg%3E");
+}
+
+.page .noItemsMessage > :is(h1, h2) {
+    margin: 0 0 8px;
+    font: 700 1.5em/1.25 Inter, sans-serif;
+    letter-spacing: -.02em;
+}
+
+.page .noItemsMessage > p {
+    margin: 0;
+    color: rgba(var(--text), .65);
+    text-wrap: balance;
+}
+
+/* "Quick Connect" in the middle, like the other settings */
+#quickConnectPreferencesPage form {
+    margin-inline: auto !important;
+}
+
+/* The banner on phones: the counter lay on the genres */
+@media only screen and (max-width: 767px) and (orientation: portrait) {
+    .slide .genre {
+        margin-top: -6px;
+    }
+}
+
+/* Small posters on phones: the button covered the name on the poster. A tap opens the title, with a large Play button. */
+.layout-mobile .itemsContainer.vertical-wrap > :is(.portraitCard, .squareCard) .cardOverlayButton-br {
+    display: none;
+}
+
+.layout-mobile .itemsContainer.vertical-wrap > :is(.portraitCard, .squareCard) .cardScalable .itemLinearProgress.itemLinearProgress {
+    right: 12px;
+}
+
+/* TVs: lists of songs stay inside the picture */
+.layout-tv .page:not(#itemDetailPage) .itemsContainer.vertical-list {
+    box-sizing: border-box;
+    padding-inline: 3.2vw;
+}
+
+.layout-tv .page:not(#itemDetailPage) .listItem.listItem-focusscale:focus {
+    background: rgba(var(--accent), .75) !important;
+    color: rgb(var(--darkest));
+    transform: scale(1.012) !important;
+}
+
+.layout-tv .page:not(#itemDetailPage) .listItem.listItem-focusscale:focus :is(.listItemBodyText, .secondary, .mediaInfoItem) {
+    color: rgb(var(--darkest)) !important;
+}
+
+/* TVs: channels are marked like every other card, and the text below stays readable */
+.layout-tv .card:focus .cardBox.visualCardBox {
+    background: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: transparent !important;
+}
+
+.layout-tv .card:focus .cardBox.visualCardBox > .cardScalable {
+    border-radius: var(--tv-rounding);
+    box-shadow: 0 0 0 4px rgba(var(--accent), .85), 2px 3px 16px rgba(var(--accent), .45);
+}
+
+/* TVs: letters of the search page large enough to read from a sofa */
+.layout-tv #searchPage .alphaPicker-tv {
+    font-size: 135%;
+}
+
+.layout-tv #searchPage .alphaPicker-tv .alphaPickerButton-tv:focus {
+    border-radius: 12px;
+}
+
+.layout-tv .section-controls button .material-icons {
+    font-size: 26px !important;
+}
+
+/* TVs: a plugin's picture in the top bar as large as the icons beside it */
+.layout-tv .skinHeader .headerRight .media-bar-settings-button img {
+    width: 1em !important;
+    height: 1em !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jf-skip > i,
+    .jf-waiting *,
+    .jf-dock-resume {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* #####################################################################################################################
    TITLE PAGES IN EVERY LAYOUT
    ##################################################################################################################### */
 /* The episodes of the running season on a show's page (KefinTweaks): the full width, not one narrow column */

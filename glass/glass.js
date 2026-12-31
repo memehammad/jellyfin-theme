@@ -53,6 +53,10 @@
     var phoneBar = document.createElement('script');
     phoneBar.src = BASE + '../phone-bar.js';
     document.head.appendChild(phoneBar);
+    /* The video player on touch screens */
+    var player = document.createElement('script');
+    player.src = BASE + '../player.js';
+    document.head.appendChild(player);
 
     var unmount = null;
     var host = null;
@@ -780,7 +784,7 @@
     /* Browsers keep these files for 10 minutes. Ask for newer ones once the page is up, so that a change shows on the
        next reload. Unchanged files are not downloaded again. */
     setTimeout(function () {
-        ['../theme.css', '../title-page.js', '../poster-warm.js', '../extras.js', '../phone-bar.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
+        ['../theme.css', '../title-page.js', '../poster-warm.js', '../extras.js', '../phone-bar.js', '../player.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
             fetch(new URL(file, BASE), { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ });
         });
     }, 5000);
