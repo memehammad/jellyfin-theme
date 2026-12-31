@@ -3537,6 +3537,11 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
     }
 }
 
+/* Year, length, rating: a second line instead of running out of the window */
+.layout-desktop .itemMiscInfo {
+    flex-wrap: wrap;
+}
+
 /* The menu runs into the icons on the right before Jellyfin folds it away (below 900px) */
 @media (min-width: 900px) and (max-width: 1099px) {
     .layout-desktop div#reactRoot .MuiAppBar-root .MuiStack-root .MuiButton-root:not([href="#/"]) {
