@@ -177,7 +177,7 @@ On a test server with two processor cores, a screen full of posters took 1.3 sec
   libraries that share an icon. Search is a field in the middle, in windows from 1100 pixels wide. On TVs the
   tabs are words with a line under the one you are on.
 - Phones: a floating bar at the bottom with Home, Favorites, Libraries and search (`phone-bar.js`). It folds up while you scroll
-  down. Libraries opens Jellyfin's menu as a sheet above it. Tablets, TVs, the player and the dashboard keep Jellyfin's bar.
+  down. Libraries opens a sheet above it, with entries of plugins under "More". Tablets, TVs, the player and the dashboard keep Jellyfin's bar.
 - Search page: your last searches (kept in the browser, "Clear" removes them), and Jellyfin's suggestions as posters.
 - Titles you started show how much is left, in front of the year or the episode.
 - What is playing, and the lyrics: the colours of the cover fill the page. It is five by five dots enlarged, so it costs nothing while it stands.
