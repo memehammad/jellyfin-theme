@@ -413,7 +413,7 @@ public sealed class JoinController(Invites invites, IUserManager users, IServerA
         h["Referrer-Policy"] = "no-referrer";
         h["X-Robots-Tag"] = "noindex, nofollow";
         h["X-Content-Type-Options"] = "nosniff";
-        h.ContentSecurityPolicy = $"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+        h.ContentSecurityPolicy = $"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
         /* (The serializer writes < and & as \u003C and \u0026, so a name cannot end the script) */
         var data = JsonSerializer.Serialize(new { state, by, server = host.FriendlyName, id = host.SystemId });
         var title = System.Net.WebUtility.HtmlEncode(state == "open" && by != null ? $"{by} invited you" : host.FriendlyName);

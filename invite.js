@@ -11,6 +11,7 @@
     'use strict';
     if (window.jfInvite) return;
     window.jfInvite = true;
+    var BASE = document.currentScript.src.replace(/[^/]*$/, '');
 
     var EN = {
         name: 'Invite a friend', menu: 'Invites', mine: 'Your invites', hide: 'Don\u2019t show this here', hid: 'You\u2019ll still find it in the menu behind your picture', close: 'Close',
@@ -392,6 +393,28 @@
         box.querySelector('b').textContent = t(mine.Left === 0 ? 'mine' : 'name');
         box.querySelector('small').textContent = text;
     }
+    /* Somebody who has just made an account is shown around, once: guide.js, which nobody else loads */
+    var guided = '';
+    function guide(u) {
+        var key = 'jfGuide.' + u, on = false;
+        try { on = !!localStorage.getItem(key); } catch (e) { /* not allowed: no guide */ }
+        if (!on || guided === u || !/^#?\/?(home)?$/.test(location.hash)) return;
+        guided = u;
+        var s = document.createElement('script');
+        s.src = BASE + 'guide.js';
+        s.onload = function () {
+            var tries = 0;
+            (function wait() {
+                if (user() !== u) return;
+                /* (Once the page stands still, with its rows and both bars. Whoever has moved on already sees it next time) */
+                var page = document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)');
+                if (!/^#?\/?(home)?$/.test(location.hash)) { guided = ''; return; }
+                if (tries++ < 20 && (!page || !page.querySelector('.card') || tries < 4)) { setTimeout(wait, 500); return; }
+                if (!document.querySelector('dialog[open]')) window.jfGuide(function () { localStorage.removeItem(key); });
+            }());
+        };
+        document.head.appendChild(s);
+    }
     var timer = 0;
     function look() {
         timer = 0;
@@ -405,6 +428,7 @@
                 if (!e || e.status !== 404) window.addEventListener('hashchange', function () { asking = false; soon(); }, { once: true });
             });
         }
+        if (u) guide(u);
         strip();
         entry();
     }

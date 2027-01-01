@@ -12355,6 +12355,139 @@ dialog.jf-report.jf-on::backdrop {
     }
 }
 
+/* =====================================================================================================================
+   GUIDE (requires guide.js): notes for somebody who is here for the first time.
+   ===================================================================================================================== */
+dialog.jf-guide {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: none;
+    color: rgb(var(--text));
+    opacity: 0;
+    transition: opacity .26s ease-out;
+}
+
+dialog.jf-guide.jf-on {
+    opacity: 1;
+}
+
+dialog.jf-guide::backdrop {
+    background: none;
+}
+
+/* Everything is darkened but what the note is about */
+.jf-guide-hole {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 26px;
+    box-shadow: 0 0 0 2px rgb(var(--accent)), 0 0 0 200vmax rgba(0, 0, 0, .68);
+    pointer-events: none;
+}
+
+.jf-guide-hole.jf-none {
+    border-radius: 0;
+    box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .68);
+    width: 0 !important;
+    height: 0 !important;
+}
+
+.jf-guide-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: min(22em, 100vw - 32px);
+    padding: 1.3em;
+    border-radius: 24px;
+    background: rgb(var(--jf-ground, var(--darkest)));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 24px 70px rgba(0, 0, 0, .55);
+    outline: 0;
+}
+
+.jf-guide.jf-on > :is(.jf-guide-card, .jf-guide-hole) {
+    transition: transform .5s cubic-bezier(.16, 1, .3, 1);
+}
+
+.jf-guide-card h2 {
+    margin: 0;
+    font-size: 1.2em;
+    font-weight: 650;
+}
+
+.jf-guide-card p {
+    margin: .4em 0 0;
+    font-size: .96em;
+    line-height: 1.5;
+    opacity: .82;
+}
+
+.jf-guide-flag {
+    margin-bottom: .35em;
+    font-size: 30px;
+    color: rgb(var(--accent));
+}
+
+.jf-guide-flag[hidden] {
+    display: none;
+}
+
+.jf-guide-feet {
+    display: flex;
+    gap: .3em;
+    align-items: center;
+    margin-top: 1.1em;
+}
+
+.jf-guide-count {
+    margin-inline-end: auto;
+    font-size: .86em;
+    font-variant-numeric: tabular-nums;
+    opacity: .62;
+}
+
+.jf-guide button {
+    min-height: 44px;
+    padding: 0 1.2em;
+    border: 0;
+    border-radius: 99px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.jf-guide .jf-guide-skip {
+    font-weight: 500;
+    opacity: .75;
+}
+
+.jf-guide .jf-guide-next {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+.jf-guide button:focus-visible {
+    outline: 2px solid rgb(var(--text));
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    dialog.jf-guide,
+    .jf-guide.jf-on > :is(.jf-guide-card, .jf-guide-hole) {
+        transition: none;
+    }
+}
+
 /* The home page stayed empty (extras.js, 10): what happened, and one button */
 .jf-empty-home {
     position: fixed;
