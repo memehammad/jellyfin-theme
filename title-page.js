@@ -66,6 +66,7 @@
         canvas.width = 16;
         canvas.height = 9;
         var pen = canvas.getContext('2d', { willReadFrequently: true });
+        pen.imageSmoothingQuality = 'high';
         pen.drawImage(image, 0, 0, 16, 9);
         var d = pen.getImageData(0, 0, 16, 9).data, points = [];     // throws for a picture from another server
         for (var i = 0; i < d.length; i += 4) points.push([linear(d[i]), linear(d[i + 1]), linear(d[i + 2])]);
@@ -113,6 +114,29 @@
         return { ground: toRgb(0.2, Math.min(0.042, chroma * 0.55), hue), tint: toRgb(0.82, Math.min(0.08, chroma), hue) };
     }
 
+    /* For the window of a title that is not in the library yet (title-window.js): the colours of any picture */
+    window.jfColours = function (url) {
+        if (colours.has(url)) return Promise.resolve(colours.get(url));
+        return load(url, true).then(function (image) {
+            colours.set(url, coloursOf(softened(pointsOfImage(image))));
+            return colours.get(url);
+        });
+    };
+    /* As soft as Jellyfin's tiny descriptions are (6 by 4 waves), so that the same picture gives the same colour */
+    function softened(points) {
+        var soft = points.map(function () { return [0, 0, 0]; });
+        for (var wy = 0; wy < 4; wy++) for (var wx = 0; wx < 6; wx++) {
+            var basis = points.map(function (p, i) { return Math.cos(Math.PI * wx * (i % 16 + 0.5) / 16) * Math.cos(Math.PI * wy * (Math.floor(i / 16) + 0.5) / 9); });
+            for (var c = 0; c < 3; c++) {
+                var much = 0;
+                points.forEach(function (p, i) { much += p[c] * basis[i]; });
+                much *= (wx ? 2 : 1) * (wy ? 2 : 1) / points.length;
+                basis.forEach(function (b, i) { soft[i][c] += much * b; });
+            }
+        }
+        return soft;
+    }
+
     function paint(c) {
         root.style.setProperty('--jf-ground', c.ground);
         root.style.setProperty('--jf-tint', c.tint);
@@ -151,9 +175,10 @@
         });
     }
 
-    function load(url) {
+    function load(url, elsewhere) {
         return new Promise(function (done, fail) {
             var image = new Image();
+            if (elsewhere) image.crossOrigin = 'anonymous';
             image.onload = function () { done(image); };
             image.onerror = fail;
             image.src = url;

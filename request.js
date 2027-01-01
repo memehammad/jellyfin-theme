@@ -152,7 +152,7 @@
         /* (Without rows, as when the library did not answer, there is no place for it: it would lie across the tabs) */
         if (want && at.kind === 'tab' && !first) want = false;
         if (want && !words) {
-            words = el('button', 'jf-request-first jf-off jf-still');
+            words = el('button', 'jf-request-first jf-off jf-window-copy');
             if (!shone) words.classList.add('jf-shine');
             var face = words.appendChild(el('span', 'jf-request-face'));
             face.appendChild(icon('add'));
@@ -162,7 +162,7 @@
             measure(words);
             if (document.fonts) document.fonts.ready.then(function () { if (words.isConnected) measure(words); });
             /* The page comes first, then this */
-            setTimeout(function () { measure(words); words.getBoundingClientRect(); words.classList.remove('jf-off', 'jf-still'); }, rows ? 50 : shone ? 250 : 700);
+            setTimeout(function () { measure(words); words.getBoundingClientRect(); words.classList.remove('jf-off', 'jf-window-copy'); }, rows ? 50 : shone ? 250 : 700);
             shone = true;
         }
         else if (want) measure(words);
@@ -176,7 +176,9 @@
     }
 
     /* ---------- the panel ---------- */
-    function open(term) {
+    /* again: the window was left for a title's page, and Back has come to where it was open */
+    var left = null;
+    function open(term, again) {
         var JE = plugin();
         if (!JE) return false;
         if (panel) { panel.search(term || ''); return true; }
@@ -237,7 +239,7 @@
             if (last && !two) { speak(true); load(); } else if (tab === 'mine') load();
         }
 
-        var bar = inner.appendChild(el('div', 'jf-request-tabs')), tabs = {}, tab = 'all';
+        var bar = inner.appendChild(el('div', 'jf-request-tabs')), tabs = {}, tab = again ? again.tab : 'all';
         [['all', 'All'], ['movie', 'Films'], ['tv', 'Shows'], ['mine', 'My requests']].forEach(function (t) {
             var b = tabs[t[0]] = bar.appendChild(el('button', '', t[1]));
             b.addEventListener('click', function () { if (tab === t[0]) return; tab = t[0]; if (tab === 'mine') input.value = ''; load(); });
@@ -678,7 +680,7 @@
             if (best !== go) best.scrollIntoView({ block: best.closest('.jf-request-grid') ? 'center' : 'nearest', behavior: 'smooth' });
         }
         /* One of the plugin's windows is on top: its keys, even while the focus is still in here */
-        function covered() { return document.querySelector('.jellyseerr-season-modal:not([aria-hidden="true"]), .je-more-info-modal.active'); }
+        function covered() { return document.querySelector('.jellyseerr-season-modal:not([aria-hidden="true"]), .je-more-info-modal.active:not(.jf-window-copy)'); }
         /* In the field left and right move the cursor first, and then on to what is beside it */
         function edge(k) { return input.selectionStart === input.selectionEnd && input.selectionEnd === (k === 'ArrowLeft' ? 0 : input.value.length); }
         function key(e) {
@@ -697,7 +699,7 @@
         }
 
         /* ----- opening and closing: Back closes the panel, like a page of its own ----- */
-        var token = 'r' + Date.now(), before = document.activeElement, then = null, lock = 0;
+        var token = again ? again.token : 'r' + Date.now(), before = document.activeElement, then = null, lock = 0;
         function mark() {
             var s = history.state, copy = {};
             if (s && typeof s === 'object') for (var k in s) copy[k] = s[k];
@@ -715,6 +717,7 @@
         function gone() {
             if (panel !== me) return;
             panel = null;
+            left = { token: token, text: input.value, tab: tab };
             round++;
             clearTimeout(timer);
             clearInterval(ticking);
@@ -760,11 +763,12 @@
         if (from && from.width && before !== document.body) inner.style.transformOrigin = Math.round(from.left + from.width / 2) + 'px ' + Math.round(from.top + from.height / 2) + 'px';
         /* The page behind loses its scroll bar, and moves with that, only once it is out of sight */
         lock = setTimeout(function () { if (panel === me) root.classList.add('jf-request-lock'); }, 400);
-        history.pushState(mark(), '', location.href);
-        window.addEventListener('hashchange', gone);
+        /* (On the way back the address changes a moment after this) */
+        if (!again) history.pushState(mark(), '', location.href);
+        setTimeout(function () { if (panel === me) window.addEventListener('hashchange', gone); }, again ? 400 : 0);
         input.value = term || '';
         /* In the same press: phones open their keyboard only then */
-        input.focus({ preventScroll: true });
+        (again && !isTv() ? box : input).focus({ preventScroll: true });
         requestAnimationFrame(function () { box.classList.add('jf-on'); });
         load();
         if (window.jfOnTheWay && window.jfOnTheWay.other) window.jfOnTheWay.other().then(languages);
@@ -777,7 +781,11 @@
         return true;
     }
 
-    window.jfRequest = { open: open, close: function () { if (panel) panel.gone(); } };
+    window.addEventListener('popstate', function (e) {
+        if (!panel && left && e.state && e.state.jfRequest === left.token) open(left.text, left);
+    });
+
+    window.jfRequest = { open: function (term) { return open(term); }, close: function () { if (panel) panel.gone(); } };
 
     /* ---------- when ---------- */
     var soon = 0;

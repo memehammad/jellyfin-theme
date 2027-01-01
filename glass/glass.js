@@ -49,6 +49,10 @@
     var way = document.createElement('script');
     way.src = BASE + '../on-the-way.js';
     document.head.appendChild(way);
+    /* The window of a title that is not there yet looks like its page, and becomes it */
+    var titleWindow = document.createElement('script');
+    titleWindow.src = BASE + '../title-window.js';
+    document.head.appendChild(titleWindow);
     var request = document.createElement('script');
     request.src = BASE + '../request.js';
     document.head.appendChild(request);
@@ -806,7 +810,7 @@
     /* Browsers keep these files for 10 minutes. Ask for newer ones once the page is up, so that a change shows on the
        next reload. Unchanged files are not downloaded again. */
     setTimeout(function () {
-        ['../theme.css', '../title-page.js', '../poster-warm.js', '../extras.js', '../request.js', '../report.js', '../on-the-way.js', '../phone-bar.js', '../player.js', '../moves.js', '../kept.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
+        ['../theme.css', '../title-page.js', '../poster-warm.js', '../extras.js', '../request.js', '../report.js', '../on-the-way.js', '../title-window.js', '../phone-bar.js', '../player.js', '../moves.js', '../kept.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
             fetch(new URL(file, BASE), { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ });
         });
     }, 5000);
