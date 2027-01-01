@@ -11995,81 +11995,148 @@ dialog.jf-report.jf-on::backdrop {
 /* =====================================================================================================================
    INVITE (requires invite.js): "Invite a friend". The window is REPORT's, with these parts in it.
    ===================================================================================================================== */
-.jf-invite-nav {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    align-self: center;
-    justify-content: center;
-    box-sizing: border-box;
-    min-width: 40px;
-    height: 40px;
-    margin: 0 2px;
-    padding: 0;
-    border: 0;
-    border-radius: 99px;
-    background: none;
-    color: rgb(var(--accent));
-    font: 600 14px/1 Inter, sans-serif;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background-color .2s;
-    animation: jf-report-come .5s ease-out;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.jf-invite-nav > .material-icons,
 .jf-invite-entry .material-icons {
     font-size: 24px;
 }
 
-.jf-invite-word {
-    display: none;
-    margin-inline-start: 7px;
+/* On the home page: it opens the rows a little and comes in between them */
+.jf-invite-strip {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows .4s cubic-bezier(.3, .9, .3, 1), opacity .3s ease;
 }
 
-.jf-invite-nav:hover {
-    background: rgba(var(--accent), .16);
+.jf-invite-strip.jf-on {
+    grid-template-rows: 1fr;
+    opacity: 1;
 }
 
-.jf-invite-nav:focus-visible {
+.jf-invite-strip > div {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 30em;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 20px;
+    background: rgba(var(--accent), .1);
+    color: rgb(var(--text));
+}
+
+.jf-invite-strip button {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.jf-invite-strip .jf-invite-open {
+    display: flex;
+    flex: 1;
+    gap: 14px;
+    align-items: center;
+    min-width: 0;
+    padding: 13px 4px 13px 16px;
+    border-radius: 20px;
+    text-align: start;
+}
+
+.jf-invite-strip .jf-invite-off {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-inline-end: 6px;
+    padding: 0;
+    border-radius: 50%;
+    opacity: .55;
+}
+
+.jf-invite-off > .material-icons {
+    font-size: 18px;
+}
+
+.jf-invite-open > .material-icons {
+    margin-inline-start: auto;
+    font-size: 22px;
+    color: rgb(var(--accent));
+    transition: transform .25s;
+}
+
+.jf-invite-strip button:focus-visible {
     outline: 2px solid rgb(var(--accent));
-    outline-offset: -2px;
+    outline-offset: -3px;
 }
 
-@media (min-width: 1200px) {
-    .jf-invite-nav.jf-home {
-        height: 36px;
-        margin: 0 8px;
-        padding: 0 14px 0 11px;
-        background: rgba(var(--accent), .16);
-    }
-
-    .jf-invite-nav.jf-home:hover {
-        background: rgba(var(--accent), .28);
-    }
-
-    .jf-invite-nav.jf-home > .material-icons {
-        font-size: 20px;
-    }
-
-    .jf-invite-nav.jf-home > .jf-invite-word {
-        display: inline;
-    }
+.jf-invite-words {
+    min-width: 0;
 }
 
-@media (max-width: 599.98px) {
-    .jf-invite-nav {
-        min-width: 36px;
-        height: 36px;
-        margin: 0;
-    }
+.jf-invite-words b,
+.jf-invite-words small {
+    display: block;
 }
 
-/* (No room beside the plugins' buttons: the menu behind the picture has it too) */
-@media (max-width: 359.98px) {
-    .jf-invite-nav {
-        display: none;
+.jf-invite-words b {
+    font-size: 15px;
+    font-weight: 650;
+}
+
+.jf-invite-words small {
+    margin-top: 2px;
+    font-size: 13px;
+    opacity: .72;
+}
+
+.jf-invite-seats {
+    display: flex;
+    flex: none;
+}
+
+.jf-invite-seats > i {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 36px;
+    height: 36px;
+    border: 1.5px dashed rgba(var(--accent), .7);
+    border-radius: 50%;
+    background: color-mix(in srgb, rgb(var(--accent)) 10%, rgb(var(--darkest)));
+    color: rgb(var(--accent));
+    font-style: normal;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.jf-invite-seats > i + i {
+    margin-inline-start: -6px;
+}
+
+.jf-invite-seats > .jf-here {
+    border: 2px solid rgb(var(--darkest));
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+.jf-invite-seats .material-icons {
+    font-size: 17px;
+}
+
+@media (hover: hover) {
+    .jf-invite-strip > div:has(.jf-invite-open:hover) {
+        background: rgba(var(--accent), .17);
+    }
+
+    .jf-invite-open:hover > .material-icons {
+        transform: translateX(3px);
+    }
+
+    .jf-invite-strip .jf-invite-off:hover {
+        opacity: 1;
     }
 }
 
@@ -12212,7 +12279,8 @@ dialog.jf-report.jf-on::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .jf-invite-nav,
+    .jf-invite-strip,
+    .jf-invite-open > .material-icons,
     .jf-invite-both > i,
     .jf-invite-both > i::after {
         animation: none;
