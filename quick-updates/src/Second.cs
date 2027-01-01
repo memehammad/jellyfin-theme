@@ -14,6 +14,9 @@ namespace QuickUpdates;
 /// <summary>A second Seerr, for another language. Jellyfin Enhanced can only talk to one.</summary>
 public sealed class Settings : BasePluginConfiguration
 {
+    /// <summary>Where messages about reports go: a Discord webhook or an ntfy topic.</summary>
+    public string NotifyUrl { get; set; } = string.Empty;
+
     public string SecondUrl { get; set; } = string.Empty;
 
     public string SecondKey { get; set; } = string.Empty;
@@ -57,6 +60,9 @@ public sealed class Second(ILibraryManager library, ILogger<Second> logger) : ID
         _http.Dispose();
         _one.Dispose();
     }
+
+    /// <summary>Whether a library is one of the second language's. True without a second Seerr too: the names are set either way.</summary>
+    internal static bool Theirs(string? name) => name != null && Settings.SecondLibraries.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Contains(name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The ids of its libraries.</summary>
     internal IReadOnlyList<Guid> Libraries()

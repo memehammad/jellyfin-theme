@@ -13,7 +13,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `light.js` | A light that shows where things happen, see below. Loaded by `glass/glass.js` |
 | `poster-warm.js` | Makes posters ready on the server ahead of time, see below. Loaded by `glass/glass.js` |
 | `request.js` | A button in the bar to request films and shows, see below. Loaded by `glass/glass.js` |
-| `report.js` | "Something's wrong" on the page of a film or episode, see below. Needs the add-on in `quick-updates`, version 1.2. Loaded by `glass/glass.js` |
+| `report.js` | "Report a problem" on the page of a film or episode: fixes damaged files and wrong languages, see below. Needs the add-on in `quick-updates`, version 1.3. Loaded by `glass/glass.js` |
 | `on-the-way.js` | Requested titles fill up while they download, see below. Loaded by `glass/glass.js` |
 | `moonfin/coral_night.theme.json` | The same colours for the Moonfin apps (TV, phone), see below |
 | `extras.js` | Colour choice, search page, quick jump, music colours, see below. Loaded by `glass/glass.js` |
@@ -273,18 +273,29 @@ Jellyfin Enhanced knows one of them; the other goes into the add-on: Dashboard >
   add-on do it with somebody's first request (off by default). Who can't see its libraries, or has a parental limit, gets no switch.
 - Sonarrs and Radarrs that share a download program each need a category of their own there. Otherwise they take away each other's downloads.
 
-##### "Something's wrong" (from version 1.2)
+##### "Report a problem" (from version 1.3)
 
-A small flag on the page of a film or an episode (on a show's page it means the episode that was watched last) asks what is wrong.
+A small flag on the page of a film or an episode (on a show's page it means the episode that was watched last) asks what is wrong,
+and mostly fixes it without you.
 
-- "Won't play or stops": the server reads ten seconds at up to seven places, first where the person stopped. It counts packets and
-  decodes only whole pictures, one report at a time, so it costs little. It says "damaged" only if a place can't be read, is empty or
-  is missing twice in a row, "fine", or "not clear" (slow disk, missing mount). Damage between those places can go unseen.
-- "No sound or wrong language" shows which languages the file has. "Something else" is only passed on.
-- You find all of them in Dashboard > Plugins > Quick Updates. "Done" takes one off the list.
-- The add-on itself never deletes, replaces or searches for a file. Reading is the same as playing, though: a program that streams
-  the files, such as infinidysk, may notice the damage and replace the file if it is set up to do that.
-- The same report by several people is one report. Ten new ones an hour for each person, and nobody can report what they can't see.
+- "It won't play": the server reads ten seconds at up to seven places, first where the person stopped. It counts packets and
+  decodes only whole pictures, one report at a time, so it costs little. The file is "damaged" only if a place can't be read, is empty or
+  is missing twice in a row; then another version is looked for at once. Damage between those places can go unseen, and a slow
+  connection or a device that can't play the format is not the file's fault. "It still won't play" sends it to you.
+- "Wrong language or no sound": a language that the file has starts right away. Otherwise a version in it is found. Offered are English
+  and the title's original language, and in the second language's libraries ("Filme", "Serien") only that one.
+- "Something else" goes to you.
+- Another version comes from the Sonarr or Radarr that the file came from (the paths have to match): the same quality first, never a
+  whole season, a cinema recording or something they refuse for another reason than the file that is there. The old file stays until the
+  new one is downloaded, and its release is blocked afterwards. Up to three versions are tried. A version that would lose
+  the other offered language, which somebody else may watch it in, is only taken if you ask for it.
+- The window shows how far it is and can be closed meanwhile. Everybody who may see the title sees it. It goes on after a restart.
+- What needs you is in Dashboard > Quick Updates, in the sidebar: with buttons for another version, and "Done" to take it off the list.
+  Administrators get a note on the home page, and if you enter a Discord webhook or an ntfy topic there, a message. What fixed itself
+  sends nothing.
+- Limits, except for administrators: three replacements for a title in two weeks, five a day and ten reports an hour for each person.
+  Nobody can report what they can't see.
+- infinidysk may replace a damaged file too if it is set up to do that. Both go through Sonarr and Radarr.
 
 `quick-updates/build.sh 1.0.1.0` builds a new version with Docker. Jellyfin offers it as an update once it is on `main`.
 

@@ -2,9 +2,10 @@
   <div data-role="content"><div class="content-primary">
     <form id="quickUpdatesForm">
       <h1>Quick Updates</h1>
-      <p>Faster updates need no settings: Sonarr and Radarr are taken from Jellyfin Enhanced.</p>
       <h2>Reported films and episodes</h2>
-      <div id="quReports"><p class="fieldDescription">Nothing is reported.</p></div>
+      <div id="quReports"><p class="fieldDescription">No reports.</p></div>
+      <div class="inputContainer" style="margin-top:1.5em"><input is="emby-input" type="url" id="quNotify" label="Send me a message when a report needs me" placeholder="https://ntfy.sh/your-topic" autocomplete="off"><div class="fieldDescription">A Discord webhook or an ntfy topic. Optional: you also get a note inside Jellyfin. Problems that fix themselves send nothing. On ntfy.sh anyone who knows the topic can read it, so pick a long, random name.</div></div>
+      <button is="emby-button" type="button" id="quTry" class="raised"><span>Send a test</span></button> <span id="quTried" role="status"></span>
       <h2>A second Seerr, for another language</h2>
       <p class="fieldDescription">The Request window then gets a switch between the two. Leave the address empty for no switch.</p>
       <div class="inputContainer"><input is="emby-input" type="url" id="quUrl" label="Address" placeholder="http://192.168.1.10:5056" autocomplete="off"><div class="fieldDescription">As the Jellyfin server reaches it.</div></div>
@@ -27,7 +28,7 @@
   <script type="text/javascript">
     (function () {
       var id = '5f0c1f39-0f5b-4b9e-9a5e-3a4d6c0b7e21', page = document.querySelector('#quickUpdatesPage'), $ = function (n) { return page.querySelector('#qu' + n); };
-      var fields = { Url: 'SecondUrl', Key: 'SecondKey', First: 'FirstName', Name: 'SecondName', Mark: 'SecondMark' };
+      var timer = 0, fields = { Notify: 'NotifyUrl', Url: 'SecondUrl', Key: 'SecondKey', First: 'FirstName', Name: 'SecondName', Mark: 'SecondMark' };
       /* One box for each: what is saved, and its name */
       function list(where, saved, all) {
         var on = (saved || '').toLowerCase().split('\n').map(function (n) { return n.trim(); }), box = $(where);
@@ -44,24 +45,49 @@
       }
       function ticked(where) { return [].map.call($(where).querySelectorAll('input:checked'), function (i) { return i.value; }).join('\n'); }
       /* What people reported on the title pages. "Done" only takes it off this list */
-      var KINDS = { play: 'Won\u2019t play or stops', sound: 'Sound or language', other: 'Something else' }, STATES = { checking: 'Being checked', broken: 'Broken', fine: 'The file is fine', unsure: 'Not clear', noted: 'Please look' };
+      var KINDS = { play: 'Won\u2019t play', sound: 'Wrong language or no sound', other: 'Something else' };
+      var STATES = { checking: 'Checking the file', broken: 'File is damaged', fine: 'File looks fine', unsure: 'Check was unclear', insisted: 'Still doesn\u2019t work for them', noted: 'Needs a look' };
+      var SWAPS = { searching: 'Looking for another version', loading: 'Downloading another version', landing: 'Adding it to the library', done: 'Replaced', none: 'No other version found', stuck: 'Replacing it got stuck', lost: 'Not in Sonarr or Radarr' };
+      function post(path, body) { return ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('QuickUpdates/Reports' + path), dataType: 'json', contentType: 'application/json', data: JSON.stringify(body) }); }
+      function button(row, text, act) {
+        var d = document.createElement('div'), b;
+        d.innerHTML = '<button is="emby-button" type="button" class="raised" style="margin:.3em .3em .3em 0"><span></span></button>';
+        b = d.firstChild;
+        b.firstChild.textContent = text;
+        b.addEventListener('click', function () { b.disabled = true; act().then(reports, function (e) { reports(); Dashboard.alert(e && e.status === 409 ? 'This file is in no Sonarr or Radarr, so it has to be replaced by hand.' : 'That did not work. Try again.'); }); });
+        row.appendChild(b);
+      }
       function reports() {
+        clearTimeout(timer);
         ApiClient.getJSON(ApiClient.getUrl('QuickUpdates/Reports')).then(function (all) {
-          var box = $('Reports');
-          if (!all.length) { box.innerHTML = '<p class="fieldDescription">Nothing is reported.</p>'; return; }
+          var box = $('Reports'), busy = false;
+          if (!all.length) { box.innerHTML = '<p class="fieldDescription">No reports.</p>'; return; }
           box.textContent = '';
-          all.forEach(function (r) {
-            var row = document.createElement('div');
-            row.className = 'listItem listItem-border';
-            row.innerHTML = '<div class="listItemBody two-line"><a is="emby-linkbutton" class="button-link listItemBodyText"></a><div class="listItemBodyText secondary"></div></div><button is="emby-button" type="button" class="raised"><span>Done</span></button>';
+          all.sort(function (a, b) { return b.Needs - a.Needs; }).forEach(function (r) {
+            var row = document.createElement('div'), s = r.Swap, going = s && /^(searching|loading|landing)$/.test(s.State), does;
+            busy = busy || going || r.State === 'checking';
+            row.className = 'listItem-border';
+            row.style.padding = '.8em 0';
+            row.innerHTML = '<a is="emby-linkbutton" class="button-link" style="font-weight:600;text-align:start"></a><div class="secondary" style="margin:.3em 0;overflow-wrap:anywhere"></div><div></div>';
             row.querySelector('a').textContent = r.Title;
             row.querySelector('a').href = '#/details?id=' + r.Item;
-            row.querySelector('.secondary').textContent = [KINDS[r.Kind], STATES[r.State], r.Detail, r.People.join(', '), new Date(r.At).toLocaleString()].filter(Boolean).join(' \u00b7 ');
-            row.querySelector('button').addEventListener('click', function () { ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('QuickUpdates/Reports/' + r.Id) }).then(reports, reports); });
+            row.querySelector('.secondary').textContent = [KINDS[r.Kind], s ? SWAPS[s.State] + (s.Want ? ' in ' + s.Want : '') + (s.State === 'loading' ? ' (' + Math.round(s.Progress) + '%)' : '') : STATES[r.State], going || s && s.State === 'done' ? s.Title : r.Detail, r.People.join(', '), new Date(r.At).toLocaleString()].filter(Boolean).join(' \u00b7 ');
+            does = row.lastChild;
+            if (!going && r.State !== 'checking') {
+              if (r.Kind === 'sound') r.Choices.filter(function (c) { return c.Own; }).forEach(function (c) { button(does, 'Find it in ' + c.Name, function () { return post('/' + r.Id + '/Swap', { Language: c.Name }); }); });
+              else button(does, 'Find another version', function () { return post('/' + r.Id + '/Swap', { Language: '' }); });
+              button(does, 'Done', function () { return ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('QuickUpdates/Reports/' + r.Id) }); });
+            }
             box.appendChild(row);
           });
+          if (busy && page.isConnected && !page.classList.contains('hide')) timer = setTimeout(reports, 4000);
         }, function () { $('Reports').textContent = 'The reports could not be read. Reload the page.'; });
       }
+      page.addEventListener('pagehide', function () { clearTimeout(timer); });
+      $('Try').addEventListener('click', function () {
+        $('Tried').textContent = 'Sending…';
+        post('/Test', { Language: $('Notify').value }).then(function (r) { $('Tried').textContent = r.Works ? 'Sent. Save to keep it.' : 'That address did not take the message.'; }, function () { $('Tried').textContent = 'That did not work. Try again.'; });
+      });
       page.addEventListener('pageshow', function () {
         reports();
         Dashboard.showLoadingMsg();

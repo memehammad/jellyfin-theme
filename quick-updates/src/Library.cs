@@ -61,7 +61,7 @@ public sealed class Library(ILibraryManager library, IFileSystem files, ILogger<
     }
 
     /// <summary>The file as Jellyfin sees it, and the library folder it is in. Sonarr and Radarr often know the same folder by another name.</summary>
-    private (string Path, string Root)? Find(string arrPath, (string Jellyfin, string Arr)[] maps)
+    internal (string Path, string Root)? Find(string arrPath, (string Jellyfin, string Arr)[] maps)
     {
         var roots = library.GetVirtualFolders().SelectMany(v => v.Locations ?? []).Select(r => r.TrimEnd('/', '\\')).Where(r => r.Length > 0).OrderByDescending(r => r.Length).ToArray();
         var name = arrPath.Replace('\\', '/');
