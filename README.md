@@ -315,7 +315,7 @@ and mostly fixes it without you.
 
 ##### "Invite a friend" (from version 1.5)
 
-In the menu behind everybody's picture, and on wide screens also a small button in the bar while there are invites left. It makes a
+A button in the top bar while there are invites left, and an entry in the menu behind everybody's picture. It makes a
 link that works once, for seven days. The friend opens it, picks a name and a password, and is signed in. TVs don't have it.
 
 - Everybody has three places, administrators as many as they like. An open link takes a place, and so does a friend whose account
