@@ -76,6 +76,13 @@
         var m = Math.max(1, Math.round(ticks / 6e8));
         return (m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '')) + ' left';
     }
+    /* For request.js: whether there is something, as soon as that is known. After a few visits it stands above the bar at the
+       top of the home page, where the large request button was (jf-go-on) */
+    function tell(item) {
+        root.dataset.jfNext = item ? 'yes' : 'no';
+        window.dispatchEvent(new Event('jf-next'));
+        look();
+    }
     function askResume() {
         var a = window.ApiClient, user = a.getCurrentUserId();
         asked = Date.now();
@@ -85,6 +92,7 @@
         }).then(function (item) {
             next = item || null;
             resume.hidden = !item;
+            tell(item);
             if (!item) return;
             var at = item.UserData && item.UserData.PlaybackPositionTicks || 0, episode = item.Type === 'Episode';
             var number = episode && item.IndexNumber != null ? 'S' + item.ParentIndexNumber + ':E' + item.IndexNumber : '';
@@ -95,15 +103,18 @@
             resume.toggleAttribute('data-started', at > 0);
             var tag = episode && item.SeriesPrimaryImageTag || item.ImageTags && item.ImageTags.Primary, of = episode && item.SeriesPrimaryImageTag ? item.SeriesId : item.Id;
             resume.firstChild.style.backgroundImage = tag ? 'url("' + a.getUrl('Items/' + of + '/Images/Primary', { fillHeight: 120, quality: 90, tag: tag }) + '")' : '';
-        }, function () { resume.hidden = true; });
+        }, function () { resume.hidden = true; next = null; tell(); });
     }
     /* Opens the title and presses its Play (or Resume) there: the player cannot be reached from outside */
     function play() {
         if (!next) return;
-        var id = next.Id, since = Date.now();
+        var id = next.Id, since = Date.now(), arrived = false;
         location.hash = '#/details?id=' + id + '&serverId=' + (next.ServerId || window.ApiClient.serverId());
         (function wait() {
-            if (Date.now() - since > 8000 || location.hash.indexOf(id) < 0) return;
+            /* (moves.js lets the address change a moment later) */
+            var there = location.hash.indexOf(id) >= 0;
+            if (Date.now() - since > 8000 || (!there && (arrived || Date.now() - since > 2000))) return;
+            arrived = arrived || there;
             /* (The page can still hold the title it showed before: its heart tells whose it is) */
             var p = document.querySelector('#itemDetailPage:not(.hide)'), whose = p && p.querySelector('.mainDetailButtons .btnUserRating');
             var b = whose && whose.dataset.id === id && [].find.call(p.querySelectorAll('.mainDetailButtons .btnPlay'), function (x) { return x.offsetWidth; });

@@ -225,6 +225,7 @@ words. On the home page it is large and filled, everywhere else a small plus. On
 page is scrolled, and opens up again at the top. On computers a small hint points at it on the very first visit. It opens a panel that searches Seerr, shows what is popular
 there, and lists the user's own requests. A film is requested with one press, a show asks which seasons. What the library
 already has shows "Watch" instead. `glass.js` loads it, so there is nothing to add in Jellyfin.
+On phones its place goes to what was being watched last after three visits, and the button is the plus from the start. With nothing to go on with, it stays large.
 
 The window stays open after a request, for more. A bar at its bottom (on TVs beside the search) collects what was requested: the
 poster flies in, and it says which library the title is in and how far its download is. "Show" closes the window and goes to the

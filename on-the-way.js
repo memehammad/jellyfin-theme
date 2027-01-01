@@ -791,7 +791,8 @@
         location.hash = at + '&serverId=' + window.ApiClient.serverId();
         var wait = setInterval(function () {
             var b = document.querySelector('.itemDetailPage:not(.hide) .mainDetailButtons .btnPlay:not(.hide)');
-            if (Date.now() > until || location.hash.indexOf(at) !== 0) { clearInterval(wait); return; }
+            /* (moves.js lets the address change a moment later) */
+            if (Date.now() > until || (location.hash.indexOf(at) !== 0 && Date.now() > until - 6000)) { clearInterval(wait); return; }
             /* (The page is kept between titles: only once it shows this one) */
             var name = document.querySelector('.itemDetailPage:not(.hide) .itemName');
             if (!b || !name || !b.offsetWidth || !name.textContent || name.textContent === old) return;

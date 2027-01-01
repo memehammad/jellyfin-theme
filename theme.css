@@ -4452,6 +4452,65 @@ html:not(.jf-dock-folded) .jf-nowhere .jf-dock-tab.jf-on {
     }
 }
 
+/* At the top of the home page it stands above the bar, as wide as that, and moves down into the folded bar with the first
+   scroll. (jf-go-on, from request.js: once the large request button has been there for a few visits) */
+html.jf-go-on .jf-dock-resume {
+    transition: opacity .2s, transform .46s cubic-bezier(.3, .9, .25, 1), width .46s cubic-bezier(.3, .9, .25, 1), visibility 0s .2s;
+}
+
+html.jf-go-on.jf-dock-more:not(.jf-dock-folded, .jf-dock-down) .jf-dock-bar:not(.jf-sheet-open) .jf-dock-resume {
+    width: 100%;
+    opacity: 1;
+    visibility: visible;
+    transform: translate(calc(-1 * var(--dock-h) - 8px), calc(-1 * var(--dock-h) - 10px));
+    transition: opacity .25s, transform .46s cubic-bezier(.3, .9, .25, 1), width .46s cubic-bezier(.3, .9, .25, 1), visibility 0s;
+    pointer-events: auto;
+}
+
+html.jf-go-on.jf-dock-folded.jf-dock-more .jf-dock-resume {
+    transition: opacity .2s, transform .46s cubic-bezier(.3, .9, .25, 1), width .46s cubic-bezier(.3, .9, .25, 1), visibility 0s;
+}
+
+/* There its arrow is a button at the end. Folded, it is back on the picture: it fades in at either place */
+html.jf-go-on.jf-dock-more:not(.jf-dock-folded, .jf-dock-down) .jf-dock-resume > .material-icons {
+    position: absolute;
+    right: 7px;
+    left: auto;
+    width: calc(var(--dock-h) - 14px);
+    height: calc(var(--dock-h) - 14px);
+    border-radius: 50%;
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+    line-height: calc(var(--dock-h) - 14px);
+    text-align: center;
+    text-shadow: none;
+    animation: jf-go-on-top .32s .1s backwards;
+}
+
+html.jf-go-on.jf-dock-folded .jf-dock-resume > .material-icons {
+    animation: jf-go-on-bar .32s .1s backwards;
+}
+
+@keyframes jf-go-on-top {
+    from { opacity: 0; transform: scale(.6); }
+}
+
+@keyframes jf-go-on-bar {
+    from { opacity: 0; transform: scale(.6); }
+}
+
+html.jf-go-on.jf-dock-more:not(.jf-dock-folded, .jf-dock-down) .jf-dock-resume > i {
+    box-shadow: none;
+}
+
+html.jf-go-on.jf-dock-more:not(.jf-dock-folded, .jf-dock-down) .jf-dock-resume > .jf-dock-what {
+    margin-right: calc(var(--dock-h) - 8px);
+}
+
+html.jf-go-on.jf-dock-more:not(.jf-dock-folded, .jf-dock-down) .jf-dock-resume > em {
+    right: calc(var(--dock-h) + 6px);
+}
+
 .jf-dock-resume:active {
     background: rgb(52, 52, 72);
 }
@@ -4663,7 +4722,9 @@ body:has(> .jf-waiting) > .docspinner {
 @media (prefers-reduced-motion: reduce) {
     .jf-skip > i,
     .jf-waiting *,
-    .jf-dock-resume {
+    .jf-dock-resume,
+    html[class] .jf-dock-bar .jf-dock-resume,
+    html[class] .jf-dock-bar .jf-dock-resume > .material-icons {
         animation: none !important;
         transition: none !important;
     }
