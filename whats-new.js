@@ -14,8 +14,8 @@
     /* (%flag: the button's own symbol) */
     var NEWS = [
         { when: function () { return see('.jf-request-first, .jf-request-nav'); },
-            en: 'I’ve been working on this a lot lately. When you request something now, it’s usually there within seconds or a few minutes. You’ll see a little note when it’s ready.',
-            de: 'Ich habe in letzter Zeit viel hieran gearbeitet. Wenn du dir jetzt etwas wünschst, ist es meistens in Sekunden oder ein paar Minuten da. Du siehst dann einen kleinen Hinweis.' },
+            en: 'I’ve been working on this a lot lately. You can request films and shows right here now, no need to go to Seerr anymore. They’re usually there within seconds or a few minutes, and you’ll see a little note when they’re ready.',
+            de: 'Ich habe in letzter Zeit viel hieran gearbeitet. Filme und Serien kannst du dir jetzt direkt hier wünschen, Seerr brauchst du dafür nicht mehr. Meistens sind sie in Sekunden oder ein paar Minuten da, und du siehst dann einen kleinen Hinweis.' },
         /* (Both come with the add-on, as the button does) */
         { when: function () { return see('.jf-picks, .jf-invite-strip'); },
             en: 'If a video won’t play or is in the wrong language, press %flag on its page. That usually fixes it.',
