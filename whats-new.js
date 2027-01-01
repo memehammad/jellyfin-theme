@@ -11,20 +11,19 @@
     var ID = '2027-01', UNTIL = Date.UTC(2027, 0, 16);   // (after that it is no news, also not in a browser that never showed it)
     /* A message to friends, not a list of changes: short and loose, as one would text them */
     var HELLO = { en: 'Happy new year %s! :)', de: 'Frohes neues Jahr %s! :)' }, DONE = { en: 'Nice', de: 'Cool' };
-    /* (%flag: the button's own symbol. more: in the same paragraph) */
+    /* (%flag: the button's own symbol) */
     var NEWS = [
         { when: function () { return see('.jf-request-first, .jf-request-nav'); },
-            en: 'I’ve been working on this a lot lately. When you request something now, it’s usually there within seconds or a few minutes.',
-            de: 'Ich habe in letzter Zeit viel hieran gearbeitet. Wenn du dir jetzt etwas wünschst, ist es meistens in Sekunden oder ein paar Minuten da.' },
-        { when: function () { return see('.jf-picks'); },
-            en: 'There are also film picks on the home page, with new ones every Friday.',
-            de: 'Auf der Startseite gibt es jetzt auch Filmtipps, jeden Freitag neue.' },
-        { when: function () { return see('.jf-picks, .jf-invite-strip'); }, more: true,
-            en: 'And if a video doesn’t work, press %flag on its page to let me know.',
-            de: 'Und wenn ein Video nicht läuft, drück auf seiner Seite auf %flag, dann weiß ich Bescheid.' },
+            en: 'I’ve been working on this a lot lately. When you request something now, it’s usually there within seconds or a few minutes. You’ll see a little note when it’s ready.',
+            de: 'Ich habe in letzter Zeit viel hieran gearbeitet. Wenn du dir jetzt etwas wünschst, ist es meistens in Sekunden oder ein paar Minuten da. Du siehst dann einen kleinen Hinweis.' },
+        /* (Both come with the add-on, as the button does) */
+        { when: function () { return see('.jf-picks, .jf-invite-strip'); },
+            en: 'If a video won’t play or is in the wrong language, press %flag on its page. That usually fixes it.',
+            de: 'Wenn ein Video nicht läuft oder die falsche Sprache hat, drück auf seiner Seite auf %flag. Das hilft meistens.' },
+        /* (Only people who may invite have the strip) */
         { when: function () { return see('.jf-invite-strip'); },
-            en: 'You can invite friends now too, as long as you trust them :)',
-            de: 'Freunde einladen kannst du jetzt auch, solange du ihnen vertraust :)' }
+            en: 'And feel free to invite friends you trust, no need to ask me first :)',
+            de: 'Und lad gern Freunde ein, denen du vertraust. Du musst mich nicht vorher fragen :)' }
     ];
     if (Date.now() > UNTIL) return;
 
@@ -56,8 +55,8 @@
         var me = el('dialog', 'jf-news'), l = lang(), token = 'n' + Date.now();
         var title = me.appendChild(el('h2', '', HELLO[l].replace('%s', function () { return name; })));
         list.forEach(function (n) {
-            var p = n.more && me.lastChild !== title ? me.lastChild : me.appendChild(el('p')), parts = n[l].split('%flag');
-            p.append((p.firstChild ? ' ' : '') + parts[0]);
+            var p = me.appendChild(el('p')), parts = n[l].split('%flag');
+            p.append(parts[0]);
             if (parts.length < 2) return;
             var sign = p.appendChild(el('span', 'material-icons flag'));
             sign.setAttribute('role', 'img');
