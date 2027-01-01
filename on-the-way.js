@@ -72,6 +72,41 @@
         }
         return secondAsked;
     }
+    /* What a title will look like in the library (add-on 1.5.5.0): its poster there, its logo, its text. Asked once per visit */
+    var looks = {};
+    function lookOf(type, id, two) {
+        var k = type + id + !!two;
+        return looks[k] = looks[k] || fromAddOn('Look/' + type + '/' + id + (two ? '?theirs=true' : '')).then(function (l) {
+            ['Poster', 'Logo'].forEach(function (p) { if (l && l[p]) l[p] = window.ApiClient.getUrl('QuickUpdates/Look/Picture/' + l[p]); });
+            return l || null;
+        }, function () { return null; });
+    }
+    /* Its poster from the library's own provider. Seerr's stands there until it has loaded */
+    function dressUp(t) {
+        if (t.faced || !quick) return;
+        Object.defineProperty(t, 'faced', { value: true });     /* (for this visit: not kept) */
+        lookOf(t.type, t.id, t.two).then(function (l) {
+            if (!l || !l.Poster || l.Poster === t.face) return;
+            var img = new Image();
+            img.onload = function () {
+                var old = t.face || t.poster;
+                t.face = l.Poster;
+                keep();
+                views.forEach(function (v) {
+                    if (v.key !== key(t)) return;
+                    if (v.poster) v.poster = t.face;
+                    if (!old) return;
+                    [].forEach.call(v.box ? v.box.querySelectorAll('img') : [], function (i) {
+                        i.src = t.face;
+                        if (i.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) i.animate([{ opacity: .2 }, {}], { duration: 450, easing: 'ease-out' });
+                    });
+                });
+                if (!old) draw();
+            };
+            img.src = l.Poster;
+        });
+    }
+    function posterSrc(t) { return t.face || t.poster; }
     function isTheirs(id) { return !!second && !!id && second.Libraries.indexOf(id.replace(/-/g, '').toLowerCase()) >= 0; }
     function all() { return Object.keys(titles).map(function (k) { return titles[k]; }); }
     /* Not out yet. Some versions of the plugin say so of every film without a date for discs, however old */
@@ -474,10 +509,14 @@
     }
 
     /* ---------- a poster that fills up. Only moved and faded, so it costs next to nothing ---------- */
-    function picture(src) {
+    function picture(src, t) {
         var img = el('img');
         img.alt = '';
-        img.onerror = function () { img.remove(); };
+        /* (The add-on forgets its pictures when the server starts again) */
+        img.onerror = function () {
+            if (t.face && img.src === t.face) delete t.face;
+            if (t.poster && img.getAttribute('src') !== t.poster) img.src = t.poster; else img.remove();
+        };
         img.src = src;
         return img;
     }
@@ -486,14 +525,14 @@
         box.setAttribute('aria-hidden', 'true');
         box.appendChild(el('span', 'material-icons ' + (t.type === 'tv' ? 'tv' : 'movie'))).setAttribute('aria-hidden', 'true');
         var level = null, hold = null;
-        if (t.poster) {
-            box.appendChild(picture(t.poster)).className = 'jf-way-dim';
+        if (posterSrc(t)) {
+            box.appendChild(picture(posterSrc(t), t)).className = 'jf-way-dim';
             level = box.appendChild(el('span', 'jf-way-level'));
             level.appendChild(el('span', 'jf-way-back'));
             hold = level.appendChild(el('span', 'jf-way-wave')).appendChild(el('span', 'jf-way-hold')).appendChild(el('span', 'jf-way-still'));
-            hold.appendChild(picture(t.poster));
+            hold.appendChild(picture(posterSrc(t), t));
         }
-        if (t.poster) box.appendChild(el('span', 'jf-way-lens')).appendChild(el('span')).appendChild(picture(t.poster));
+        if (posterSrc(t)) box.appendChild(el('span', 'jf-way-lens')).appendChild(el('span')).appendChild(picture(posterSrc(t), t));
         box.appendChild(el('span', 'jf-way-light'));
         if (t.two) box.appendChild(el('span', 'jf-way-mark', second ? second.Mark : ''));
         var number = box.appendChild(el('span', 'jf-way-number')), digits = number.appendChild(el('b'));
@@ -566,7 +605,7 @@
         v.note = box.appendChild(el('div', 'cardText cardTextCentered cardText-secondary jf-way-note'));
         v.key = b.dataset.key = key(t);
         v.into = b;
-        v.poster = t.poster;
+        v.poster = posterSrc(t);
         function press(e) {
             /* Not for the row behind, which would look for a title of Jellyfin's */
             e.stopPropagation();
@@ -698,7 +737,7 @@
                 if (twin) twins.push(twin);
                 var c = own[k], v = c && views.filter(function (x) { return x.into === c; })[0];
                 /* Its picture came later */
-                if (!v || v.poster !== t.poster) { if (c) c.remove(); c = own[k] = card(t, spot.shape); }
+                if (!v || v.poster !== posterSrc(t)) { if (c) c.remove(); c = own[k] = card(t, spot.shape); }
                 used[k] = true;
                 if (next !== undefined) { line.push({ card: c, next: next }); return; }
                 if (c.parentNode !== spot.box) put(spot.box, c, spot.box.children[at] || null, coming[c.dataset.key]);
@@ -889,6 +928,7 @@
             v.drawn = v.into.isConnected;
             if (!t) { if (v.change) { v.box.remove(); v.into = v.box; } return; }
             if (none(t)) dates(t);
+            dressUp(t);
             if (v.pill) { pourPill(v, t); return; }
             pour(v, t);
             var text = words(t), many = t.queue && t.queue.all > 1 && t.state === 'loading' ? ' · ' + t.queue.done + '/' + t.queue.all : '';
@@ -1005,6 +1045,7 @@
         attach: attach,
         draw: function () { if (user()) draw(); },
         early: early,
+        look: lookOf,
         /* (Somebody without it is asked about again each time the Request window opens: it may have been set up meanwhile) */
         other: function () { read(); if (settled && !second) secondAsked = null; return other(); },
         get: function (type, id, two) {

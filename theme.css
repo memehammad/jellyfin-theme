@@ -11576,14 +11576,28 @@ button.card.jf-way {
     text-align: center;
 }
 
-.layout-mobile .je-more-info-modal .title.jf-logo {
-    width: min(25em, 88vw);
+.layout-mobile .je-more-info-modal .title.title.jf-logo {
+    width: min(400px, 88vw);
     height: 11rem;
     margin: max(133px - var(--pic), 77px - 17rem) 0 15px;
+    font-size: 0;
 }
 
 .layout-mobile .je-more-info-modal .title > img {
     object-position: center bottom;
+}
+
+.je-more-info-modal .jf-original {
+    margin: 0 0 .5em;
+    color: #fff;
+    font-size: 1.35em;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.layout-mobile .je-more-info-modal .jf-original {
+    margin: 0 0 .6em;
+    text-align: center;
 }
 
 .layout-mobile .je-more-info-modal .meta-info.meta-info {
