@@ -20,9 +20,16 @@ tap 'class="android.widget.EditText"'; key 123; adb shell input keyevent $(print
 adb shell input text $U; sleep 2; shot typed; ui typed
 key 66; sleep 4; ui after
 grep -q 'class="android.widget.EditText"' $O/$A-after.xml && tap 'text="[Cc][Oo][Nn][Nn][Ee][Cc][Tt]"'
-sleep 45; shot home; ui home; front || echo "NOT IN FRONT"; start
-key 20; shot down1; key 20; shot down2; key 20; shot down3; key 22 22; shot right
-key 23; sleep 12; shot opened; key 23; sleep 20; shot playing; key 20; sleep 1; shot controls; sleep 15; shot playing2
-key 4; sleep 5; shot back; key 4; sleep 6; shot back2; key 19 19 19; shot top; key 22 23; sleep 10; shot tab
+sleep 25; shot home; ui home; front || echo "NOT IN FRONT"; start
+# The first film of Continue Watching: its page, play, pause, skip, back
+[ $A = tvplus ] && key 4; sleep 2; front || start; key 20; shot row; key 23; sleep 12; shot title; key 23; sleep 20; shot playing
+media(){ echo "$(date -u +%T) MEDIA $1 $(adb shell dumpsys media_session | grep -E 'state=PlaybackState|active=' | tr -s ' \n' ' ' | cut -c1-400) | $(adb shell dumpsys audio | grep -c 'state:started')" >> /tmp/w/proxy.log; }
+media playing; sleep 10; shot playing2; media later; key 23; sleep 2; shot pressed; media pressed; key 23 22 22; sleep 6; shot skipped; media skipped
+key 4; sleep 3; shot back; key 4; sleep 6; shot back2; front && echo "$(date -u +%T) STILL OPEN" >> /tmp/w/proxy.log
 adb logcat -d -v brief > $O/$A-log.txt; cp /tmp/w/proxy.log $O/$A-requests.txt
 grep -c PAGE-STATE $O/$A-requests.txt
+# A short report that can be read without the download
+rep(){ echo "::notice title=$A $1::$(tail -c 30000 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"; }
+grep -E 'KEY|SHOT|MEDIA|PAGE|STILL' $O/$A-requests.txt | sed 's/,"ua".*//' | cut -c1-420 | rep steps
+grep -E 'Playing|PlaybackInfo|/[Vv]ideos/| [45][0-9][0-9] ' $O/$A-requests.txt | grep -v PAGE | cut -c1-230 | rep requests
+grep -aiE 'FATAL|AndroidRuntime|ExoPlay|MediaCodec.*(error|fail)|CONSOLE.*(rror|fail)' $O/$A-log.txt | cut -c1-260 | tail -60 | rep log

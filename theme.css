@@ -5196,6 +5196,11 @@ html.jf-glass.jf-dock :is(.jf-dock-tabs, .jf-dock-search, .jf-request-nav, .appf
     backdrop-filter: blur(5px);
 }
 
+/* Some TV apps draw their own ring around the poster as well: one is enough */
+.layout-tv .card.card:is(:focus, :focus-within) .cardScalable.cardScalable {
+    outline: none !important;
+}
+
 .layout-tv .missingIndicator,
 .layout-tv .unairedIndicator,
 .layout-tv .detailTable,
