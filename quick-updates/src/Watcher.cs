@@ -21,6 +21,8 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
     private static readonly TimeSpan Interest = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan Stale = TimeSpan.FromSeconds(30);
     private readonly HttpClient _http = new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }) { Timeout = TimeSpan.FromSeconds(15) };
+    /// <summary>A search asks every indexer, which can take minutes.</summary>
+    private readonly HttpClient _slow = new() { Timeout = TimeSpan.FromMinutes(4) };
     private readonly Dictionary<string, Service> _services = [];
     private long _asked = -(long)Interest.TotalMilliseconds, _library;
     private volatile bool _on;
@@ -28,6 +30,9 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
     private Task<HashSet<string>>? _others;
     private long _othersAt = long.MinValue / 2;
     private volatile IReadOnlyList<Download> _downloads = [];
+
+    /// <summary>Every Sonarr and Radarr there is.</summary>
+    internal IReadOnlyList<Service> Services { get; private set; } = [];
 
     private bool Watched => Environment.TickCount64 - Interlocked.Read(ref _asked) < Interest.TotalMilliseconds;
 
@@ -41,6 +46,7 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
     public override void Dispose()
     {
         _http.Dispose();
+        _slow.Dispose();
         base.Dispose();
     }
 
@@ -107,6 +113,7 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
         }
 
         foreach (var id in _services.Keys.Where(k => !now.Contains(k)).ToArray()) _services.Remove(id);
+        if (Services.Count != _services.Count || !Services.SequenceEqual(_services.Values)) Services = _services.Values.ToList();
     }
 
     private async Task LookAsync(Service service, bool watched, CancellationToken ct)
@@ -130,14 +137,15 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
         }
     }
 
-    private async Task<JsonElement> SendAsync(Service service, HttpMethod method, string path, object? body, CancellationToken ct)
+    internal async Task<JsonElement> SendAsync(Service service, HttpMethod method, string path, object? body, CancellationToken ct, bool slow = false)
     {
         using var ask = new HttpRequestMessage(method, service.Url + "/api/v3/" + path);
         ask.Headers.Add("X-Api-Key", service.Key);
         if (body != null) ask.Content = JsonContent.Create(body);
-        using var answer = await _http.SendAsync(ask, ct).ConfigureAwait(false);
+        using var answer = await (slow ? _slow : _http).SendAsync(ask, ct).ConfigureAwait(false);
         answer.EnsureSuccessStatusCode();
-        return await answer.Content.ReadFromJsonAsync<JsonElement>(ct).ConfigureAwait(false);
+        var text = await answer.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        return text.Length > 0 ? JsonSerializer.Deserialize<JsonElement>(text) : default;
     }
 
     /// <summary>What is being downloaded, after Sonarr or Radarr has looked again.</summary>
@@ -243,11 +251,11 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
         _ => "Queued",
     };
 
-    private static int? Number(JsonElement of, string name) => of.TryGetProperty(name, out var value) && value.TryGetInt32(out var number) ? number : null;
+    internal static int? Number(JsonElement of, string name) => of.ValueKind == JsonValueKind.Object && of.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : null;
 
-    private static string Text(JsonElement of, string name) => of.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : string.Empty;
+    internal static string Text(JsonElement of, string name) => of.ValueKind == JsonValueKind.Object && of.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : string.Empty;
 
-    private sealed class Service(string kind, string name, string url, string key, string maps)
+    internal sealed class Service(string kind, string name, string url, string key, string maps)
     {
         public string Kind { get; } = kind;
 

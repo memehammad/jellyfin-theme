@@ -8,12 +8,12 @@
     "category": "General",
     "versions": [
       {
-        "version": "1.2.0.0",
+        "version": "1.3.0.0",
         "changelog": "",
         "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://memehammad.github.io/jellyfin-theme/quick-updates/quick-updates_1.2.0.0.zip",
-        "checksum": "d309caae8f4a0e42e142a6ca693af6fd",
-        "timestamp": "2026-12-31T22:30:09Z"
+        "sourceUrl": "https://memehammad.github.io/jellyfin-theme/quick-updates/quick-updates_1.3.0.0.zip",
+        "checksum": "42efe5f43c5944867a1267abf4d92bdc",
+        "timestamp": "2027-01-01T10:19:15Z"
       }
     ]
   }

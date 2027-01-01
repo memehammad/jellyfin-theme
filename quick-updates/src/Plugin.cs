@@ -25,7 +25,7 @@ public sealed class Plugin : BasePlugin<Settings>, IHasWebPages
 
     public override string Description => "Shows downloads and new films and shows within seconds.";
 
-    public IEnumerable<PluginPageInfo> GetPages() => [new() { Name = Name, EmbeddedResourcePath = "QuickUpdates.settings.html" }];
+    public IEnumerable<PluginPageInfo> GetPages() => [new() { Name = Name, DisplayName = Name, EmbeddedResourcePath = "QuickUpdates.settings.html", EnableInMainMenu = true, MenuSection = "server", MenuIcon = "flag" }];
 }
 
 public sealed class Registrator : IPluginServiceRegistrator
@@ -37,6 +37,10 @@ public sealed class Registrator : IPluginServiceRegistrator
         services.AddSingleton<Watcher>();
         services.AddSingleton<Reports>();
         services.AddHostedService(p => p.GetRequiredService<Reports>());
+        services.AddSingleton<Teller>();
+        services.AddHostedService(p => p.GetRequiredService<Teller>());
+        services.AddSingleton<Mender>();
+        services.AddHostedService(p => p.GetRequiredService<Mender>());
         services.AddHostedService(p => p.GetRequiredService<Watcher>());
     }
 }

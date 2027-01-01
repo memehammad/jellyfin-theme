@@ -36,23 +36,114 @@ public sealed class Report
     /// <summary>The languages of the sound.</summary>
     public string[] Sound { get; set; } = [];
 
+    /// <summary>The languages that it could be in, for "sound".</summary>
+    public List<Choice> Choices { get; set; } = [];
+
+    /// <summary>Whether another version can be looked for: it came from a Sonarr or Radarr.</summary>
+    public bool Can { get; set; }
+
+    /// <summary>The way to another version, if there is one.</summary>
+    public Swap? Swap { get; set; }
+
+    /// <summary>Every time one was looked for.</summary>
+    public List<Past> Past { get; set; } = [];
+
+    /// <summary>Whether the server's owner has been told.</summary>
+    public bool Told { get; set; }
+
     public List<Guid> People { get; set; } = [];
+
+    /// <summary>Whether somebody has to do something: nothing is going on, and it is not solved.</summary>
+    internal bool Needs => State switch
+    {
+        "checking" or "fine" => false,
+        _ when Swap is { Over: false } or { State: "done" } => false,
+        _ when Swap is { Over: true } => true,
+        "noted" when Kind == "sound" => !Can && !Choices.Exists(c => c.Has && c.Own),
+        _ => true,
+    };
 
     public DateTime At { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>A language, and the number of its track in the file. Own: one that the title should have, not just one that the file has too.</summary>
+public sealed record Choice(string Name, string Code, bool Has, int? Index, bool Own);
+
+/// <summary>Somebody had another version looked for.</summary>
+public sealed record Past(DateTime At, Guid By, string Key);
+
 /// <summary>
-/// Takes reports and looks at the files, one at a time. It only ever reads: no file is deleted, replaced or searched for
-/// here. (Reading is what playing does too, so a program that streams the files may notice the damage by itself.)
+/// Takes reports and looks at the files, one at a time. Here files are only read; Mender gets other versions. (Reading is what playing does too, so a program that streams the files may notice the damage by itself.)
 /// </summary>
 public sealed class Reports(IMediaEncoder encoder, IMediaSourceManager sources, IUserManager users, IUserDataManager seen, ILogger<Reports> logger) : BackgroundService
 {
-    private const int Most = 200, PerHour = 10;
+    private const int Most = 200, PerHour = 10, PerTitle = 3, PerDay = 5;
     private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(30), Patience = TimeSpan.FromSeconds(25);
     private readonly object _lock = new();
     private readonly Channel<(Guid Report, string Path, long[] Points, bool Whole)> _work = Channel.CreateUnbounded<(Guid, string, long[], bool)>();
     private readonly ConcurrentDictionary<Guid, List<DateTime>> _asked = new();
     private List<Report>? _all;
+
+    /// <summary>What happens with a file that turned out to be broken. Set by Mender.</summary>
+    internal Func<Report, CancellationToken, Task<string>>? Broken { get; set; }
+
+    /// <summary>The reports for which another version is on its way.</summary>
+    internal List<Report> Open()
+    {
+        lock (_lock) return Load().Where(r => r.Swap is { Over: false }).Select(Copy).ToList();
+    }
+
+    internal Report? For(Guid item)
+    {
+        lock (_lock) return Load().Find(r => r.Item == item && r.Swap is { Over: false }) is { } r ? Copy(r) : null;
+    }
+
+    /// <summary>How far the swap is.</summary>
+    internal void Keep(Guid id, Swap swap)
+    {
+        lock (_lock)
+        {
+            if (Load().Find(r => r.Id == id) is not { } report) return;
+            var same = report.Swap is { } s && s.State == swap.State && s.Tried.Count == swap.Tried.Count && s.Step == swap.Step;
+            report.Swap = swap.Copy();
+            if (swap.New != Guid.Empty) report.Item = swap.New;
+            if (!same) Save();
+        }
+    }
+
+    /// <summary>Starts a swap, unless one is going on or there were too many. Says why not.</summary>
+    internal string? Start(Guid id, Swap swap, bool owner)
+    {
+        lock (_lock)
+        {
+            var all = Load();
+            if (all.Find(r => r.Id == id) is not { } report) return "gone";
+            if (all.Exists(r => r.Swap is { Over: false } s && s.Key == swap.Key)) return null;
+            if (!owner)
+            {
+                var past = all.SelectMany(r => r.Past).ToList();
+                if (past.Count(p => p.Key == swap.Key && DateTime.UtcNow - p.At < TimeSpan.FromDays(14)) >= PerTitle) return "title";
+                if (past.Count(p => p.By == swap.By && DateTime.UtcNow - p.At < TimeSpan.FromDays(1)) >= PerDay) return "person";
+            }
+
+            report.Swap = swap.Copy();
+            report.Told = false;
+            report.Past.RemoveAll(p => DateTime.UtcNow - p.At > TimeSpan.FromDays(14));
+            report.Past.Add(new(DateTime.UtcNow, swap.By, swap.Key));
+            Save();
+            return null;
+        }
+    }
+
+    internal void Set(Guid id, Action<Report> change)
+    {
+        lock (_lock)
+        {
+            if (Load().Find(r => r.Id == id) is not { } report) return;
+            change(report);
+            Save();
+        }
+    }
 
     private static string? Store => Plugin.Instance is { } p ? Path.Combine(p.DataFolderPath, "reports.json") : null;
 
@@ -83,11 +174,12 @@ public sealed class Reports(IMediaEncoder encoder, IMediaSourceManager sources, 
         lock (_lock)
         {
             var all = Load();
-            var report = all.Find(r => r.Item == item.Id && r.Kind == kind);
+            /* While another version is on its way, that is the answer to everything but "something else" */
+            var report = (kind == "other" ? null : all.Find(r => r.Item == item.Id && r.Swap is { Over: false })) ?? all.Find(r => r.Item == item.Id && r.Kind == kind);
             if (report != null)
             {
                 if (!report.People.Contains(user)) report.People.Add(user);
-                if (report.State == "checking" || kind != "play" || DateTime.UtcNow - report.At < Fresh)
+                if (report.State == "checking" || report.Swap is { Over: false } || (kind == "other" && report.Swap == null) || (kind == "play" && report.Swap == null && DateTime.UtcNow - report.At < Fresh))
                 {
                     Save();
                     return Copy(report);
@@ -97,7 +189,8 @@ public sealed class Reports(IMediaEncoder encoder, IMediaSourceManager sources, 
             var mine = _asked.GetOrAdd(user, _ => []);
             mine.RemoveAll(t => DateTime.UtcNow - t > TimeSpan.FromHours(1));
             if (mine.Count >= PerHour) return null;
-            mine.Add(DateTime.UtcNow);
+            /* (Looking at the languages again is no new report) */
+            if (report == null || kind != "sound") mine.Add(DateTime.UtcNow);
             if (report == null)
             {
                 report = new Report { Item = item.Id, Kind = kind, People = [user] };
@@ -106,6 +199,7 @@ public sealed class Reports(IMediaEncoder encoder, IMediaSourceManager sources, 
             }
 
             report.At = DateTime.UtcNow;
+            (report.Swap, report.Told, report.Can, report.Choices) = (null, false, false, []);
             report.Title = item is MediaBrowser.Controller.Entities.TV.Episode e ? $"{e.SeriesName} S{e.ParentIndexNumber}:E{e.IndexNumber} {e.Name}" : item.Name;
             report.Sound = source?.MediaStreams?.Where(s => s.Type == MediaStreamType.Audio).Select(s => string.IsNullOrEmpty(s.Language) ? "und" : s.Language).Distinct().ToArray() ?? [];
             report.Detail = string.Empty;
@@ -147,6 +241,12 @@ public sealed class Reports(IMediaEncoder encoder, IMediaSourceManager sources, 
                 {
                     logger.LogWarning(e, "Quick Updates: a reported file could not be checked");
                     found = ("unsure", "The check itself failed: " + e.Message);
+                }
+
+                if (found.State == "broken" && Broken is { } mend && Get(id) is { } broken)
+                {
+                    try { found.Detail += await mend(broken, stoppingToken).ConfigureAwait(false); }
+                    catch (Exception e) when (e is not OperationCanceledException) { logger.LogError(e, "Quick Updates: no other version could be looked for"); }
                 }
 
                 lock (_lock)
@@ -265,7 +365,7 @@ public sealed class Reports(IMediaEncoder encoder, IMediaSourceManager sources, 
         return code != 0 || first.Length > 0 ? ("odd", first) : ("fine", string.Empty);
     }
 
-    private static Report Copy(Report r) => new() { Id = r.Id, Item = r.Item, Title = r.Title, Kind = r.Kind, State = r.State, Detail = r.Detail, Sound = r.Sound, People = [.. r.People], At = r.At };
+    private static Report Copy(Report r) => new() { Id = r.Id, Item = r.Item, Title = r.Title, Kind = r.Kind, State = r.State, Detail = r.Detail, Sound = r.Sound, Choices = [.. r.Choices], Can = r.Can, Swap = r.Swap?.Copy(), Past = [.. r.Past], Told = r.Told, People = [.. r.People], At = r.At };
 
     private List<Report> Load()
     {
@@ -305,7 +405,7 @@ public sealed class Reports(IMediaEncoder encoder, IMediaSourceManager sources, 
 [ApiController]
 [Authorize]
 [Route("QuickUpdates/Reports")]
-public sealed class ReportsController(Reports reports, ILibraryManager library, IUserManager users) : ControllerBase
+public sealed class ReportsController(Reports reports, Mender mender, Teller teller, ILibraryManager library, IUserManager users) : ControllerBase
 {
     private Guid Me => Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var id) ? id : Guid.Empty;
 
@@ -314,21 +414,76 @@ public sealed class ReportsController(Reports reports, ILibraryManager library, 
     public ActionResult On() => Ok(new { On = true });
 
     [HttpPost]
-    public ActionResult Add([FromBody] Trouble trouble)
+    public async Task<ActionResult> Add([FromBody] Trouble trouble, CancellationToken ct)
     {
         if (trouble.Kind is not ("play" or "sound" or "other")) return BadRequest();
         if (users.GetUserById(Me) is not { } user) return Forbid();
         /* (Only what this person may see) */
         if (library.GetItemById<Video>(trouble.Item, user) is not { } item) return NotFound();
-        return reports.Add(item, trouble.Kind, Me) is { } r ? Ok(Brief(r)) : StatusCode(429);
+        if (reports.Add(item, trouble.Kind, Me) is not { } r) return StatusCode(429);
+        if (trouble.Kind == "sound" && r.Swap is not { Over: false }) r = await mender.ChoicesAsync(r, item, ct).ConfigureAwait(false);
+        return Ok(Brief(r));
     }
+
+    /// <summary>Looks for another version: the person who reported the sound, in a language that was offered, or an administrator.</summary>
+    [HttpPost("{id:guid}/Swap")]
+    public async Task<ActionResult> Swap(Guid id, [FromBody] Wanted wanted, CancellationToken ct)
+    {
+        var owner = User.IsInRole("Administrator");
+        if (reports.Get(id) is not { } r || (!owner && !r.People.Contains(Me))) return NotFound();
+        var want = wanted.Language ?? string.Empty;
+        if (!owner && (r.Kind != "sound" || want.Length == 0)) return Forbid();
+        if (want.Length > 0 && !r.Choices.Exists(c => c.Own && c.Name == want)) return BadRequest();
+        if (library.GetItemById<Video>(r.Item, users.GetUserById(Me)) is not { } item) return NotFound();
+        var no = await mender.BeginAsync(r, item, want, Me, owner, ct).ConfigureAwait(false);
+        /* Then a person has to look */
+        if (!owner && no is ("title" or "lost")) reports.Set(id, x => (x.State, x.Told, x.Swap, x.Detail) = ("insisted", false, null, $"Wants it in {want}. " + (no == "title" ? "It was replaced three times in two weeks." : "It is in no Sonarr or Radarr.")));
+        return no == null ? Ok(Brief(reports.Get(id) ?? r)) : StatusCode(no is "title" or "person" ? 429 : 409, new { Reason = no });
+    }
+
+    /// <summary>"It still doesn't work": then a person has to look, whatever the check said.</summary>
+    [HttpPost("{id:guid}/Insist")]
+    public ActionResult Insist(Guid id)
+    {
+        if (reports.Get(id) is not { } r || !r.People.Contains(Me)) return NotFound();
+        reports.Set(id, x =>
+        {
+            if (x.State == "insisted" || x.Swap is { Over: false }) return;
+            (x.State, x.Told, x.Swap) = ("insisted", false, null);
+        });
+        return Ok(Brief(reports.Get(id) ?? r));
+    }
+
+    /// <summary>Whether another version of this is on its way.</summary>
+    [HttpGet("For/{item:guid}")]
+    public ActionResult For(Guid item)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (library.GetItemById<Video>(item, users.GetUserById(Me)) == null) return NotFound();
+        return Ok(reports.For(item) is { } r ? Brief(r) : new { Id = (Guid?)null });
+    }
+
+    /// <summary>For administrators: what waits for them.</summary>
+    [HttpGet("Waiting")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    public ActionResult Waiting()
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Ok(reports.All().Where(r => r.Needs).Select(r => new { r.Id, r.Title, r.At }));
+    }
+
+    /// <summary>Tries the address for messages.</summary>
+    [HttpPost("Test")]
+    [Authorize(Policy = Policies.RequiresElevation)]
+    public async Task<ActionResult> Test([FromBody] Wanted address, CancellationToken ct) => Ok(new { Works = await teller.SendAsync(address.Language ?? string.Empty, "Jellyfin", "Reports that need you will show up here.", ct).ConfigureAwait(false) });
 
     /// <summary>How the check of one's own report goes.</summary>
     [HttpGet("{id:guid}")]
     public ActionResult Get(Guid id)
     {
         Response.Headers.CacheControl = "no-store";
-        return reports.Get(id) is { } r && r.People.Contains(Me) ? Ok(Brief(r)) : NotFound();
+        /* (Somebody else who waits for the same film may look too) */
+        return reports.Get(id) is { } r && (r.People.Contains(Me) || (r.Swap != null && library.GetItemById<Video>(r.Item, users.GetUserById(Me)) != null)) ? Ok(Brief(r)) : NotFound();
     }
 
     /// <summary>All reports, for the settings page.</summary>
@@ -337,7 +492,7 @@ public sealed class ReportsController(Reports reports, ILibraryManager library, 
     public ActionResult All()
     {
         Response.Headers.CacheControl = "no-store";
-        return Ok(reports.All().Select(r => new { r.Id, r.Item, r.Title, r.Kind, r.State, r.Detail, r.At, People = r.People.Select(p => users.GetUserById(p)?.Username).Where(n => n != null) }));
+        return Ok(reports.All().Select(r => new { r.Id, r.Item, r.Title, r.Kind, r.State, r.Detail, r.At, r.Needs, r.Can, r.Choices, Swap = r.Swap == null ? null : new { r.Swap.State, r.Swap.Progress, r.Swap.Want, r.Swap.Title }, People = r.People.Select(p => users.GetUserById(p)?.Username).Where(n => n != null) }));
     }
 
     /// <summary>Takes a report off the list. The film itself is not touched.</summary>
@@ -345,8 +500,11 @@ public sealed class ReportsController(Reports reports, ILibraryManager library, 
     [Authorize(Policy = Policies.RequiresElevation)]
     public ActionResult Remove(Guid id) => reports.Remove(id) ? NoContent() : NotFound();
 
-    private static object Brief(Report r) => new { r.Id, r.State, r.Sound };
+    private static object Brief(Report r) => new { r.Id, r.State, r.Sound, r.Choices, r.Can, Swap = r.Swap == null ? null : new { r.Swap.State, r.Swap.Progress, r.Swap.Want, r.Swap.Track, New = r.Swap.State == "done" && r.Swap.New != Guid.Empty ? r.Swap.New.ToString("N") : null } };
 }
 
 /// <summary>What is reported.</summary>
 public sealed record Trouble(Guid Item, string Kind);
+
+/// <summary>The language that is wanted.</summary>
+public sealed record Wanted(string? Language);
