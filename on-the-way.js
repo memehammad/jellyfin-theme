@@ -907,6 +907,20 @@
             light(list);
             return;
         }
+        /* A page that has just opened still moves, and on TVs puts the focus on its first thing a moment later: again until
+           it has settled, or somebody does something */
+        function hold() {
+            var until = Date.now() + 1800, lit = false, mine = true;
+            function stop() { mine = false; }
+            ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { window.addEventListener(n, stop, { capture: true, passive: true, once: true }); });
+            (function again() {
+                var c = mine && posterOf(t), r = c && c.getBoundingClientRect();
+                if (c && (isTv() ? document.activeElement !== c : !lit || r.top < 60 || r.bottom > innerHeight)) aim(c);
+                if (!lit && (!isTv() || Date.now() > until - 1000)) { lit = true; light(list); }
+                if (mine && Date.now() < until) { setTimeout(again, 150); return; }
+                ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { window.removeEventListener(n, stop, true); });
+            }());
+        }
         /* Not on this page: to the home page, where new ones always stand, or else (without such a row) to its library */
         function go(to, next) {
             var from = location.hash, until = Date.now() + 6000;
@@ -915,7 +929,7 @@
                 /* (The way there can take a moment. Somebody who goes elsewhere meanwhile is left alone) */
                 if (location.hash !== to && location.hash !== from) return;
                 var c = location.hash === to && posterOf(t);
-                if (c) { aim(c); light(list); } else if (Date.now() < until) setTimeout(wait, 120); else if (next) next();
+                if (c) hold(); else if (Date.now() < until) setTimeout(wait, 120); else if (next) next();
             }());
         }
         function shelf() {
