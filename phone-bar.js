@@ -289,6 +289,18 @@
         if (y < 40 || went < -20) fold(false);
         else if (went > 28 && byHand && !opened && root.classList.contains('jf-dock')) fold(true);
     }
+    /* The bar takes the colours of a title's page by itself (theme.css). What lies over a page gives its own here:
+       { ground: '24, 24, 37', tint: '170, 178, 210' } as from window.jfColours, and null when it goes */
+    window.jfDockColours = function (c) {
+        if (!bar) return;
+        [bar, sheet].filter(Boolean).forEach(function (el) {
+            el.classList.toggle('jf-own', !!c);
+            ['ground', 'tint'].forEach(function (n) {
+                if (c) el.style.setProperty('--jf-' + n, c[n]);
+                else el.style.removeProperty('--jf-' + n);
+            });
+        });
+    };
     document.addEventListener('jf-window', function (e) {
         if (!bar) return;
         if (e.detail.y !== undefined) { moved(e.detail.y); return; }

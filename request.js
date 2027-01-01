@@ -126,12 +126,18 @@
         words.dataset.w = w + '/' + all;
         words.style.setProperty('--way', w - 1.5 * high - 8 - from - (w - from - to - all) / 2 - plus.offsetWidth / 2 + 'px');
     }
+    /* The address is ahead of the page: the home page still shows while the next one is fetched. The button goes at once then.
+       Later the page would already stand at its top, and the plus would lift off once more on a film's page */
+    function elsewhere() { return /^#\/(?!home|index)\w/.test(location.hash); }
+    function leaving() { if (elsewhere() && root.classList.contains('jf-request-new')) addButton(); }
+    if (window.navigation) navigation.addEventListener('currententrychange', leaving);
+    document.addEventListener('viewbeforeshow', leaving, true);
     function addButton() {
         var JE = plugin(), at = JE && place(), all = document.querySelectorAll('.jf-request-nav'), there = null;
         [].forEach.call(all, function (b) { if (at && !there && b.parentNode === at.box) there = b; else b.remove(); });
         root.classList.toggle('jf-request-has', !!at);
         /* (Favorites are the home page's second tab) */
-        var home = !/[?&]tab=[1-9]/.test(location.hash) && document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)'), user = JE && window.ApiClient.getCurrentUserId();
+        var home = !elsewhere() && !/[?&]tab=[1-9]/.test(location.hash) && document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)'), user = JE && window.ApiClient.getCurrentUserId();
         if (at && !there) {
             there = button(at.kind);
             at.box.insertBefore(there, at.before || (at.after ? at.after.nextSibling : null));
