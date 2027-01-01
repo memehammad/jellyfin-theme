@@ -4,8 +4,15 @@
       <h1>Quick Updates</h1>
       <h2>Reported films and episodes</h2>
       <div id="quReports"><p class="fieldDescription">No reports.</p></div>
-      <div class="inputContainer" style="margin-top:1.5em"><input is="emby-input" type="url" id="quNotify" label="Send me a message when a report needs me" placeholder="https://ntfy.sh/your-topic" autocomplete="off"><div class="fieldDescription">A Discord webhook or an ntfy topic. Optional: you also get a note inside Jellyfin. Problems that fix themselves send nothing. On ntfy.sh anyone who knows the topic can read it, so pick a long, random name.</div></div>
+      <div class="inputContainer" style="margin-top:1.5em"><input is="emby-input" type="url" id="quNotify" label="Send me a message when a report needs me or a friend joins" placeholder="https://ntfy.sh/your-topic" autocomplete="off"><div class="fieldDescription">A Discord webhook or an ntfy topic. Optional: you also get a note inside Jellyfin. Problems that fix themselves send nothing. On ntfy.sh anyone who knows the topic can read it, so pick a long, random name.</div></div>
       <button is="emby-button" type="button" id="quTry" class="raised"><span>Send a test</span></button> <span id="quTried" role="status"></span>
+      <h2>Invitations</h2>
+      <p class="fieldDescription">"Invite a friend" in the menu behind everybody's picture makes a link that works once. The friend makes their own account with it and sees what the person who invited them sees. They can't change or delete anything.</p>
+      <div id="quInvites"><p class="fieldDescription">Nobody has joined yet.</p></div>
+      <div class="inputContainer" style="margin-top:1.5em"><input is="emby-input" type="number" id="quMany" label="Friends each person can invite" min="0" max="100" step="1"><div class="fieldDescription">0 turns it off. Administrators can always invite as many as they like. People with a limit on age, tags or times can't invite. When you delete a friend's account, the invite goes back.</div></div>
+      <div class="inputContainer"><input is="emby-input" type="number" id="quDays" label="Days a link works" min="1" max="90" step="1"></div>
+      <div class="inputContainer"><input is="emby-input" type="url" id="quLink" label="Address in the links" placeholder="https://jellyfin.example.com" autocomplete="off"><div class="fieldDescription">Leave it empty to use the address that the person who invites has open. Enter one if some people use an address that only works at home.</div></div>
+      <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="quChain"><span>Invited friends can invite others too</span></label>
       <h2>A second Seerr, for another language</h2>
       <p class="fieldDescription">The Request window then gets a switch between the two. Leave the address empty for no switch.</p>
       <div class="inputContainer"><input is="emby-input" type="url" id="quUrl" label="Address" placeholder="http://192.168.1.10:5056" autocomplete="off"><div class="fieldDescription">As the Jellyfin server reaches it.</div></div>
@@ -29,7 +36,7 @@
   <script type="text/javascript">
     (function () {
       var id = '5f0c1f39-0f5b-4b9e-9a5e-3a4d6c0b7e21', page = document.querySelector('#quickUpdatesPage'), $ = function (n) { return page.querySelector('#qu' + n); };
-      var timer = 0, fields = { Notify: 'NotifyUrl', Url: 'SecondUrl', Key: 'SecondKey', First: 'FirstName', Name: 'SecondName', Mark: 'SecondMark' };
+      var timer = 0, fields = { Notify: 'NotifyUrl', Url: 'SecondUrl', Key: 'SecondKey', First: 'FirstName', Name: 'SecondName', Mark: 'SecondMark', Link: 'InviteAddress' };
       /* One box for each: what is saved, and its name */
       function list(where, saved, all) {
         var on = (saved || '').toLowerCase().split('\n').map(function (n) { return n.trim(); }), box = $(where);
@@ -84,6 +91,29 @@
           if (busy && page.isConnected && !page.classList.contains('hide')) timer = setTimeout(reports, 4000);
         }, function () { $('Reports').textContent = 'The reports could not be read. Reload the page.'; });
       }
+      /* Who invited whom, and links that are still open */
+      function invites() {
+        ApiClient.getJSON(ApiClient.getUrl('QuickUpdates/Invites/All')).then(function (all) {
+          var box = $('Invites');
+          if (!all.length) { box.innerHTML = '<p class="fieldDescription">Nobody has joined yet.</p>'; return; }
+          box.textContent = '';
+          all.forEach(function (i) {
+            var row = document.createElement('div'), b;
+            row.className = 'listItem-border';
+            row.style.padding = '.8em 0';
+            row.innerHTML = '<a is="emby-linkbutton" class="button-link" style="font-weight:600;text-align:start"></a><div class="secondary" style="margin:.3em 0;overflow-wrap:anywhere"></div>';
+            row.firstChild.textContent = i.Joined ? i.Name : 'Link not used yet';
+            if (i.Joined) row.firstChild.href = '#/dashboard/users/profile?userId=' + i.User;
+            row.lastChild.textContent = ['Invited by ' + (i.By || 'somebody who is gone'), i.Joined ? 'joined ' + new Date(i.Joined).toLocaleDateString() : 'works until ' + new Date(i.Ends).toLocaleString(), i.Seerr === 'waiting' ? 'waiting for a Seerr account' : i.Seerr === 'failed' ? 'has no Seerr account: import them in Seerr under Users' : ''].filter(Boolean).join(' \u00b7 ');
+            if (!i.Joined) {
+              row.insertAdjacentHTML('beforeend', '<button is="emby-button" type="button" class="raised" style="margin:.3em 0"><span>Cancel link</span></button>');
+              b = row.lastChild;
+              b.addEventListener('click', function () { b.disabled = true; ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('QuickUpdates/Invites/' + i.Id) }).then(invites, invites); });
+            }
+            box.appendChild(row);
+          });
+        }, function () { $('Invites').textContent = 'The invitations could not be read. Reload the page.'; });
+      }
       page.addEventListener('pagehide', function () { clearTimeout(timer); });
       $('Try').addEventListener('click', function () {
         $('Tried').textContent = 'Sending…';
@@ -91,10 +121,14 @@
       });
       page.addEventListener('pageshow', function () {
         reports();
+        invites();
         Dashboard.showLoadingMsg();
         Promise.all([ApiClient.getPluginConfiguration(id), ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders')), ApiClient.getUsers()]).then(function (r) {
           Object.keys(fields).forEach(function (f) { $(f).value = r[0][fields[f]] || ''; });
           $('Accounts').checked = r[0].SecondAccounts;
+          $('Many').value = r[0].Invites;
+          $('Days').value = r[0].InviteDays;
+          $('Chain').checked = r[0].InvitedInvite;
           list('Libraries', r[0].SecondLibraries, r[1].filter(function (v) { return /^(movies|tvshows)$/.test(v.CollectionType || ''); }).map(function (v) { return [v.Name, v.Name]; }));
           list('People', r[0].SecondFirst, r[2].map(function (u) { return [u.Id, u.Name]; }));
         }).then(null, function () { $('Said').textContent = 'The settings could not be read. Reload the page.'; }).then(function () { Dashboard.hideLoadingMsg(); });
@@ -110,6 +144,9 @@
         ApiClient.getPluginConfiguration(id).then(function (c) {
           Object.keys(fields).forEach(function (f) { c[fields[f]] = $(f).value.trim(); });
           c.SecondAccounts = $('Accounts').checked;
+          c.Invites = Math.max(0, parseInt($('Many').value, 10) || 0);
+          c.InviteDays = Math.max(1, parseInt($('Days').value, 10) || 7);
+          c.InvitedInvite = $('Chain').checked;
           c.SecondLibraries = ticked('Libraries');
           c.SecondFirst = ticked('People');
           return ApiClient.updatePluginConfiguration(id, c);
