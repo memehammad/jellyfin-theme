@@ -1,6 +1,6 @@
 /* =====================================================================================================================
-   GUIDE: five short notes on the first visit, each beside the thing it is about: where everything is, asking for something
-   new, favorites, what to do when something won't play, and the menu behind the picture. Looks are in theme.css, same name.
+   GUIDE: six short notes on the first visit, each beside the thing it is about: where everything is, asking for something
+   new, favorites, what to do when something won't play, the menu behind the picture, and the apps. Looks are in theme.css, same name.
    invite.js loads this, and only for somebody who has just made an account with an invite: the page behind the link (join.html
    in quick-updates) leaves "jfGuide.<user id>" in the browser. Gone for good once it was finished, skipped or closed.
    ===================================================================================================================== */
@@ -14,7 +14,8 @@
         ask: ['Can\u2019t find something?', 'Request it here. New films and shows are often added within minutes.'],
         heart: ['Favorites', 'Tap the heart on a film or show to save it here.'],
         flag: ['Something wrong with a video?', 'Tap the flag on its page if it won\u2019t play or has the wrong language.'],
-        you: ['Your profile', 'Change your picture, password and settings here. To sign in on a TV, use Quick Connect instead of typing your password.']
+        you: ['Your profile', 'Change your picture, password and settings here.'],
+        apps: ['Watch on your TV and phone', 'Search for Jellyfin in the app store. On Apple TV it\u2019s called Swiftfin. Sign in to %s with your name and password, or with Quick Connect from your profile menu.']
     };
     var DE = {
         next: 'Weiter', done: 'Fertig', skip: '\u00dcberspringen', of: '%a von %b', label: 'Kurze Einf\u00fchrung',
@@ -22,17 +23,20 @@
         ask: ['Nicht gefunden?', 'W\u00fcnsch es dir hier. Neue Filme und Serien sind oft in wenigen Minuten da.'],
         heart: ['Favoriten', 'Tipp bei einem Film oder einer Serie auf das Herz, um sie hier zu speichern.'],
         flag: ['Stimmt etwas mit einem Video nicht?', 'Tipp auf seiner Seite auf die Flagge, wenn es nicht l\u00e4uft oder die falsche Sprache hat.'],
-        you: ['Dein Profil', 'Hier \u00e4nderst du Bild, Passwort und Einstellungen. Am Fernseher meldest du dich mit Quick Connect an, ohne dein Passwort zu tippen.']
+        you: ['Dein Profil', 'Hier \u00e4nderst du Bild, Passwort und Einstellungen.'],
+        apps: ['Am Fernseher und Handy schauen', 'Such im App-Store nach Jellyfin. Auf Apple TV hei\u00dft die App Swiftfin. Melde dich bei %s mit Name und Passwort an, oder mit Quick Connect aus deinem Profilmen\u00fc.']
     };
     var root = document.documentElement, still = window.matchMedia('(prefers-reduced-motion: reduce)');
-    /* What each note is about: the first of these that can be seen. Without one the note is left out, except for the flag,
-       which is on the pages of films and has its picture in the note instead. (+: all of them together) */
+    /* What each note is about: the first of these that can be seen. Without one the note is left out, except for those
+       that have a symbol instead: the flag, which is on the pages of films, and the apps. (+: all of them together) */
+    var SYMBOLS = { flag: 'flag', apps: 'devices' };
     var STEPS = [
         ['browse', '.jf-dock-tab[data-tab]:nth-of-type(3)', '+header.MuiAppBar-root a:is([href*="topParentId"], [href^="#/livetv"], [href^="#/search"])'],
         ['ask', '.jf-request-first:not(.jf-off)', '.jf-request-nav'],
         ['heart', '.jf-dock-tab[data-tab]:nth-of-type(2)', 'header.MuiAppBar-root a[href="#/home?tab=1"]'],
         ['flag'],
-        ['you', '[aria-controls="app-user-menu"]']
+        ['you', '[aria-controls="app-user-menu"]'],
+        ['apps']
     ];
 
     function t(key) { return ((root.lang || 'en').slice(0, 2) === 'de' ? DE : EN)[key]; }
@@ -66,7 +70,7 @@
         if (steps.length < 3) return;
         open = true;
         var me = el('dialog', 'jf-guide'), hole = me.appendChild(el('div', 'jf-guide-hole')), card = me.appendChild(el('div', 'jf-guide-card'));
-        var flag = card.appendChild(el('span', 'material-icons flag jf-guide-flag')), title = card.appendChild(el('h2')), text = card.appendChild(el('p'));
+        var flag = card.appendChild(el('span', 'material-icons jf-guide-flag')), title = card.appendChild(el('h2')), text = card.appendChild(el('p'));
         var feet = card.appendChild(el('div', 'jf-guide-feet')), count = feet.appendChild(el('span', 'jf-guide-count'));
         var skip = feet.appendChild(el('button', 'jf-guide-skip', t('skip'))), next = feet.appendChild(el('button', 'jf-guide-next'));
         flag.setAttribute('aria-hidden', 'true');
@@ -94,8 +98,9 @@
         function show() {
             var words = t(steps[at][0]), last = at === steps.length - 1;
             flag.hidden = steps[at].length > 1;
+            flag.className = 'material-icons jf-guide-flag ' + (SYMBOLS[steps[at][0]] || '');
             title.textContent = words[0];
-            text.textContent = words[1];
+            text.textContent = words[1].replace('%s', function () { return window.ApiClient.serverAddress().replace(/\/+$/, ''); });
             count.textContent = t('of').replace('%a', at + 1).replace('%b', steps.length);
             skip.hidden = last;
             next.textContent = t(last ? 'done' : 'next');

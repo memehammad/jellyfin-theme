@@ -12424,7 +12424,32 @@ dialog.jf-report.jf-on::backdrop {
 .jf-invite-words small {
     margin-top: 2px;
     font-size: 13px;
+    line-height: 1.35;
     opacity: .72;
+}
+
+.jf-invite-new > .jf-invite-warm {
+    margin: 0 0 8px;
+    font-size: 16px;
+    line-height: 1.45;
+}
+
+/* Small phones: the words need the room more than the arrow and large circles do */
+@media (max-width: 379px) {
+    .jf-invite-strip .jf-invite-open {
+        gap: 10px;
+        padding-inline-start: 12px;
+    }
+
+    .jf-invite-strip .jf-invite-open > .material-icons {
+        display: none;
+    }
+
+    .jf-invite-strip .jf-invite-seats > i {
+        width: 28px;
+        height: 28px;
+        font-size: 13px;
+    }
 }
 
 .jf-invite-seats {

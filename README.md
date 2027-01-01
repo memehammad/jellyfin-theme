@@ -275,7 +275,8 @@ link that works once, for seven days. The friend opens it, picks a name and a pa
 - Anime works the same way (version 1.5.2): "Include anime" is always off at first, and only people who see an anime library themselves get it.
   Every library with "anime" in its name counts, until you tick others in Dashboard > Backstage.
 - New friends can upload a photo of themselves right after signing up (version 1.5.3). It is optional.
-- Their first visit starts with a short guide (`guide.js`): five notes beside the things they are about. It can be skipped, and shows once.
+  The same page links the official Jellyfin app for their phone, and says how to find it on a TV.
+- Their first visit starts with a short guide (`guide.js`): six notes, most of them beside the things they are about. It can be skipped, and shows once.
 - People with a limit on age, tags or times can't invite, because the friend's account would be a way around it. Invited friends can't
   either, unless you allow it. A link stops working when the person who made it loses the right to invite.
 - The friend gets an account at the usual Seerr (the one in Jellyfin Enhanced), and at the second one if they see its libraries. While a

@@ -42,10 +42,16 @@ button[aria-disabled="true"] { opacity: .6; cursor: default; }
 #show:focus-visible { outline-offset: -2px; }
 .apps { margin: 30px 0 0; padding: 18px; border-radius: 18px; background: rgba(30, 30, 46, .9); box-shadow: inset 0 0 0 1px rgba(var(--text), .09); font-size: 14.5px; }
 .apps h2 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
-.apps p { margin: 0 0 12px; color: rgba(var(--text), .72); }
+.apps h3 { margin: 16px 0 4px; font-size: 14px; font-weight: 600; }
+.stores { display: flex; gap: 8px; }
+.stores a, .apps #copy { display: grid; flex: 1; place-items: center; height: 44px; margin-top: 4px; border-radius: 99px; background: rgba(var(--text), .1); color: inherit; font-size: 15px; font-weight: 600; text-decoration: none; }
+.apps #copy { margin-top: 14px; }
+.stores a:focus-visible { outline: 2px solid rgb(var(--text)); outline-offset: 2px; }
+.apps p { margin: 0; color: rgba(var(--text), .72); }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
 dt { color: rgba(var(--text), .62); }
 dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; user-select: all; }
+.soft { font-weight: 400; user-select: auto; }
 .you { display: flex; align-items: center; gap: 18px; margin: 0 0 26px; }
 .you canvas { flex: none; width: 104px; height: 104px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(var(--text), .14); }
 .you canvas.new { animation: pop .45s cubic-bezier(.3, 1.5, .5, 1); }
@@ -93,7 +99,13 @@ dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; user-select: all; }
     <div class="apps">
       <h2 data-t="apps"></h2>
       <p data-t="appsMore"></p>
-      <dl><dt data-t="address"></dt><dd id="address"></dd><dt data-t="name"></dt><dd id="who"></dd></dl>
+      <h3 data-t="phone"></h3>
+      <div class="stores"><a id="play" href="https://play.google.com/store/apps/details?id=org.jellyfin.mobile" target="_blank" rel="noopener noreferrer">Google Play</a><a id="apple" href="https://apps.apple.com/app/jellyfin-mobile/id1480192618" target="_blank" rel="noopener noreferrer">App Store</a></div>
+      <h3 data-t="tv"></h3>
+      <p data-t="tvMore"></p>
+      <h3 data-t="with"></h3>
+      <dl><dt data-t="address"></dt><dd id="address"></dd><dt data-t="name"></dt><dd id="who"></dd><dt data-t="password"></dt><dd class="soft" data-t="chosen"></dd></dl>
+      <button type="button" id="copy" data-t="copy"></button>
     </div>
   </section>
   <section class="step" id="closed" hidden>
@@ -110,7 +122,7 @@ dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; user-select: all; }
     name: 'Name', password: 'Password', nameHint: 'You\u2019ll use this to sign in.', passwordHint: 'At least 8 characters.', show: 'Show', hide: 'Hide', create: 'Create account', creating: 'Creating\u2026',
     nameNo: 'Only use letters, numbers, spaces and - _ .', nameNone: 'Enter a name.', taken: 'That name is taken. Try another one.',
     failed: 'That didn\u2019t work. Check your connection and try again.',
-    hello: 'Welcome, %s', ready: 'Your account is ready.', face: 'Your picture', optional: 'Optional. You can do this later.', change: 'Change photo', photoFailed: 'The photo couldn\u2019t be saved. Try again.', photo: 'Upload a photo', photoNo: 'That file didn\u2019t work. Try a different photo.', watch: 'Start watching', apps: 'Watch on your phone or TV', appsMore: 'Install the Jellyfin app, then sign in with these details and your password.', address: 'Server',
+    hello: 'Welcome, %s', ready: 'Your account is ready.', face: 'Your picture', optional: 'Optional. You can do this later.', change: 'Change photo', photoFailed: 'The photo couldn\u2019t be saved. Try again.', photo: 'Upload a photo', photoNo: 'That file didn\u2019t work. Try a different photo.', watch: 'Start watching', apps: 'Watch on your phone or TV', appsMore: 'Get the free official app. It\u2019s simply called Jellyfin.', phone: 'Phone or tablet', tv: 'TV', tvMore: 'Search for Jellyfin in your TV\u2019s app store. On Apple TV it\u2019s called Swiftfin. Request new films and shows on your phone or computer.', with: 'Your sign-in details', chosen: 'the one you just chose', copy: 'Copy server address', copied: 'Copied', address: 'Server',
     used: 'This invite has already been used', usedMore: 'If that was you, sign in. Otherwise, ask %s for a new link.',
     over: 'This invite has expired', overMore: 'Ask %s for a new link.',
     unknown: 'This link doesn\u2019t work', unknownMore: 'Make sure you copied the whole link, or ask for a new one.', sign: 'Sign in', friend: 'your friend'
@@ -120,7 +132,7 @@ dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; user-select: all; }
     name: 'Name', password: 'Passwort', nameHint: 'Damit meldest du dich an.', passwordHint: 'Mindestens 8 Zeichen.', show: 'Zeigen', hide: 'Verbergen', create: 'Konto erstellen', creating: 'Wird erstellt\u2026',
     nameNo: 'Nur Buchstaben, Zahlen, Leerzeichen und - _ . sind erlaubt.', nameNone: 'Gib einen Namen ein.', taken: 'Den Namen gibt es schon. Versuch einen anderen.',
     failed: 'Das hat nicht geklappt. Pr\u00fcf deine Verbindung und versuch es noch einmal.',
-    hello: 'Willkommen, %s', ready: 'Dein Konto ist fertig.', face: 'Dein Bild', optional: 'Optional. Das geht auch sp\u00e4ter.', change: 'Foto \u00e4ndern', photoFailed: 'Das Foto konnte nicht gespeichert werden. Versuch es noch einmal.', photo: 'Foto hochladen', photoNo: 'Die Datei hat nicht funktioniert. Versuch ein anderes Foto.', watch: 'Los geht\u2019s', apps: 'Auf Handy oder Fernseher schauen', appsMore: 'Installier die Jellyfin-App und melde dich mit diesen Daten und deinem Passwort an.', address: 'Server',
+    hello: 'Willkommen, %s', ready: 'Dein Konto ist fertig.', face: 'Dein Bild', optional: 'Optional. Das geht auch sp\u00e4ter.', change: 'Foto \u00e4ndern', photoFailed: 'Das Foto konnte nicht gespeichert werden. Versuch es noch einmal.', photo: 'Foto hochladen', photoNo: 'Die Datei hat nicht funktioniert. Versuch ein anderes Foto.', watch: 'Los geht\u2019s', apps: 'Auf Handy oder Fernseher schauen', appsMore: 'Hol dir die kostenlose offizielle App. Sie hei\u00dft einfach Jellyfin.', phone: 'Handy oder Tablet', tv: 'Fernseher', tvMore: 'Such im App-Store deines Fernsehers nach Jellyfin. Auf Apple TV hei\u00dft die App Swiftfin. Neue Filme und Serien w\u00fcnschst du dir am Handy oder Computer.', with: 'Deine Anmeldedaten', chosen: 'das gerade gew\u00e4hlte', copy: 'Serveradresse kopieren', copied: 'Kopiert', address: 'Server',
     used: 'Diese Einladung wurde schon benutzt', usedMore: 'Wenn du das warst, melde dich an. Sonst frag %s nach einem neuen Link.',
     over: 'Diese Einladung ist abgelaufen', overMore: 'Frag %s nach einem neuen Link.',
     unknown: 'Dieser Link funktioniert nicht', unknownMore: 'Pr\u00fcf, ob du den ganzen Link kopiert hast, oder frag nach einem neuen.', sign: 'Anmelden', friend: 'deinen Kontakt'
@@ -192,6 +204,11 @@ dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; user-select: all; }
     $('hello').textContent = t('hello', name);
     $('address').textContent = location.origin + base;
     $('who').textContent = name;
+    /* Only the store of this phone. Computers get both */
+    var apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    $('play').hidden = apple;
+    $('apple').hidden = /Android/.test(navigator.userAgent);
+    $('copy').hidden = !(navigator.clipboard && window.isSecureContext);
     /* Signed in at once, so that the picture can be kept. If that fails, all of this is left out and Jellyfin asks for the name */
     made.ready = signIn().then(function () {
       nobody();
@@ -228,6 +245,13 @@ dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; user-select: all; }
       }));
     });
   }
+
+  $('copy').addEventListener('click', function () {
+    navigator.clipboard.writeText($('address').textContent).then(function () {
+      $('copy').textContent = t('copied');
+      setTimeout(function () { $('copy').textContent = t('copy'); }, 2200);
+    }, function () { /* it can still be selected */ });
+  });
 
   /* ---------- the picture ---------- */
   /* Optional. One after the other, and only the newest: it is kept right away, also for somebody who closes the page now */
