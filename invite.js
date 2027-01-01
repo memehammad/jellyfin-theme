@@ -1,6 +1,7 @@
 /* =====================================================================================================================
-   INVITE: "Invite a friend" as a slim strip between the rows of the home page while there are invites left, and in the menu
-   behind your picture. Looks are in theme.css, under the same name; the window is the one of REPORT.
+   INVITE: "Invite a friend" as a slim strip between the rows of the home page while there are invites left or links
+   nobody has used yet, and always as "Invites" in the menu behind your picture. The window also has the invites that were sent: see
+   a link again, copy it, note who it is for, cancel it. Looks are in theme.css, under the same name; the window is the one of REPORT.
    It makes a link that works once. The friend opens it, picks a name and a password, and has an account that sees what yours
    sees. Everybody has a few (three, unless the add-on's settings say otherwise), administrators as many as they like.
    The links, the limits and the page behind a link are in the add-on in quick-updates, from version 1.5 on. Without it nothing
@@ -10,27 +11,30 @@
     'use strict';
     if (window.jfInvite) return;
     window.jfInvite = true;
+    var BASE = document.currentScript.src.replace(/[^/]*$/, '');
 
     var EN = {
-        name: 'Invite a friend', hide: 'Don\u2019t show this here', close: 'Close',
-        left: '%s invites left', left1: '1 invite left', left0: 'No invites left', leftAll: 'Invite as many as you like',
-        about: 'They pick their own name and password. The link works once, for %s days.', about1: 'They pick their own name and password. The link works once, for one day.',
-        none: 'You get an invite back when you cancel a link, or when one runs out.',
-        second: 'Show %s titles too',
+        name: 'Invite a friend', menu: 'Invites', mine: 'Your invites', hide: 'Hide this', hid: 'Hidden. You can still find it in your profile menu.', close: 'Close',
+        left: '%s invites left', left1: '1 invite left', left0: 'No invites left', leftAll: 'Unlimited invites',
+        about: 'Your friend picks their own name and password. The link works once and expires after %s days.', about1: 'Your friend picks their own name and password. The link works once and expires after a day.',
+        none: 'You get an invite back if you cancel a link or it expires.',
+        second: 'Include %s titles', anime: 'Include anime', also: 'Includes %s.',
         make: 'Create a link', copy: 'Copy link', copied: 'Copied', share: 'Share', cancel: 'Cancel link', again: 'Create another link',
-        send: 'Send this to your friend', text: 'Here\u2019s your invite to watch with me.', home: 'This address only works in your own network.',
-        list: 'Your invites', open: 'Link not used yet', days: '%s days left', day: 'Less than a day left', joined: 'Joined %s',
+        send: 'Send this link to your friend', text: 'Here\u2019s your invite to watch films and shows with me.', home: 'This link only works on your home network.',
+        back: 'Back to your invites', who: 'Who is it for?', note: 'Optional. Only you can see this.', sure: 'It\u2019ll stop working, even if you\u2019ve already sent it.', ask: 'Cancel this link?', askFor: 'Cancel the link for %s?', keep: 'Keep link', sent: '%s unused links', sent1: '1 unused link',
+        open: 'Unused link', unused: 'Not used yet', days: 'Expires in %s days', day: 'Expires in less than a day', joined: 'Joined %s',
         failed: 'That didn\u2019t work. Try again in a moment.'
     };
     var DE = {
-        name: 'Freunde einladen', hide: 'Hier nicht mehr zeigen', close: 'Schlie\u00dfen',
-        left: 'Noch %s Einladungen', left1: 'Noch 1 Einladung', left0: 'Keine Einladungen mehr', leftAll: 'Lade so viele ein, wie du willst',
-        about: 'Name und Passwort w\u00e4hlen sie selbst. Der Link gilt einmal, %s Tage lang.', about1: 'Name und Passwort w\u00e4hlen sie selbst. Der Link gilt einmal, einen Tag lang.',
-        none: 'Du bekommst eine zur\u00fcck, wenn du einen Link zur\u00fccknimmst oder einer abl\u00e4uft.',
-        second: 'Auch Titel auf %s zeigen',
-        make: 'Link erstellen', copy: 'Link kopieren', copied: 'Kopiert', share: 'Teilen', cancel: 'Link zur\u00fccknehmen', again: 'Noch einen Link erstellen',
-        send: 'Schick das deinem Kontakt', text: 'Hier ist deine Einladung, mit mir zu schauen.', home: 'Diese Adresse geht nur in deinem eigenen Netz.',
-        list: 'Deine Einladungen', open: 'Link noch nicht benutzt', days: 'Noch %s Tage', day: 'Noch weniger als ein Tag', joined: 'Dabei seit %s',
+        name: 'Freunde einladen', menu: 'Einladungen', mine: 'Deine Einladungen', hide: 'Ausblenden', hid: 'Ausgeblendet. Du findest es weiterhin in deinem Profilmen\u00fc.', close: 'Schlie\u00dfen',
+        left: 'Noch %s Einladungen', left1: 'Noch 1 Einladung', left0: 'Keine Einladungen mehr', leftAll: 'Unbegrenzt viele Einladungen',
+        about: 'Dein Kontakt w\u00e4hlt Name und Passwort selbst. Der Link gilt einmal und l\u00e4uft nach %s Tagen ab.', about1: 'Dein Kontakt w\u00e4hlt Name und Passwort selbst. Der Link gilt einmal und l\u00e4uft nach einem Tag ab.',
+        none: 'Du bekommst eine Einladung zur\u00fcck, wenn du einen Link stornierst oder er abl\u00e4uft.',
+        second: 'Mit Titeln auf %s', anime: 'Mit Anime', also: 'Enth\u00e4lt %s.',
+        make: 'Link erstellen', copy: 'Link kopieren', copied: 'Kopiert', share: 'Teilen', cancel: 'Link stornieren', again: 'Noch einen Link erstellen',
+        send: 'Schick diesen Link deinem Kontakt', text: 'Hier ist deine Einladung, mit mir Filme und Serien zu schauen.', home: 'Dieser Link funktioniert nur in deinem Heimnetz.',
+        back: 'Zur\u00fcck zu deinen Einladungen', who: 'F\u00fcr wen ist er?', note: 'Optional. Nur du siehst das.', sure: 'Er funktioniert dann nicht mehr, auch wenn du ihn schon verschickt hast.', ask: 'Diesen Link stornieren?', askFor: 'Link f\u00fcr %s stornieren?', keep: 'Link behalten', sent: '%s unbenutzte Links', sent1: '1 unbenutzter Link',
+        open: 'Unbenutzter Link', unused: 'Noch nicht benutzt', days: 'L\u00e4uft in %s Tagen ab', day: 'L\u00e4uft in weniger als einem Tag ab', joined: 'Dabei seit %s',
         failed: 'Das hat nicht geklappt. Versuch es gleich noch einmal.'
     };
 
@@ -67,6 +71,9 @@
 
     function left() { return mine.Left < 0 ? t('leftAll') : mine.Left === 1 ? t('left1') : mine.Left ? t('left', mine.Left) : t('left0'); }
 
+    /* Links that nobody has used yet */
+    function sent() { return mine.List.filter(function (i) { return !i.Joined; }).length; }
+
     /* ---------- the link ---------- */
     function address() { return mine.Address || window.ApiClient.serverAddress().replace(/\/+$/, ''); }
     function link(i) { return address() + '/Join/' + i.Code; }
@@ -86,7 +93,7 @@
     /* ---------- the window ---------- */
     function open(from) {
         if (box || !mine) return;
-        var me = box = el('dialog', 'jf-report jf-invite'), card = el('div', 'jf-report-card'), body = el('div', 'jf-report-body'), fresh = null, both = mine.SecondFirst;
+        var me = box = el('dialog', 'jf-report jf-invite'), card = el('div', 'jf-report-card'), body = el('div', 'jf-report-body'), fresh = null, sure = false, both = mine.SecondFirst, anime = false;
         var head = card.appendChild(el('header', 'jf-report-head')), words = head.appendChild(el('div')), shut = head.appendChild(el('button', 'jf-report-close'));
         var title = words.appendChild(el('h2', '', t('name'))), count = words.appendChild(el('p'));
         title.id = 'jf-invite-title';
@@ -107,6 +114,7 @@
         }
         function gone() {
             if (box !== me) return;
+            keep();
             box = null;
             window.removeEventListener('popstate', gone);
             me.classList.remove('jf-on');
@@ -131,6 +139,34 @@
         }
         function lock() { body.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); }
 
+        /* Who the link is for. Kept when the field is left, and with everything else that leaves it */
+        function keep() {
+            var f = body.querySelector('.jf-invite-who'), i = fresh, name = f && f.value.trim();
+            if (!f || !i || name === i.For) return;
+            i.For = name;
+            mine.List.forEach(function (x) { if (x.Id === i.Id) x.For = name; });
+            ask('PUT', '/' + i.Id, { For: name }).catch(wrong);
+        }
+        function pick(i, cancel, focus) {
+            keep();
+            fresh = i;
+            sure = cancel;
+            draw(focus);
+            card.scrollTop = body.scrollTop = 0;
+        }
+        /* "Cancel link" asks once more: it may have been sent already */
+        function showSure() {
+            var part = el('div', 'jf-invite-new'), row = el('div', 'jf-invite-do');
+            part.appendChild(el('h3', 'jf-invite-for', fresh.For ? t('askFor', fresh.For) : t('ask')));
+            part.appendChild(el('p', 'jf-invite-note', t('sure')));
+            row.appendChild(action(t('keep'), function () { pick(fresh, false, '.jf-main'); }));
+            row.appendChild(action(t('cancel'), function () {
+                lock();
+                ask('DELETE', '/' + fresh.Id).then(read, function (e) { if (e && e.status === 404) return read(); throw e; }).then(function () { pick(null, false); }).catch(wrong);
+            }, ' jf-main'));
+            part.appendChild(row);
+            return part;
+        }
         /* The link itself: shown after it was made, and again when it is picked from the list */
         function showLink() {
             var part = el('div', 'jf-invite-new'), field = el('input', 'jf-invite-link'), row = el('div', 'jf-invite-do');
@@ -152,28 +188,47 @@
                 navigator.share({ title: t('name'), text: t('text'), url: field.value }).catch(function () { /* closed again */ });
             }));
             part.appendChild(row);
+            var also = [fresh.Second && mine.Second && (lang() === 'de' ? 'Titel auf ' + second() : second() + ' titles'), fresh.Anime && (lang() === 'de' ? 'Anime' : 'anime')].filter(Boolean);
+            if (also.length) part.appendChild(el('p', 'jf-invite-note jf-invite-also', t('also', also.join(lang() === 'de' ? ' und ' : ' and '))));
             if (atHome()) part.appendChild(el('p', 'jf-invite-note jf-invite-wrong', t('home')));
-            if (mine.Left !== 0) part.appendChild(action(t('again'), function () { fresh = null; draw('.jf-main'); }, ' jf-quiet'));
+            /* (An add-on before 1.5.2 can't keep it) */
+            if (fresh.For !== undefined) {
+                var who = part.appendChild(el('label', 'jf-invite-name')), name;
+                who.appendChild(el('span', '', t('who')));
+                name = who.appendChild(el('input', 'jf-invite-link jf-invite-who'));
+                name.maxLength = 40;
+                name.autocomplete = 'off';
+                name.placeholder = t('note');
+                name.value = fresh.For;
+                name.addEventListener('change', keep);
+                name.addEventListener('keydown', function (e) { if (e.key === 'Enter') name.blur(); });
+            }
+            var last = part.appendChild(el('div', 'jf-invite-do'));
+            last.appendChild(action(t(mine.Left !== 0 ? 'again' : 'back'), function () { pick(null, false, '.jf-main'); }, ' jf-quiet'));
+            last.appendChild(action(t('cancel'), function () { pick(fresh, true); }, ' jf-quiet'));
             return part;
+        }
+        function second() { return lang() === 'de' && mine.Second === 'German' ? 'Deutsch' : mine.Second; }
+        function choice(text, on, act) {
+            var s = el('button', 'jf-invite-both');
+            s.setAttribute('role', 'switch');
+            s.setAttribute('aria-checked', String(on));
+            s.appendChild(el('span', '', text));
+            s.appendChild(el('i'));
+            s.addEventListener('click', function () { on = !on; s.setAttribute('aria-checked', String(on)); act(on); });
+            return s;
         }
         function showMake() {
             var part = el('div', 'jf-invite-new');
             part.appendChild(el('p', 'jf-invite-note', mine.Left === 0 ? t('none') : mine.Days === 1 ? t('about1') : t('about', mine.Days)));
             if (mine.Left === 0) return part;
-            if (mine.Second) {
-                var name = mine.Second;
-                if (lang() === 'de' && name === 'German') name = 'Deutsch';
-                var s = part.appendChild(el('button', 'jf-invite-both'));
-                s.setAttribute('role', 'switch');
-                s.setAttribute('aria-checked', String(both));
-                s.appendChild(el('span', '', t('second', name)));
-                s.appendChild(el('i'));
-                s.addEventListener('click', function () { both = !both; s.setAttribute('aria-checked', String(both)); });
-            }
+            /* (Only for what this person sees too) */
+            if (mine.Second) part.appendChild(choice(t('second', second()), both, function (on) { both = on; }));
+            if (mine.Anime) part.appendChild(choice(t('anime'), anime, function (on) { anime = on; }));
             part.appendChild(action(t('make'), function () {
                 lock();
-                ask('POST', '', { Second: !!(mine.Second && both) }).then(function (i) {
-                    return read().then(function () { fresh = i; draw('.jf-main'); });
+                ask('POST', '', { Second: !!(mine.Second && both), Anime: !!(mine.Anime && anime) }).then(function (i) {
+                    return read().then(function () { fresh = i; anime = false; draw('.jf-main'); });
                 }).catch(function (e) {
                     /* (Used up meanwhile, in another window) */
                     if (e && e.status === 409) read().then(function () { draw(); }, wrong); else wrong();
@@ -183,23 +238,22 @@
         }
         function showList() {
             var part = el('div', 'jf-invite-list');
-            part.appendChild(el('h3', '', t('list')));
+            if (fresh || mine.Left !== 0) part.appendChild(el('h3', '', t('mine')));
             mine.List.forEach(function (i) {
-                var row = part.appendChild(el('div', 'jf-invite-row')), w, more;
-                row.appendChild(icon(i.Joined ? 'person' : 'link'));
+                var row = part.appendChild(el('div', 'jf-invite-row')), see = row.appendChild(el(i.Joined ? 'div' : 'button', 'jf-invite-see')), w, more;
+                see.appendChild(icon(i.Joined ? 'person' : 'link'));
                 if (i.Joined) more = t('joined', new Date(i.Joined).toLocaleDateString(lang(), { day: 'numeric', month: 'long', year: 'numeric' }));
                 else {
                     var d = Math.round((new Date(i.Ends) - Date.now()) / 864e5);
                     more = d > 1 ? t('days', d) : t('day');
                 }
-                w = row.appendChild(el('span'));
-                w.appendChild(el('b', '', i.Joined ? i.Name : t('open')));
+                if (i.For && i.For !== i.Name) more = (i.Joined ? i.For : t('unused')) + ' \u00b7 ' + more;
+                w = see.appendChild(el('span'));
+                w.appendChild(el('b', '', i.Joined ? i.Name : i.For || t('open')));
                 w.appendChild(el('small', '', more));
                 if (i.Joined) return;
-                [['content_copy', 'copy', function () { fresh = i; draw('.jf-main'); body.querySelector('.jf-main').click(); }], ['close', 'cancel', function () {
-                    lock();
-                    ask('DELETE', '/' + i.Id).then(read, function (e) { if (e && e.status === 404) return read(); throw e; }).then(function () { if (fresh && fresh.Id === i.Id) fresh = null; draw(); }).catch(wrong);
-                }]].forEach(function (x) {
+                see.addEventListener('click', function () { pick(i, false, '.jf-main'); });
+                [['content_copy', 'copy', function () { pick(i, false, '.jf-main'); body.querySelector('.jf-main').click(); }], ['close', 'cancel', function () { pick(i, true); }]].forEach(function (x) {
                     var b = row.appendChild(el('button', 'jf-report-close'));
                     b.title = t(x[1]);
                     b.setAttribute('aria-label', t(x[1]));
@@ -213,9 +267,10 @@
         function draw(focus) {
             if (box !== me) return;
             var before = card.offsetHeight;
+            title.textContent = t(mine.Left === 0 ? 'mine' : 'name');
             count.textContent = left();
             body.textContent = '';
-            var part = body.appendChild(fresh ? showLink() : showMake());
+            var part = body.appendChild(!fresh ? showMake() : sure ? showSure() : showLink());
             /* (The one that is shown large is not listed a second time) */
             if (mine.List.some(function (i) { return !fresh || i.Id !== fresh.Id; })) {
                 var all = mine.List;
@@ -266,7 +321,7 @@
         a.tabIndex = -1;
         symbol.textContent = '';
         symbol.appendChild(icon('person_add'));
-        text.textContent = t('name');
+        text.textContent = t('menu');
         a.addEventListener('click', function (e) {
             e.preventDefault();
             e.stopPropagation();
@@ -278,7 +333,7 @@
         old.parentNode.insertBefore(a, old.nextSibling);
     }
     /* On the home page, between the rows: a place for each friend, taken or free, and what is left. It can be put away for good,
-       then the menu still has it. Gone once no invites are left */
+       then the menu still has it. Gone once no invites are left and every link was used */
     var since = 0;
     function hiddenKey() { return 'jfInviteHidden.' + user(); }
     function hidden() { try { return !!localStorage.getItem(hiddenKey()); } catch (e) { return false; } }
@@ -286,7 +341,8 @@
         /* (Favorites are the home page's second tab) */
         var page = !/[?&]tab=[1-9]/.test(location.hash) && document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)');
         var rows = page && page.querySelector('.homeSectionsContainer'), old = document.querySelector('.jf-invite-strip');
-        var want = rows && mine && mine.Left !== 0 && !hidden() && !root.classList.contains('layout-tv');
+        if (old && old.dataset.bye && rows && rows.contains(old)) return;
+        var want = rows && mine && (mine.Left !== 0 || sent()) && !hidden() && !root.classList.contains('layout-tv');
         if (old && (!want || !rows.contains(old))) { old.remove(); old = null; }
         if (!want) { since = 0; return; }
         if (old) { dress(old); return; }
@@ -307,25 +363,57 @@
         off.appendChild(icon('close'));
         off.addEventListener('click', function () {
             try { localStorage.setItem(hiddenKey(), '1'); } catch (e) { /* not allowed: only until the page is built anew */ }
-            box.classList.remove('jf-on');
-            setTimeout(function () { box.remove(); }, still.matches ? 0 : 400);
+            /* (It says where to find it from now on, and goes) */
+            box.dataset.bye = '1';
+            inner.textContent = '';
+            inner.appendChild(el('p', 'jf-invite-bye', t('hid'))).setAttribute('role', 'status');
+            setTimeout(function () {
+                box.classList.remove('jf-on');
+                setTimeout(function () { box.remove(); }, still.matches ? 0 : 400);
+            }, 3200);
         });
         dress(box);
         full[Math.min(full.length, 2) - 1].after(box);
         box.getBoundingClientRect();
         box.classList.add('jf-on');
     }
-    /* The places: who is here with a letter, then the free ones. Five at most, and one free one for administrators */
+    /* The places: who is here with a letter, links that are out, then the free ones. Five at most, and one free one for administrators */
     function dress(box) {
         var here = mine.List.filter(function (i) { return i.Joined; }).map(function (i) { return i.Name; }), free = mine.Left < 0 ? 1 : mine.Left;
-        var sent = mine.List.length - here.length, text = left(), state = JSON.stringify([here, sent, free, text]);
+        var out = sent(), links = out === 1 ? t('sent1') : t('sent', out), text = mine.Left > 0 || !out ? left() : links, state = JSON.stringify([here, out, free, text]);
         if (box.dataset.state === state) return;
         box.dataset.state = state;
         var seats = box.querySelector('.jf-invite-seats');
         seats.textContent = '';
-        here.slice(0, 5 - Math.min(free, 3)).forEach(function (n) { seats.appendChild(el('i', 'jf-here', (Array.from(n)[0] || '').toUpperCase())); });
-        for (var k = 0; k < Math.min(free, 3); k++) seats.appendChild(el('i')).appendChild(icon('add'));
+        free = Math.min(free, 3);
+        out = Math.min(out, 5 - free, 2);
+        here.slice(0, 5 - free - out).forEach(function (n) { seats.appendChild(el('i', 'jf-here', (Array.from(n)[0] || '').toUpperCase())); });
+        for (var j = 0; j < out; j++) seats.appendChild(el('i', 'jf-out')).appendChild(icon('link'));
+        for (var k = 0; k < free; k++) seats.appendChild(el('i')).appendChild(icon('add'));
+        box.querySelector('b').textContent = t(mine.Left === 0 ? 'mine' : 'name');
         box.querySelector('small').textContent = text;
+    }
+    /* Somebody who has just made an account is shown around, once: guide.js, which nobody else loads */
+    var guided = '';
+    function guide(u) {
+        var key = 'jfGuide.' + u, on = false;
+        try { on = !!localStorage.getItem(key); } catch (e) { /* not allowed: no guide */ }
+        if (!on || guided === u || !/^#?\/?(home)?$/.test(location.hash)) return;
+        guided = u;
+        var s = document.createElement('script');
+        s.src = BASE + 'guide.js';
+        s.onload = function () {
+            var tries = 0;
+            (function wait() {
+                if (user() !== u) return;
+                /* (Once the page stands still, with its rows and both bars. Whoever has moved on already sees it next time) */
+                var page = document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)');
+                if (!/^#?\/?(home)?$/.test(location.hash)) { guided = ''; return; }
+                if (tries++ < 20 && (!page || !page.querySelector('.card') || tries < 4)) { setTimeout(wait, 500); return; }
+                if (!document.querySelector('dialog[open]')) window.jfGuide(function () { localStorage.removeItem(key); });
+            }());
+        };
+        document.head.appendChild(s);
     }
     var timer = 0;
     function look() {
@@ -340,6 +428,7 @@
                 if (!e || e.status !== 404) window.addEventListener('hashchange', function () { asking = false; soon(); }, { once: true });
             });
         }
+        if (u) guide(u);
         strip();
         entry();
     }

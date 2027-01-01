@@ -35,6 +35,9 @@ public sealed class Settings : BasePluginConfiguration
     /// <summary>The ids of the people for whom the second language comes first, one per line.</summary>
     public string SecondFirst { get; set; } = string.Empty;
 
+    /// <summary>The names of the libraries with anime, one per line. Not set: every one with "anime" in its name.</summary>
+    public string? AnimeLibraries { get; set; }
+
     /// <summary>Whether somebody without an account there gets one with the first request.</summary>
     public bool SecondAccounts { get; set; }
 
@@ -81,6 +84,13 @@ public sealed class Second(ILibraryManager library, ILogger<Second> logger) : ID
     {
         var names = Settings.SecondLibraries.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return library.GetVirtualFolders().Where(v => names.Contains(v.Name ?? string.Empty)).Select(v => Guid.TryParse(v.ItemId, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).ToList();
+    }
+
+    /// <summary>The ids of the libraries with anime.</summary>
+    internal IReadOnlyList<Guid> Anime()
+    {
+        var names = Settings.AnimeLibraries?.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return library.GetVirtualFolders().Where(v => names?.Contains(v.Name ?? string.Empty) ?? (v.Name ?? string.Empty).Contains("anime", StringComparison.OrdinalIgnoreCase)).Select(v => Guid.TryParse(v.ItemId, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).ToList();
     }
 
     /// <summary>Asks Seerr, as somebody or as its owner.</summary>
