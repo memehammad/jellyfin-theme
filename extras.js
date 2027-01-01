@@ -8,6 +8,7 @@
    6. TV guide: a line at the present time
    7. Top bar: names for the icons of the menu
    8. Home page: says so when the library does not answer, and why, instead of staying empty
+   9. TV apps: keep the TV layout when a plugin saves another one
    Loaded by glass/glass.js. Works without the glass.
    ===================================================================================================================== */
 (function () {
@@ -449,6 +450,18 @@
         });
     }
     setInterval(emptyHome, 1500);
+
+    /* ---------- 9. TV apps keep their layout ---------- */
+    /* Jellyfin Tweaks can save one layout for everybody and leaves TVs out by their name. Tanukifin asks for the TV layout but has
+       no "TV" in its name: from its second start it would be a phone, without the remote. Other apps never ask for "tv" */
+    (function () {
+        var host = window.NativeShell && window.NativeShell.AppHost, rounds = 0;
+        try { if (!host || !host.getDefaultLayout || host.getDefaultLayout() !== 'tv') return; } catch (e) { return; }
+        var t = setInterval(function () {
+            try { if (localStorage.getItem('layout') && localStorage.getItem('layout') !== 'tv') localStorage.removeItem('layout'); } catch (e) { /* storage blocked */ }
+            if (++rounds > 120) clearInterval(t);
+        }, 500);
+    }());
 
     /* ---------- when ---------- */
     function look() {
