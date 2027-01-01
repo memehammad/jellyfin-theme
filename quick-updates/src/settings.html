@@ -1,4 +1,4 @@
-<div id="quickUpdatesPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+<div id="quickUpdatesPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
   <div data-role="content"><div class="content-primary">
     <p id="quSource" role="status" hidden style="margin:0 0 1.5em;padding:1em 1.2em;border-radius:.6em;background:rgba(255,193,7,.14)"></p>
     <form id="quickUpdatesForm">
@@ -17,6 +17,19 @@
       <h3>Libraries with anime</h3>
       <div id="quAnime" class="checkboxList"></div>
       <div class="fieldDescription">Invited friends only see these if "Include anime" is on when the link is created. People without access to them don't get that switch.</div>
+      <h2>This week's picks</h2>
+      <p class="fieldDescription">A row on the home page with up to seven titles from a list that someone made by hand, new every Friday. Only titles you already have are shown, and everyone gets the same ones, except what they aren't allowed to see. The lists are from MDBList, where people share them; about 60 good ones are built in.</p>
+      <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="quPicks"><span>Show it on the home page</span></label>
+      <div class="inputContainer" style="margin-top:1em"><input is="emby-input" type="password" id="quLists" label="MDBList API key" autocomplete="new-password"><div class="fieldDescription">Free: sign in at <a is="emby-linkbutton" class="button-link" href="https://mdblist.com/preferences/" target="_blank" rel="noopener">mdblist.com</a> and copy the API key from your preferences. It stays on this server. A list you bring into your account there, such as one from Letterboxd, comes first. MDBList closes free accounts after 120 days without a login.</div></div>
+      <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="quAdd"><span>Add missing films before they are shown</span></label>
+      <div class="fieldDescription">Every Wednesday the next list is chosen, and those of its seven films you don't have are requested through Seerr, under its owner's name. Whatever hasn't arrived by Friday is replaced with something you have.</div>
+      <div class="inputContainer" style="margin-top:1em"><input is="emby-input" type="text" id="quStream" label="Radarr tag for streams" autocomplete="off"><div class="fieldDescription">Added films get this tag and never one with “download” in its name. If Radarr has no such tag, nothing is requested.</div></div>
+      <p id="quWeek" role="status"></p>
+      <div id="quWeekDo" hidden>
+        <div class="selectContainer"><select is="emby-select" id="quWeekList" label="List for this week"></select></div>
+        <button is="emby-button" type="button" id="quWeekUse" class="raised"><span>Use this list</span></button>
+        <button is="emby-button" type="button" id="quWeekNot" class="raised"><span>Never show the current list again</span></button>
+      </div>
       <h2>A second Seerr, for another language</h2>
       <p class="fieldDescription">The Request window then gets a switch between the two. Leave the address empty for no switch.</p>
       <div class="inputContainer"><input is="emby-input" type="url" id="quUrl" label="Address" placeholder="http://192.168.1.10:5056" autocomplete="off"><div class="fieldDescription">As the Jellyfin server reaches it.</div></div>
@@ -40,7 +53,7 @@
   <script type="text/javascript">
     (function () {
       var id = '5f0c1f39-0f5b-4b9e-9a5e-3a4d6c0b7e21', page = document.querySelector('#quickUpdatesPage'), $ = function (n) { return page.querySelector('#qu' + n); };
-      var timer = 0, fields = { Notify: 'NotifyUrl', Url: 'SecondUrl', Key: 'SecondKey', First: 'FirstName', Name: 'SecondName', Mark: 'SecondMark', Link: 'InviteAddress' };
+      var timer = 0, key = '', fields = { Notify: 'NotifyUrl', Url: 'SecondUrl', Key: 'SecondKey', First: 'FirstName', Name: 'SecondName', Mark: 'SecondMark', Link: 'InviteAddress', Lists: 'ListsKey', Stream: 'StreamTag' };
       /* One box for each: what is saved, and its name */
       function list(where, saved, all) {
         var on = (saved || '').toLowerCase().split('\n').map(function (n) { return n.trim(); }), box = $(where);
@@ -118,6 +131,30 @@
           });
         }, function () { $('Invites').textContent = 'The invitations could not be read. Reload the page.'; });
       }
+      /* This week's list, and the others there are */
+      var TROUBLE = { nokey: 'Enter a key to start.', key: 'MDBList doesn\u2019t accept this key.', limit: 'MDBList\u2019s daily limit is used up. It tries again by itself.', away: 'MDBList isn\u2019t answering. It tries again by itself.', few: 'You don\u2019t have enough titles from that list.', seerr: 'Seerr isn\u2019t answering, so no films could be added. It tries again by itself.', tag: 'Radarr has no single tag like the one you entered for streams, so no films were added.' };
+      function week(said) {
+        return ApiClient.getJSON(ApiClient.getUrl('QuickUpdates/Picks/Lists')).then(function (w) {
+          var box = $('WeekList');
+          $('Week').textContent = [said, w.Name ? 'This week: ' + w.Name + (w.By ? ' (' + w.By + ')' : '') + '.' : '', w.Next ? 'Next Friday: ' + w.Next + ' (films requested: ' + w.Asked + ').' : '', !said && TROUBLE[w.Trouble] || ''].filter(Boolean).join(' ');
+          $('WeekDo').hidden = !w.Lists.length;
+          $('WeekNot').hidden = !w.Now;
+          box.textContent = '';
+          [{ Id: '', Name: 'Surprise me' }].concat(w.Lists).forEach(function (l) { box.add(new Option(l.Name + (l.Own ? ' (yours)' : ''), l.Id)); });
+          return w;
+        }, function () { $('Week').textContent = 'The lists could not be read. Reload the page.'; });
+      }
+      function take(list) {
+        $('Week').textContent = 'Looking for titles\u2026';
+        return ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('QuickUpdates/Picks/Switch', { list: list }), dataType: 'json' }).then(function (r) { return week(r.Works ? '' : TROUBLE[r.Trouble] || 'That did not work.'); }, function () { return week('That did not work.'); });
+      }
+      $('WeekUse').addEventListener('click', function () { take($('WeekList').value); });
+      $('WeekNot').addEventListener('click', function () {
+        Promise.all([ApiClient.getPluginConfiguration(id), ApiClient.getJSON(ApiClient.getUrl('QuickUpdates/Picks/Lists'))]).then(function (r) {
+          r[0].ListsNot = (r[0].ListsNot || '').split('\n').concat(r[1].Now).filter(Boolean).join('\n');
+          return ApiClient.updatePluginConfiguration(id, r[0]);
+        }).then(function () { return take(''); });
+      });
       page.addEventListener('pagehide', function () { clearTimeout(timer); });
       $('Try').addEventListener('click', function () {
         $('Tried').textContent = 'Sending…';
@@ -135,6 +172,10 @@
         Promise.all([ApiClient.getPluginConfiguration(id), ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders')), ApiClient.getUsers()]).then(function (r) {
           Object.keys(fields).forEach(function (f) { $(f).value = r[0][fields[f]] || ''; });
           $('Accounts').checked = r[0].SecondAccounts;
+          $('Picks').checked = r[0].Picks;
+          $('Add').checked = r[0].PicksAdd;
+          key = r[0].ListsKey || '';
+          week();
           $('Many').value = r[0].Invites;
           $('Days').value = r[0].InviteDays;
           $('Chain').checked = r[0].InvitedInvite;
@@ -155,6 +196,8 @@
         ApiClient.getPluginConfiguration(id).then(function (c) {
           Object.keys(fields).forEach(function (f) { c[fields[f]] = $(f).value.trim(); });
           c.SecondAccounts = $('Accounts').checked;
+          c.Picks = $('Picks').checked;
+          c.PicksAdd = $('Add').checked;
           c.Invites = Math.max(0, parseInt($('Many').value, 10) || 0);
           c.InviteDays = Math.max(1, parseInt($('Days').value, 10) || 7);
           c.InvitedInvite = $('Chain').checked;
@@ -162,7 +205,11 @@
           c.AnimeLibraries = ticked('Anime');
           c.SecondFirst = ticked('People');
           return ApiClient.updatePluginConfiguration(id, c);
-        }).then(Dashboard.processPluginConfigurationUpdateResult);
+        }).then(function (r) {
+          Dashboard.processPluginConfigurationUpdateResult(r);
+          /* A new key: the first list comes at once */
+          if ($('Lists').value.trim() !== key) { key = $('Lists').value.trim(); if (key) take(''); else week(); }
+        });
       });
     }());
   </script>

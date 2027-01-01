@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Jellyfin.Data.Enums;
 using MediaBrowser.Common.Api;
 using MediaBrowser.Controller.Entities;
@@ -15,14 +16,6 @@ using Microsoft.Extensions.Logging;
 
 namespace QuickUpdates;
 
-/// <summary>What a week can be about.</summary>
-/// <param name="Words">TMDB's keywords, by their exact names. A film needs one of them. Empty: the filter alone decides.</param>
-/// <param name="Filter">More for Seerr's "discover", as it is written in an address.</param>
-/// <param name="From">A season, from this day to the other (month * 100 + day). Goes first then, and is left out otherwise.</param>
-/// <param name="Many">What "Filter" is asked with, one after the other, such as languages.</param>
-/// <param name="Shows">Shows that have ended, with this many episodes at most, instead of films.</param>
-internal sealed record Theme(string Key, string En, string De, string LineEn, string LineDe, string[] Words, string Filter = "", int From = 0, int To = 0, string[]? Many = null, int Shows = 0);
-
 /// <summary>A title of a week, with every copy of it that is in the libraries.</summary>
 public sealed class Pick
 {
@@ -36,67 +29,65 @@ public sealed class Week
 {
     public DateTime Start { get; set; }
 
-    public string Theme { get; set; } = string.Empty;
+    /// <summary>The list, as <see cref="Shelf"/> has it.</summary>
+    public string List { get; set; } = string.Empty;
 
-    /// <summary>The picks, and behind them others for people who can't see one of those.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    public string Line { get; set; } = string.Empty;
+
+    public string NameDe { get; set; } = string.Empty;
+
+    public string LineDe { get; set; } = string.Empty;
+
+    /// <summary>Who made the list. Empty if nobody is to be named.</summary>
+    public string By { get; set; } = string.Empty;
+
+    /// <summary>Where the list was published, which is then named in place of its maker.</summary>
+    public string From { get; set; } = string.Empty;
+
+    /// <summary>For a week to come: the films that are to be there by then, by TMDB's numbers.</summary>
+    public List<int> Wanted { get; set; } = [];
+
+    /// <summary>How many of them were requested.</summary>
+    public int Asked { get; set; }
+
+    /// <summary>Whether all requests for it are made.</summary>
+    public bool Ready { get; set; }
+
+    /// <summary>The picks. None yet for a week to come. Behind them are others for people who can't see one of those.</summary>
     public List<Pick> Titles { get; set; } = [];
 }
 
 /// <summary>
-/// A few films for the week, the same for everybody. The theme and what belongs to it come from TMDB (asked through the usual
-/// Seerr, so without a key of its own); what is shown is only what the libraries have.
+/// A few films for the week, the same for everybody, out of a list that somebody made by hand (<see cref="Shelf.All"/>, read from
+/// MDBList). Lists that the key's owner brought in there, from Letterboxd say, go first. What is shown is only what the libraries have.
+/// If it is switched on, the films that next week's list lacks are requested two days before.
 /// </summary>
-public sealed class Picks(First first, Second second, ILibraryManager library, IUserManager users, ILogger<Picks> logger) : BackgroundService
+public sealed partial class Picks(Second second, First first, ILibraryManager library, IUserManager users, ILogger<Picks> logger) : BackgroundService
 {
     internal const int Shown = 7;
-    private const int Least = 6, Spare = 33, Pages = 5, Kept = 60;
+    private const int Least = 6, Spare = 33, Kept = 120, Longest = 1000, Tried = 40, Looked = 30;
+    private const float Good = 6;
     private static readonly TimeSpan Hour = TimeSpan.FromHours(5);
-
-    internal static readonly Theme[] Themes =
-    [
-        new("heist", "The perfect plan", "Der perfekte Plan", "Heists, and everything that goes wrong with them.", "Raubzüge, und alles, was dabei schiefgeht.", ["heist", "bank robbery"], "voteCountGte=400"),
-        new("time", "Turn back time", "Zeit zurückdrehen", "Time travel, time loops and second chances.", "Zeitreisen, Zeitschleifen und zweite Chancen.", ["time travel", "time loop"], "voteCountGte=400"),
-        new("true", "It really happened", "Wirklich passiert", "Based on true stories.", "Nach wahren Begebenheiten.", ["based on true story"], "voteCountGte=800&voteAverageGte=7"),
-        new("twist", "Didn’t see that coming", "Damit rechnet keiner", "Films with a twist. Don’t look them up first.", "Filme mit Wendung. Am besten nichts vorher nachlesen.", ["plot twist", "twist ending"], "voteCountGte=400"),
-        new("space", "Far from home", "Weit weg von zu Hause", "Space, and the people lost in it.", "Das All und die Menschen, die sich darin verlieren.", ["outer space", "space travel", "astronaut"], "voteCountGte=600"),
-        new("short", "Done in 95 minutes", "In 95 Minuten fertig", "Great films that still let you go to bed on time.", "Großartige Filme, nach denen du trotzdem rechtzeitig ins Bett kommst.", [], "withRuntimeGte=60&withRuntimeLte=95&voteAverageGte=7&voteCountGte=1000"),
-        new("friends", "Better together", "Zusammen ist besser", "Comedies about friendship, good on any evening.", "Komödien über Freundschaft, gut für jeden Abend.", ["friendship", "best friend", "buddy comedy"], "genre=35&voteCountGte=600&voteAverageGte=6.5"),
-        new("whodunit", "Who did it?", "Wer war’s?", "Murder mysteries to solve along with.", "Krimis zum Mitraten.", ["whodunit", "murder mystery", "detective"], "genre=9648&voteCountGte=400"),
-        new("road", "Get in the car", "Steig ein", "Road trips, planned and otherwise.", "Roadtrips, geplante und andere.", ["road trip"], "voteCountGte=300"),
-        new("revenge", "They’ll regret it", "Das werden sie bereuen", "Revenge, served in every way.", "Rache in allen Varianten.", ["revenge"], "voteCountGte=1000&voteAverageGte=7"),
-        new("survive", "Make it out alive", "Lebend rauskommen", "Survival against the odds.", "Überleben, obwohl alles dagegen spricht.", ["survival"], "voteCountGte=800&voteAverageGte=6.5"),
-        new("spies", "Trust no one", "Trau niemandem", "Spies, secrets and double agents.", "Spione, Geheimnisse und Doppelagenten.", ["spy", "espionage", "secret agent"], "voteCountGte=600"),
-        new("dystopia", "Tomorrow went wrong", "Morgen ging schief", "Dark futures, hopefully not ours.", "Düstere Zukunft, hoffentlich nicht unsere.", ["dystopia"], "voteCountGte=800&voteAverageGte=6.5"),
-        new("machines", "It’s alive", "Es lebt", "Robots, AI and what they want.", "Roboter, KI und was sie wollen.", ["artificial intelligence (a.i.)", "robot", "android"], "voteCountGte=600"),
-        new("court", "Objection!", "Einspruch!", "Courtroom dramas.", "Dramen im Gerichtssaal.", ["courtroom", "trial", "lawyer"], "genre=18&voteCountGte=300&voteAverageGte=6.5"),
-        new("music", "Turn it up", "Mach lauter", "Films about music and the people who make it.", "Filme über Musik und die Menschen dahinter.", ["musician", "band", "rock band", "singer"], "voteCountGte=300&voteAverageGte=6.5"),
-        new("mind", "Wait, what?", "Moment, was?", "Films that mess with your head.", "Filme, die dir den Kopf verdrehen.", ["surrealism", "alternate reality", "simulated reality", "dreams", "memory loss"], "voteCountGte=600&voteAverageGte=7"),
-        new("gems", "Hidden gems", "Geheimtipps", "Few people know them. Those who do love them.", "Kaum jemand kennt sie. Wer sie kennt, liebt sie.", [], "voteAverageGte=7.3&voteCountGte=150&voteCountLte=1500&withRuntimeGte=70"),
-        new("world", "Subtitles on", "Untertitel an", "Some of the best films made in other languages.", "Einige der besten Filme aus aller Welt.", [], "voteAverageGte=7.3&voteCountGte=500", Many: ["language=ko", "language=ja", "language=fr", "language=es", "language=it", "language=da"]),
-        new("drawn", "Drawn by hand, loved by all", "Gezeichnet und geliebt", "Animated films, not only for children.", "Animationsfilme, nicht nur für Kinder.", [], "genre=16&voteAverageGte=7.5&voteCountGte=1000"),
-        new("classics", "Older than you think", "Älter als du denkst", "Classics from before 1980 that still hold up.", "Klassiker von vor 1980, die immer noch überzeugen.", [], "primaryReleaseDateLte=1979-12-31&voteAverageGte=7.5&voteCountGte=800"),
-        new("eighties", "Back to the 80s", "Zurück in die 80er", "Big hair, bigger films.", "Große Frisuren, noch größere Filme.", [], "primaryReleaseDateGte=1980-01-01&primaryReleaseDateLte=1989-12-31&voteAverageGte=6.8&voteCountGte=1500"),
-        new("nineties", "Back to the 90s", "Zurück in die 90er", "The films people still quote.", "Filme, die noch heute zitiert werden.", [], "primaryReleaseDateGte=1990-01-01&primaryReleaseDateLte=1999-12-31&voteAverageGte=7&voteCountGte=2500"),
-        new("weekend", "Done in a weekend", "An einem Wochenende", "Short shows with a real ending.", "Kurze Serien mit einem richtigen Ende.", [], "voteAverageGte=7.5&voteCountGte=200", Shows: 12),
-        new("love", "Be mine", "Nur mit dir", "Love stories for Valentine’s week.", "Liebesgeschichten zum Valentinstag.", [], "genre=10749&voteAverageGte=7&voteCountGte=1000", 207, 214),
-        new("summer", "Long, hot days", "Lange, heiße Tage", "Summer films, best with the window open.", "Sommerfilme, am besten bei offenem Fenster.", ["summer vacation", "summer", "beach"], "voteCountGte=300&voteAverageGte=6.3", 701, 820),
-        new("horror", "Lights off", "Licht aus", "Horror for the nights before Halloween.", "Horror für die Nächte vor Halloween.", [], "genre=27&voteAverageGte=6.5&voteCountGte=1000", 1016, 1031),
-        new("christmas", "Home for Christmas", "Weihnachten zu Hause", "Christmas films, the good ones.", "Weihnachtsfilme, und zwar die guten.", ["christmas"], "voteCountGte=300&voteAverageGte=6.2", 1129, 1225),
-    ];
-
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(30), BaseAddress = new Uri("https://api.mdblist.com/") };
     private readonly object _lock = new();
     private readonly SemaphoreSlim _one = new(1, 1);
-    private readonly Dictionary<string, int> _words = new(StringComparer.Ordinal);
+    private List<Shelf> _own = [];
+    private (DateTime At, string Key) _ownAt;
     private List<Week>? _all;
 
     /// <summary>Why there are no new picks, for the settings page.</summary>
     internal string Trouble { get; private set; } = string.Empty;
+
+    internal static bool On => Second.Settings.Picks && Second.Settings.ListsKey.Trim().Length > 0;
 
     private static string? Store => Plugin.Instance is { } p ? Path.Combine(p.DataFolderPath, "picks.json") : null;
 
     public override void Dispose()
     {
         _one.Dispose();
+        _http.Dispose();
         base.Dispose();
     }
 
@@ -107,10 +98,16 @@ public sealed class Picks(First first, Second second, ILibraryManager library, I
         return day.AddDays(-(((int)day.DayOfWeek - (int)DayOfWeek.Friday + 7) % 7)) + Hour;
     }
 
-    /// <summary>The newest week. Last week's stays while Seerr does not answer, but not for long.</summary>
+    /// <summary>The newest week. Last week's stays while MDBList does not answer, but not for long.</summary>
     internal Week? Now()
     {
-        lock (_lock) return Load().LastOrDefault() is { } w && w.Start > Begin(DateTime.Now).AddDays(-15) ? w : null;
+        lock (_lock) return Load().LastOrDefault(w => w.Titles.Count > 0 && w.Start <= DateTime.Now) is { } w && w.Start > Begin(DateTime.Now).AddDays(-15) ? w : null;
+    }
+
+    /// <summary>The week to come, if its films are being looked for.</summary>
+    internal Week? Next()
+    {
+        lock (_lock) return Load().Find(w => w.Start == Begin(DateTime.Now).AddDays(7));
     }
 
     /// <summary>What somebody sees of it: the same as everybody else, except for what they can't see.</summary>
@@ -139,11 +136,13 @@ public sealed class Picks(First first, Second second, ILibraryManager library, I
             while (true)
             {
                 var fine = true;
-                if (Second.Settings.Picks && Now()?.Start != Begin(DateTime.Now))
+                if (On)
                 {
                     try
                     {
-                        fine = await MakeAsync(null, stoppingToken).ConfigureAwait(false);
+                        if (Now()?.Start != Begin(DateTime.Now)) fine = await MakeAsync(null, stoppingToken).ConfigureAwait(false);
+                        /* (From Wednesday: two days are enough, and the list is not chosen long before) */
+                        if (Second.Settings.PicksAdd && DateTime.Now >= Begin(DateTime.Now).AddDays(5) && Next() is not { Ready: true }) fine &= await PlanAsync(stoppingToken).ConfigureAwait(false);
                     }
                     catch (Exception e) when (!stoppingToken.IsCancellationRequested)
                     {
@@ -162,48 +161,33 @@ public sealed class Picks(First first, Second second, ILibraryManager library, I
     }
 
     /// <summary>Makes this week's picks, or makes them anew.</summary>
-    /// <param name="wanted">A theme's key. Null: one whose turn it is.</param>
+    /// <param name="wanted">A list's id. Null: one whose turn it is.</param>
     internal async Task<bool> MakeAsync(string? wanted, CancellationToken ct)
     {
         await _one.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            if (!first.On)
-            {
-                Trouble = "seerr";
-                return false;
-            }
-
+            if (await ShelvesAsync(ct).ConfigureAwait(false) is not { } shelves) return false;
             var start = Begin(DateTime.Now);
-            List<Week> before;
-            lock (_lock) before = [.. Load()];
-            var used = new Dictionary<int, DateTime>();
-            foreach (var w in before) foreach (var t in w.Titles.Take(Shown)) used[t.Tmdb] = w.Start;
+            var (before, used) = Before();
             var films = Have(BaseItemKind.Movie);
-            Dictionary<int, List<BaseItem>>? shows = null;
+            var shows = Have(BaseItemKind.Series);
 
-            foreach (var theme in wanted == null ? Turn(before, start) : Themes.Where(t => t.Key == wanted))
+            var plan = wanted == null ? before.Find(w => w.Start == start && w.Titles.Count == 0) : null;
+            foreach (var shelf in (wanted == null ? shelves.Where(l => l.Id == plan?.List).Concat(Turn(shelves, before, start)) : shelves.Where(l => l.Id == wanted)).Take(Tried))
             {
-                var have = theme.Shows > 0 ? shows ??= Have(BaseItemKind.Series) : films;
-                if (await AskAsync(theme, have, ct).ConfigureAwait(false) is not { } found)
-                {
-                    Trouble = "seerr";
-                    return false;
-                }
-
-                var titles = Choose(found, have, used, start);
+                var (status, body) = await TitlesAsync(shelf, ct).ConfigureAwait(false);
+                /* (One that was taken away or made private meanwhile) */
+                if (status is 403 or 404) continue;
+                if (status != 200) return false;
+                var titles = Choose(shelf, Ids(body?["movies"]), films, used, start, shelf.Id == plan?.List ? plan.Wanted : []);
+                if (titles.Count < Least) titles = Choose(shelf, Ids(body?["shows"]), shows, used, start, []);
                 if (titles.Count < Least) continue;
-                lock (_lock)
-                {
-                    var all = Load();
-                    all.RemoveAll(w => w.Start == start);
-                    all.Add(new Week { Start = start, Theme = theme.Key, Titles = titles });
-                    if (all.Count > Kept) all.RemoveRange(0, all.Count - Kept);
-                    Save();
-                }
-
+                var week = await NewAsync(shelf, start, ct).ConfigureAwait(false);
+                week.Titles = titles;
+                Put(week);
                 Trouble = string.Empty;
-                logger.LogInformation("Backstage: this week's picks are \"{Theme}\", {Count} titles to choose from", theme.En, titles.Count);
+                logger.LogInformation("Backstage: this week's picks are from the list \"{Name}\" ({Id}), {Count} titles to choose from", shelf.Name, shelf.Id, titles.Count);
                 return true;
             }
 
@@ -216,18 +200,241 @@ public sealed class Picks(First first, Second second, ILibraryManager library, I
         }
     }
 
-    /// <summary>The themes in the order in which they are tried: a season's first, then those that have not been on for longest, mixed.</summary>
-    private static IEnumerable<Theme> Turn(List<Week> before, DateTime start)
+    /// <summary>Chooses next week's list and its films, and requests those that are missing. What it can't get is made up for on Friday from what is there.</summary>
+    internal async Task<bool> PlanAsync(CancellationToken ct)
     {
-        /* (The days of the week that are evenings: a week counts by its Sunday) */
+        await _one.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (!first.On)
+            {
+                Trouble = "seerr";
+                return false;
+            }
+
+            if (await first.Line.TagsAsync(ct).ConfigureAwait(false) is not { } radarr) return Away();
+            /* Without its tag a film would be downloaded, so then nothing is requested */
+            if (Tag(radarr.Tags) is not { } stream)
+            {
+                Trouble = "tag";
+                return false;
+            }
+
+            if (await ShelvesAsync(ct).ConfigureAwait(false) is not { } shelves) return false;
+            var start = Begin(DateTime.Now).AddDays(7);
+            var (before, used) = Before();
+            /* (One that was begun, when Seerr went away in between) */
+            var week = before.Find(w => w.Start == start);
+            if (week != null && !shelves.Any(l => l.Id == week.List)) week = null;
+            var have = Have(BaseItemKind.Movie);
+            foreach (var shelf in (week != null ? shelves.Where(l => l.Id == week.List) : Turn(shelves, before, start)).Take(Tried))
+            {
+                var (status, body) = await TitlesAsync(shelf, ct).ConfigureAwait(false);
+                if (status is 403 or 404) continue;
+                if (status != 200) return false;
+                var found = Ids(body?["movies"]).Where(id => !used.TryGetValue(id, out var at) || at == start || at < start.AddDays(-180)).ToList();
+                if (found.Count < Shown) continue;
+                week ??= await NewAsync(shelf, start, ct).ConfigureAwait(false);
+                var there = Fit(shelf, found, have).ToDictionary(f => f.Id);
+                var rows = new HashSet<string>(week.Wanted.Where(there.ContainsKey).Select(id => there[id].Row).Where(r => r.Length > 0), StringComparer.OrdinalIgnoreCase);
+                foreach (var id in Mix(found).Where(id => !week.Wanted.Contains(id)).Take(Looked))
+                {
+                    if (week.Wanted.Count >= Shown) break;
+                    string row;
+                    if (there.TryGetValue(id, out var own)) row = own.Row;
+                    /* (There, but not for everybody, or not good enough) */
+                    else if (have.ContainsKey(id)) continue;
+                    else
+                    {
+                        var (got, film) = await first.Line.SendAsync(HttpMethod.Get, $"movie/{id}", null, null, ct).ConfigureAwait(false);
+                        if (got == 404) continue;
+                        if (got != 200 || film == null) return Away();
+                        if (!Gettable(film, shelf.Own)) continue;
+                        row = Second.Text(film["collection"]?["name"]);
+                        if (row.Length > 0 && rows.Contains(row)) continue;
+                        var wish = new JsonObject { ["mediaType"] = "movie", ["mediaId"] = id, ["is4k"] = false };
+                        /* (As the owner of Seerr, who is always its first account) */
+                        await first.Line.RuleAsync(wish, film, false, 1, ct).ConfigureAwait(false);
+                        /* (Seerr takes the tags of a request in place of Radarr's usual ones) */
+                        var tags = (wish["tags"] as JsonArray)?.Select(Second.Number).ToHashSet() ?? [.. radarr.Usual];
+                        tags.ExceptWith(radarr.Tags.Where(t => t.Name.Contains("download", StringComparison.OrdinalIgnoreCase)).Select(t => t.Id));
+                        tags.Add(stream);
+                        wish["serverId"] = radarr.Server;
+                        wish["tags"] = new JsonArray(tags.Select(t => (JsonNode?)t).ToArray());
+                        (got, _) = await first.Line.SendAsync(HttpMethod.Post, "request", null, wish, ct).ConfigureAwait(false);
+                        if (got >= 500) return Away();
+                        if (got is not (200 or 201)) continue;
+                        week.Asked++;
+                    }
+
+                    if (row.Length > 0 && !rows.Add(row)) continue;
+                    week.Wanted.Add(id);
+                    Put(week);
+                }
+
+                week.Ready = true;
+                Put(week);
+                if (Trouble is "seerr" or "tag") Trouble = string.Empty;
+                logger.LogInformation("Backstage: next week's picks are from the list \"{Name}\" ({Id}), {Count} films requested", shelf.Name, shelf.Id, week.Asked);
+                return true;
+            }
+
+            return false;
+        }
+        finally
+        {
+            _one.Release();
+        }
+
+        bool Away()
+        {
+            Trouble = "seerr";
+            return false;
+        }
+    }
+
+    /// <summary>The tag for streams: the one that is entered, or the only one that has the word in it.</summary>
+    private static int? Tag(List<(int Id, string Name)> tags)
+    {
+        var name = Second.Settings.StreamTag.Trim();
+        if (name.Length == 0) return null;
+        var like = tags.Where(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (like.Count == 0) like = tags.Where(t => t.Name.Contains(name, StringComparison.OrdinalIgnoreCase) && !t.Name.Contains("download", StringComparison.OrdinalIgnoreCase)).ToList();
+        return like.Count == 1 ? like[0].Id : null;
+    }
+
+    /// <summary>Whether a film is worth a request: nobody asked for it or took it away before, it has been out long enough to be found, and people liked it. (Who brought in a list of their own knows what is on it.)</summary>
+    private static bool Gettable(JsonNode film, bool own)
+    {
+        double Value(string name) => film[name] is JsonValue v && v.TryGetValue<double>(out var n) ? n : 0;
+        return Second.Number(film["mediaInfo"]?["status"]) is 0 or 1 && !Line.Yes(film["adult"])
+            && DateTime.TryParse(Second.Text(film["releaseDate"]), CultureInfo.InvariantCulture, out var date) && date < DateTime.UtcNow.AddDays(-120)
+            && (own || (Value("voteAverage") >= Good && Value("voteCount") >= 200));
+    }
+
+    /// <summary>The weeks there were, and when each title was last on.</summary>
+    private (List<Week> Weeks, Dictionary<int, DateTime> Used) Before()
+    {
+        List<Week> before;
+        lock (_lock) before = [.. Load()];
+        var used = new Dictionary<int, DateTime>();
+        foreach (var w in before) foreach (var id in w.Titles.Count > 0 ? w.Titles.Take(Shown).Select(t => t.Tmdb) : w.Wanted) used[id] = w.Start;
+        return (before, used);
+    }
+
+    /// <summary>A week with this list, and no titles yet.</summary>
+    private async Task<Week> NewAsync(Shelf shelf, DateTime start, CancellationToken ct)
+    {
+        var by = string.Empty;
+        if (shelf.From.Length == 0)
+        {
+            var (_, list) = await AskAsync("lists/" + shelf.Id, ct).ConfigureAwait(false);
+            by = Second.Text((list is JsonArray { Count: > 0 } all ? all[0] : list as JsonObject)?["user_name"]).Trim();
+            /* (Some names there are made from an e-mail address) */
+            if (by.Contains('@', StringComparison.Ordinal) || by.EndsWith("-com", StringComparison.OrdinalIgnoreCase)) by = string.Empty;
+        }
+
+        return new() { Start = start, List = shelf.Id, Name = shelf.Name, NameDe = shelf.NameDe, Line = shelf.Line, LineDe = shelf.LineDe, By = by, From = shelf.From };
+    }
+
+    private void Put(Week week)
+    {
+        lock (_lock)
+        {
+            var all = Load();
+            all.RemoveAll(w => w.Start == week.Start);
+            all.Add(week);
+            all.Sort((a, b) => a.Start.CompareTo(b.Start));
+            if (all.Count > Kept) all.RemoveRange(0, all.Count - Kept);
+            Save();
+        }
+    }
+
+    private Task<(int Status, JsonNode? Body)> TitlesAsync(Shelf shelf, CancellationToken ct)
+        => AskAsync($"{(shelf.Own ? "external/lists/" + shelf.Id[1..] : "lists/" + shelf.Id)}/items?limit={Longest}", ct);
+
+    private static List<int> Ids(JsonNode? titles) => (titles as JsonArray)?.Where(t => Second.Number(t?["adult"]) == 0)
+        .Select(t => Second.Number(t?["ids"]?["tmdb"]) is > 0 and var id ? id : Second.Number(t?["id"])).Where(id => id > 0).Distinct().ToList() ?? [];
+
+    /// <summary>Asks MDBList. The key is part of the address, so addresses are not logged.</summary>
+    private async Task<(int Status, JsonNode? Body)> AskAsync(string path, CancellationToken ct)
+    {
+        try
+        {
+            using var answer = await _http.GetAsync(new Uri($"{path}{(path.Contains('?', StringComparison.Ordinal) ? '&' : '?')}apikey={Uri.EscapeDataString(Second.Settings.ListsKey.Trim())}", UriKind.Relative), ct).ConfigureAwait(false);
+            var status = (int)answer.StatusCode;
+            Trouble = status switch { 200 when Trouble is "nokey" or "key" or "limit" or "away" => string.Empty, 200 or 403 or 404 => Trouble, 401 => "key", 429 => "limit", _ => "away" };
+            return (status, status == 200 ? JsonNode.Parse(await answer.Content.ReadAsStringAsync(ct).ConfigureAwait(false)) : null);
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            Trouble = "away";
+            return (502, null);
+        }
+    }
+
+    /// <summary>The lists there are. Those in the account are asked for once a day. Null: no answer.</summary>
+    internal async Task<IReadOnlyList<Shelf>?> ShelvesAsync(CancellationToken ct, bool anew = false)
+    {
+        var key = Second.Settings.ListsKey.Trim();
+        if (key.Length == 0)
+        {
+            Trouble = "nokey";
+            return null;
+        }
+
+        if (anew || _ownAt.Key != key || DateTime.UtcNow - _ownAt.At > TimeSpan.FromHours(20))
+        {
+            var (status, all) = await AskAsync("external/lists/user", ct).ConfigureAwait(false);
+            if (status is not (200 or 403 or 404)) return null;
+            var own = new List<Shelf>();
+            foreach (var l in all as JsonArray ?? [])
+            {
+                var (id, name, site) = (Second.Number(l?["id"]), Second.Text(l?["name"]).Trim(), Second.Text(l?["source"]));
+                site = site.Length == 0 ? "MDBList" : site.Equals("imdb", StringComparison.OrdinalIgnoreCase) ? "IMDb" : char.ToUpperInvariant(site[0]) + site[1..];
+                if (id > 0 && name.Length > 0) own.Add(new("e" + id.ToString(CultureInfo.InvariantCulture), name, name, string.Empty, string.Empty, Season(name), site, true));
+            }
+
+            (_own, _ownAt) = (own, (DateTime.UtcNow, key));
+        }
+
+        var not = Second.Settings.ListsNot.Split('\n', StringSplitOptions.TrimEntries);
+        return _own.Concat(Shelf.All).Where(l => !not.Contains(l.Id)).ToList();
+    }
+
+    private static string Season(string name) => Christmas().IsMatch(name) ? "christmas" : Halloween().IsMatch(name) ? "halloween" : Valentine().IsMatch(name) ? "valentine" : string.Empty;
+
+    [GeneratedRegex(@"christmas|xmas|x-mas|weihnacht|holiday season", RegexOptions.IgnoreCase)]
+    private static partial Regex Christmas();
+
+    [GeneratedRegex(@"hallowe.?en|spooky season", RegexOptions.IgnoreCase)]
+    private static partial Regex Halloween();
+
+    [GeneratedRegex(@"valentine", RegexOptions.IgnoreCase)]
+    private static partial Regex Valentine();
+
+    /// <summary>The lists in the order in which they are tried: a season's first, then the owner's own, then the others. Each comes back after a year at the earliest, as long as others are left.</summary>
+    private static IEnumerable<Shelf> Turn(IReadOnlyList<Shelf> shelves, List<Week> before, DateTime start)
+    {
+        /* (A week counts by its Sunday) */
         var day = start.AddDays(2);
         var number = (day.Month * 100) + day.Day;
-        DateTime Last(Theme t) => before.LastOrDefault(w => w.Theme == t.Key)?.Start ?? DateTime.MinValue;
-        var season = Themes.Where(t => t.From > 0 && number >= t.From && number <= t.To && Last(t) < start.AddDays(-10));
-        var usual = Themes.Where(t => t.From == 0 && Last(t) != start).ToArray();
-        Random.Shared.Shuffle(usual);
-        /* A theme comes back after a third of a year at the earliest, as long as others are left */
-        return season.Concat(usual.OrderBy(t => Last(t) < start.AddDays(-120) ? DateTime.MinValue : Last(t)));
+        /* -1: another time of the year. 1: now. 0: always */
+        int Season(Shelf l) => l.Time switch
+        {
+            "christmas" => number is >= 1129 and <= 1226 ? 1 : -1,
+            "halloween" => number is >= 1016 and <= 1031 ? 1 : -1,
+            "valentine" => number is >= 208 and <= 217 ? 1 : -1,
+            "summer" => number is >= 701 and <= 831 ? 1 : -1,
+            "autumn" => number is >= 925 and <= 1115 ? 1 : -1,
+            _ => 0,
+        };
+        DateTime Last(Shelf l) => before.LastOrDefault(w => w.List == l.Id)?.Start ?? DateTime.MinValue;
+        return shelves.Select(l => (List: l, Season: Season(l), Last: Last(l), Luck: Random.Shared.Next()))
+            .Where(x => x.Season >= 0 && x.Last != start)
+            .OrderBy(x => x.Last > start.AddDays(-360) ? x.Last : DateTime.MinValue)
+            .ThenByDescending(x => x.Season).ThenByDescending(x => x.List.Own).ThenBy(x => x.Luck)
+            .Select(x => x.List).ToList();
     }
 
     /// <summary>What the libraries have, by TMDB's numbers. The second language's copies come last, anime is left out: not everybody sees it.</summary>
@@ -244,52 +451,18 @@ public sealed class Picks(First first, Second second, ILibraryManager library, I
         return all;
     }
 
-    /// <summary>The titles that belong to a theme and are in the libraries, the best known first. Null when Seerr does not answer.</summary>
-    private async Task<List<int>?> AskAsync(Theme theme, Dictionary<int, List<BaseItem>> have, CancellationToken ct)
-    {
-        var asks = new List<string>();
-        foreach (var word in theme.Words)
-        {
-            if (await WordAsync(word, ct).ConfigureAwait(false) is not { } id) return null;
-            if (id > 0) asks.Add($"{theme.Filter}&keywords={id}");
-        }
-
-        if (theme.Words.Length == 0) asks.AddRange(theme.Many?.Select(m => $"{theme.Filter}&{m}") ?? [theme.Filter]);
-        var found = new Dictionary<int, int>();
-        foreach (var ask in asks)
-        {
-            for (var page = 1; page <= Pages; page++)
-            {
-                var (status, body) = await first.Line.SendAsync(HttpMethod.Get, $"discover/{(theme.Shows > 0 ? "tv" : "movies")}?page={page}&sortBy=vote_count.desc&{ask}", null, null, ct).ConfigureAwait(false);
-                if (status != 200 || body?["results"] is not JsonArray results) return null;
-                foreach (var r in results) if (Second.Number(r?["id"]) is > 0 and var id && have.ContainsKey(id)) found[id] = Second.Number(r!["voteCount"]);
-                if (page >= Second.Number(body["totalPages"])) break;
-            }
-        }
-
-        return found.OrderByDescending(f => f.Value).Select(f => f.Key).ToList();
-    }
-
-    /// <summary>TMDB's number for a keyword. 0: it has none of that name. Null: no answer.</summary>
-    private async Task<int?> WordAsync(string word, CancellationToken ct)
-    {
-        if (_words.TryGetValue(word, out var known)) return known;
-        var (status, body) = await first.Line.SendAsync(HttpMethod.Get, $"search/keyword?query={Uri.EscapeDataString(word)}&page=1", null, null, ct).ConfigureAwait(false);
-        if (status != 200 || body?["results"] is not JsonArray results) return null;
-        return _words[word] = results.Where(r => Second.Text(r?["name"]).Equals(word, StringComparison.OrdinalIgnoreCase)).Select(r => Second.Number(r!["id"])).FirstOrDefault();
-    }
-
-    /// <summary>Some that most people know and some that fewer do, none that was on lately, and one of a series of films only.</summary>
-    private List<Pick> Choose(List<int> found, Dictionary<int, List<BaseItem>> have, Dictionary<int, DateTime> used, DateTime start)
+    /// <summary>What of a list is there for most people, in its order.</summary>
+    private List<(int Id, List<Guid> Items, string Row)> Fit(Shelf shelf, List<int> found, Dictionary<int, List<BaseItem>> have)
     {
         var (theirs, anime) = (second.Libraries(), second.Anime());
         var fit = new List<(int Id, List<Guid> Items, string Row)>();
-        foreach (var id in found)
+        foreach (var id in found.Where(have.ContainsKey))
         {
+            /* (The lists hold a dud now and then) */
+            if (!shelf.Own && have[id][0].CommunityRating is < Good) continue;
             var copies = new List<(bool Theirs, Guid Id)>();
             foreach (var item in have[id])
             {
-                if (item is Series s && (s.Status != SeriesStatus.Ended || Episodes(s) is 0 or > 12)) continue;
                 var folders = library.GetCollectionFolders(item).Select(f => f.Id).ToList();
                 if (folders.Count == 0 || folders.Any(anime.Contains)) continue;
                 copies.Add((folders.All(theirs.Contains), item.Id));
@@ -300,14 +473,26 @@ public sealed class Picks(First first, Second second, ILibraryManager library, I
             fit.Add((id, copies.OrderBy(c => c.Theirs).Select(c => c.Id).ToList(), (have[id][0] as Movie)?.CollectionName ?? string.Empty));
         }
 
-        var fresh = fit.Where(f => !used.TryGetValue(f.Id, out var at) || at == start || at < start.AddDays(-180)).ToList();
-        if (fresh.Count < Least) fresh = fit;
-        var known = fresh.Take(10).ToArray();
-        var rest = fresh.Skip(10).Take(30).ToArray();
+        return fit;
+    }
+
+    /// <summary>Three from the top of a list, four from further down, then all others.</summary>
+    private static IEnumerable<T> Mix<T>(List<T> all)
+    {
+        var (known, rest) = (all.Take(10).ToArray(), all.Skip(10).ToArray());
         Random.Shared.Shuffle(known);
         Random.Shared.Shuffle(rest);
+        return known.Take(3).Concat(rest.Take(4)).Concat(known.Skip(3)).Concat(rest.Skip(4));
+    }
+
+    /// <summary>The week's titles, in the list's order: first those that were got for it. None that was on lately, and one of a series of films only, as long as there are others.</summary>
+    private List<Pick> Choose(Shelf shelf, List<int> found, Dictionary<int, List<BaseItem>> have, Dictionary<int, DateTime> used, DateTime start, List<int> wanted)
+    {
+        var fit = Fit(shelf, found, have);
+        var fresh = fit.Where(f => !used.TryGetValue(f.Id, out var at) || at == start || at < start.AddDays(-180)).ToList();
+        if (fresh.Count < Least) fresh = fit;
         var (taken, later, rows) = (new List<(int Id, List<Guid> Items, string Row)>(), new List<(int Id, List<Guid> Items, string Row)>(), new HashSet<string>(StringComparer.OrdinalIgnoreCase));
-        foreach (var one in known.Take(3).Concat(rest.Take(4)).Concat(known.Skip(3)).Concat(rest.Skip(4)))
+        foreach (var one in Mix(fresh).OrderByDescending(f => wanted.Contains(f.Id)))
         {
             if (taken.Count < Shown && (one.Row.Length == 0 || rows.Add(one.Row))) taken.Add(one);
             else later.Add(one);
@@ -315,8 +500,6 @@ public sealed class Picks(First first, Second second, ILibraryManager library, I
 
         return taken.OrderBy(t => found.IndexOf(t.Id)).Concat(later.Take(Spare)).Select(t => new Pick { Tmdb = t.Id, Items = t.Items }).ToList();
     }
-
-    private int Episodes(Series show) => library.GetCount(new InternalItemsQuery { IncludeItemTypes = [BaseItemKind.Episode], AncestorIds = [show.Id], Recursive = true, IsVirtualItem = false, ParentIndexNumberNotEquals = 0 });
 
     private List<Week> Load()
     {
@@ -357,36 +540,31 @@ public sealed class PicksController(Picks picks) : ControllerBase
 {
     private Guid Me => Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var id) ? id : Guid.Empty;
 
-    /// <summary>This week's theme, and its titles as Jellyfin's own numbers.</summary>
+    /// <summary>This week's list, and its titles as Jellyfin's own numbers.</summary>
     [HttpGet]
-    public ActionResult Get([FromQuery] string? language)
+    public ActionResult Get()
     {
         Response.Headers.CacheControl = "no-store";
-        if (!Second.Settings.Picks || picks.Now() is not { } week || Array.Find(Picks.Themes, t => t.Key == week.Theme) is not { } theme) return Ok(new { On = false });
-        var german = language?.StartsWith("de", StringComparison.OrdinalIgnoreCase) == true;
-        return Ok(new
-        {
-            On = true,
-            Name = german ? theme.De : theme.En,
-            Line = german ? theme.LineDe : theme.LineEn,
-            Next = week.Start.AddDays(7).ToUniversalTime(),
-            Items = picks.For(week, Me).Select(i => i.ToString("N")),
-        });
+        if (!Picks.On || picks.Now() is not { } week) return Ok(new { On = false });
+        return Ok(new { On = true, week.Name, week.Line, week.NameDe, week.LineDe, week.By, week.From, Next = week.Start.AddDays(7).ToUniversalTime(), Items = picks.For(week, Me).Select(i => i.ToString("N")) });
     }
 
-    /// <summary>The themes there are, and whether something is in the way.</summary>
-    [HttpGet("Themes")]
+    /// <summary>For the settings page: the lists there are, and whether something is in the way.</summary>
+    [HttpGet("Lists")]
     [Authorize(Policy = Policies.RequiresElevation)]
-    public ActionResult All()
+    public async Task<ActionResult> All(CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";
-        return Ok(new { Now = picks.Now()?.Theme, picks.Trouble, Themes = Picks.Themes.Select(t => new { t.Key, Name = t.En, Line = t.LineEn }) });
+        var all = await picks.ShelvesAsync(ct, true).ConfigureAwait(false);
+        var now = picks.Now();
+        var next = picks.Next();
+        return Ok(new { Now = now?.List, now?.Name, By = now?.From is { Length: > 0 } from ? from : now?.By, Next = next?.Name, next?.Asked, picks.Trouble, Lists = all?.Select(l => new { l.Id, l.Name, l.Own }) ?? [] });
     }
 
-    /// <summary>Another theme for this week.</summary>
-    /// <param name="theme">Its key. Empty: any.</param>
+    /// <summary>Another list for this week.</summary>
+    /// <param name="list">Its id. Empty: any.</param>
     [HttpPost("Switch")]
     [Authorize(Policy = Policies.RequiresElevation)]
-    public async Task<ActionResult> Switch([FromQuery] string? theme, CancellationToken ct)
-        => Ok(new { Works = await picks.MakeAsync(string.IsNullOrEmpty(theme) ? null : theme, ct).ConfigureAwait(false), picks.Trouble });
+    public async Task<ActionResult> Switch([FromQuery] string? list, CancellationToken ct)
+        => Ok(new { Works = await picks.MakeAsync(string.IsNullOrEmpty(list) ? null : list, ct).ConfigureAwait(false), picks.Trouble });
 }

@@ -18,6 +18,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `invite.js` | "Invite a friend" on the home page, and "Invites" in the menu behind your picture, see below. Needs the add-on in `quick-updates`, version 1.5. Loaded by `glass/glass.js` |
 | `seerr.js` | Talks to Seerr for the three files around it, and is the page of a title that is not there yet, see below. Loaded by `glass/glass.js` |
 | `on-the-way.js` | Requested titles fill up while they download, see below. Loaded by `glass/glass.js` |
+| `picks.js` | "This week's picks" on the home page: a few films from a list that somebody made by hand, new every Friday, see below. Needs the add-on in `quick-updates`, version 1.5.8. Loaded by `glass/glass.js` |
 | `arrived.js` | Says once that something you asked for can be watched, with a Play button. Loaded by `glass/glass.js` |
 | `search-more.js` | The search page also finds what can be requested. Loaded by `glass/glass.js` |
 | `title-window.js` | The window of a title that is not there yet looks like its page, and becomes it, see below. Loaded by `glass/glass.js` |
@@ -311,6 +312,20 @@ link that works once, for seven days. The friend opens it, picks a name and a pa
 `quick-updates/build.sh 1.0.1.0` builds a new version with Docker. Jellyfin offers it as an update once it is on `main`.
 
 The plugin's own windows (seasons, details) get the theme's colours everywhere, also on the search page.
+
+##### "This week's picks" (from version 1.5.8)
+
+Every Friday at 5 in the morning, the home page gets up to seven titles from another list, above the newest films (`picks.js`).
+
+- The lists are made by hand by people on [MDBList](https://mdblist.com), who are named in the row. About 60 were looked through and are built in
+  (`quick-updates/src/Shelves.cs`), with their own for summer, autumn, Halloween, Christmas and Valentine's. None comes back within a year.
+- It needs a free API key: sign in at MDBList, copy the key from your preferences into Dashboard > Backstage, and save. The first list comes at once.
+- A list that you bring into your MDBList account from elsewhere, such as Letterboxd, comes first. A free account holds one.
+- Everybody gets the same titles, all from your library, except what they may not see. Anime libraries and the second language's are left out.
+- "Add missing films before they are shown" is off at first. With it, next week's list is chosen on Wednesday, and those of its seven films that
+  you don't have are requested in Seerr under its owner's name. They get Radarr's tag for streams ("stream", or what you enter) and none for
+  downloads. Without such a tag nothing is requested. What hasn't arrived by Friday is replaced with something you have.
+- In Dashboard > Backstage you can also pick another list for this week, or never see one again.
 
 ### On a TV
 

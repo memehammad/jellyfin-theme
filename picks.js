@@ -1,8 +1,8 @@
 /* =====================================================================================================================
    PICKS: a few films for the week, on the home page above "Recently Added"
-   The add-on in quick-updates (from version 1.5.8) chooses a theme every Friday and up to seven titles of it that are in the
-   library, the same for everybody. This only shows them. The cards are made by one of Jellyfin's own rows, so they look and
-   work like all others. Without the add-on nothing shows. Looks are in theme.css, under the same name.
+   Every Friday the add-on in quick-updates (from version 1.5.8) takes a list that somebody made by hand, and up to seven titles
+   of it that are in the library, the same for everybody. This only shows them. The cards are made by one of Jellyfin's own rows,
+   so they look and work like all others. Without the add-on nothing shows. Looks are in theme.css, under the same name.
    Loaded by glass/glass.js.
    ===================================================================================================================== */
 (function () {
@@ -12,8 +12,8 @@
 
     var LEAST = 3;                  // fewer are no choice
     var AGAIN = 10 * 60e3;          // the server is asked again after this, when the page is opened anew
-    var EN = { week: 'This week\u2019s picks', next: 'New picks on %s' };
-    var DE = { week: 'Tipps der Woche', next: 'Neue Tipps am %s' };
+    var EN = { week: 'This week\u2019s picks', next: 'New picks on %s', by: 'A list by %s', from: 'A list from %s' };
+    var DE = { week: 'Tipps der Woche', next: 'Neue Tipps am %s', by: 'Liste von %s', from: 'Liste von %s' };
 
     var root = document.documentElement;
     var whose = '', week = null, items = [], at = 0, asking = false, never = false, html = '', place = '';
@@ -31,12 +31,12 @@
     function rows() { return !/[?&]tab=[1-9]/.test(location.hash) && document.querySelector('.page:not(.hide) .homeSectionsContainer'); }
 
     function read() {
-        var a = window.ApiClient, u = user(), l = lang();
+        var a = window.ApiClient, u = user();
         asking = true;
-        a.getJSON(a.getUrl('QuickUpdates/Picks', { language: l })).then(function (w) {
+        a.getJSON(a.getUrl('QuickUpdates/Picks')).then(function (w) {
             if (!w.On || w.Items.length < LEAST) return [w, []];
             return a.getItems(u, { Ids: w.Items.join(','), Fields: 'PrimaryImageAspectRatio,ProductionYear', EnableImageTypes: 'Primary,Backdrop,Thumb', ImageTypeLimit: 1 }).then(function (r) {
-                /* (In the add-on's order, which begins with the best known) */
+                /* (In the add-on's order, which is the list's) */
                 return [w, w.Items.map(function (id) { return r.Items.filter(function (i) { return i.Id === id; })[0]; }).filter(Boolean)];
             });
         }).then(function (r) {
@@ -44,7 +44,6 @@
             if (u !== user()) return;
             week = r[0];
             items = r[1];
-            week.lang = l;
             at = Date.now();
             html = '';
             soon();
@@ -78,15 +77,17 @@
     }
 
     function build() {
+        var de = lang() === 'de', name = de && week.NameDe || week.Name, line = de && week.LineDe || week.Line;
         var s = el('section', 'jf-picks'), head = el('div', 'jf-picks-head'), list, color = tint(items[0]), next = new Date(week.Next);
-        s.setAttribute('aria-label', t('week') + ': ' + week.Name);
+        s.setAttribute('aria-label', t('week') + ': ' + name);
         if (color) s.style.setProperty('--jf-picks', color);
         /* The picture of the first one that has any, faintly behind the words */
         var art = items.filter(function (i) { return i.BackdropImageTags && i.BackdropImageTags[0]; })[0];
         if (art) s.style.setProperty('--jf-picks-art', 'url("' + window.ApiClient.getScaledImageUrl(art.Id, { type: 'Backdrop', tag: art.BackdropImageTags[0], maxWidth: 960, quality: 80 }) + '")');
         head.appendChild(el('p', 'jf-picks-week', t('week')));
-        head.appendChild(el('h2', '', week.Name));
-        head.appendChild(el('p', 'jf-picks-line', week.Line));
+        head.appendChild(el('h2', name.length > 26 ? 'jf-long' : '', name));
+        if (line) head.appendChild(el('p', 'jf-picks-line', line));
+        if (week.From || week.By) head.appendChild(el('p', 'jf-picks-line jf-picks-by', t(week.From ? 'from' : 'by', week.From || week.By)));
         if (next > Date.now()) head.appendChild(el('p', 'jf-picks-next', t('next', next.toLocaleDateString(lang(), { weekday: 'long' }))));
         list = el('div', 'jf-picks-list');
         list.innerHTML = '<div is="emby-scroller" class="emby-scroller" data-centerfocus="true"><div is="emby-itemscontainer" class="itemsContainer scrollSlider focuscontainer-x"></div></div>';
@@ -126,7 +127,7 @@
         var u = user();
         if (u !== whose) { whose = u; week = null; items = []; html = place = ''; at = 0; never = false; }
         if (!u) { show(); return; }
-        if (!never && !asking && rows() && (!at || (opened && (Date.now() - at > AGAIN || (week && week.lang !== lang()))))) { opened = false; read(); }
+        if (!never && !asking && rows() && (!at || (opened && (Date.now() - at > AGAIN)))) { opened = false; read(); }
         show();
     }
     /* What was watched meanwhile has its mark on the way back */

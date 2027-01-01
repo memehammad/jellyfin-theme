@@ -13308,6 +13308,24 @@ dialog.jf-report.jf-on::backdrop {
     hyphens: auto;
 }
 
+.jf-picks-head h2.jf-long {
+    font-size: clamp(21px, 1.7vw, 32px);
+    line-height: 1.16;
+}
+
+.jf-picks-head h2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+}
+
+.jf-picks-head .jf-picks-by {
+    margin-top: 6px;
+    opacity: .85;
+}
+
 .jf-picks-head .jf-picks-line {
     font-size: 15px;
     line-height: 1.45;
@@ -13407,6 +13425,10 @@ html:not(.layout-mobile, .layout-tv) .jf-picks-list {
 .layout-tv .jf-picks-head h2 {
     margin: .2vw 0 .5vw;
     font-size: 2.6vw;
+}
+
+.layout-tv .jf-picks-head h2.jf-long {
+    font-size: 2.2vw;
 }
 
 .layout-tv .jf-picks-head .jf-picks-line {
