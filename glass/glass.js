@@ -10,6 +10,7 @@
 
     var FILES = [
         'title-page.js',      // the pages of films, shows and people
+        'melt.js',            // their picture runs on past its edges, mirrored and blurred
         'light.js',           // a light that shows where things happen, with a switch of its own
         'poster-warm.js',     // posters are made ready on the server (administrators only)
         'on-the-way.js',      // what was asked for, as it downloads
