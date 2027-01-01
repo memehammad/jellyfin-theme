@@ -3342,8 +3342,8 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
     background-size: cover !important;
     height: var(--pic) !important;
     margin-top: 0 !important;
-    -webkit-mask-image: linear-gradient(180deg, rgb(var(--dark-apparent)) 10%, rgba(var(--dark-apparent), 0) 90%) !important;
-    mask-image: linear-gradient(180deg, rgb(var(--dark-apparent)) 10%, rgba(var(--dark-apparent), 0) 90%) !important;
+    -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 96%) !important;
+    mask-image: linear-gradient(180deg, #000 50%, transparent 96%) !important;
 }
 
 .layout-mobile .infoWrapper {
@@ -6210,8 +6210,14 @@ html.jf-dock:not(.jf-dock-down) div#reactRoot header.MuiAppBar-root::before {
     opacity: .55;
 }
 
-html.jf-dock:not(.jf-dock-down) div#reactRoot header.MuiAppBar-root:has(> .MuiToolbar-root + .MuiToolbar-root)::before {
-    opacity: 0;
+/* Over a picture that goes on behind it: softer, and as much as that picture needs (melt.js) */
+html.jf-dock:is(.jf-title, .jf-window-on) div#reactRoot header.MuiAppBar-root::before {
+    inset: 0 0 -56px;
+    background: linear-gradient(rgba(var(--jf-ground), .96), rgba(var(--jf-ground), .9) 36%, rgba(var(--jf-ground), .6) 58%, rgba(var(--jf-ground), .22) 79%, transparent);
+}
+
+html.jf-dock.jf-title:not(.jf-dock-down, .jf-window-on) div#reactRoot header.MuiAppBar-root::before {
+    opacity: var(--jf-shade, .55);
 }
 
 /* Every menu button: after a change from the desktop site, KefinTweaks' own stays beside Jellyfin's. Libraries opens the same menu. */
@@ -6235,6 +6241,49 @@ html.jf-dock .jf-dock-title {
     letter-spacing: -.02em;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.jf-dock-back {
+    display: none;
+}
+
+/* As the other icons in the row. It makes room for itself, so that a name beside it slides along */
+html.jf-dock .jf-dock-back {
+    display: grid;
+    flex: none;
+    order: -2;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 0 2px 0 -10px;
+    padding: 0;
+    border: 0;
+    border-radius: 99px;
+    outline: 0;
+    background: none;
+    color: rgb(var(--text));
+    transition: margin .35s cubic-bezier(.3, .9, .3, 1), opacity .25s, translate .35s cubic-bezier(.3, .9, .3, 1), background-color .2s, visibility 0s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html.jf-dock .jf-dock-back:not(.jf-on) {
+    margin-left: -42px;
+    opacity: 0;
+    translate: 10px;
+    visibility: hidden;
+    transition-delay: 0s, 0s, 0s, 0s, .35s;
+}
+
+.jf-dock-back > .material-icons {
+    font-size: 25px;
+}
+
+.jf-dock-back:active {
+    background: rgba(var(--text), .16);
+}
+
+.jf-dock-back:focus-visible {
+    box-shadow: inset 0 0 0 2px rgb(var(--dock-ink, var(--accent)));
 }
 
 /* The library's name stands in the first row, where the menu button was */
@@ -8173,6 +8222,47 @@ html.jf-title.layout-mobile :is(body, .backgroundContainer, .preload) {
 
 .layout-mobile #itemDetailPage .mainDetailButtons.mainDetailButtons > button:not(.btnPlay) {
     background-color: rgba(var(--jf-tint), .17) !important;
+}
+
+/* (Jellyfin greys its upper part, for a bar that is lighter than ours) */
+.layout-mobile #itemDetailPage > .itemBackdrop::before {
+    display: none;
+}
+
+/* What the picture becomes past its edges, painted by melt.js, over the picture as it fades */
+.jf-melt {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    pointer-events: none;
+}
+
+.layout-mobile #itemDetailPage.jf-plain > .jf-melt {
+    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .jf-melt {
+        animation: jf-appear .5s ease-out backwards;
+    }
+
+    .jf-melt.jf-still {
+        animation: none;
+    }
+
+    @supports (animation-timeline: scroll()) {
+        .layout-mobile #itemDetailPage[data-jf-in] > .jf-melt {
+            animation: jf-appear .5s ease-out backwards, jf-step-away linear both;
+            animation-timeline: auto, scroll(root);
+            animation-range: normal, 0 60vh;
+        }
+
+        .layout-mobile #itemDetailPage[data-jf-in] > .jf-melt.jf-still {
+            animation: jf-step-away linear both;
+            animation-timeline: scroll(root);
+            animation-range: 0 60vh;
+        }
+    }
 }
 
 html.jf-title[data-jf-picture="portrait"].layout-mobile #itemDetailPage .itemBackdrop {
@@ -10994,8 +11084,8 @@ button.card.jf-way {
     width: 100%;
     height: var(--pic);
     background-position: 70%;
-    -webkit-mask-image: linear-gradient(#000 10%, transparent 90%);
-    mask-image: linear-gradient(#000 10%, transparent 90%);
+    -webkit-mask-image: linear-gradient(#000 50%, transparent 96%);
+    mask-image: linear-gradient(#000 50%, transparent 96%);
 }
 
 .layout-mobile :is(.je-more-info-modal, .jf-page) .je-modal-backdrop-overlay.je-modal-backdrop-overlay {
@@ -11018,12 +11108,13 @@ button.card.jf-way {
             scroll-timeline: --jf-window;
         }
 
-        :is(.je-more-info-modal, .jf-page) .modal-backdrop.modal-backdrop {
+        :is(.je-more-info-modal, .jf-page) :is(.jf-melt.jf-melt, .modal-backdrop.modal-backdrop) {
             animation: jf-window-back linear both;
             animation-timeline: --jf-window;
             animation-range: 0 60vh;
         }
 
+        :is(.je-more-info-modal, .jf-page) .jf-melt.jf-melt:not(.jf-still),
         :is(.je-more-info-modal, .jf-page) .modal-backdrop.jf-come {
             animation: jf-appear .9s ease-out backwards, jf-window-back linear both;
             animation-timeline: auto, --jf-window;

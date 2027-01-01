@@ -9,6 +9,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `ambient-backdrop.js` | JavaScript Injector plugin, script "ambient backdrop" |
 | `row-refresh.js` | Loaded from GitHub Pages by the JavaScript Injector plugin, script "row refresh", see below |
 | `title-page.js` | Colour, picture and motion of the title pages, see below. Loaded by `glass/glass.js` |
+| `melt.js` | Phones: a title's picture runs on past its edges, mirrored and blurred. Loaded by `glass/glass.js` |
 | `banner-boost.js` | JavaScript Injector plugin, script "banner boost", pasted in, see below |
 | `light.js` | A light that shows where things happen, see below. Loaded by `glass/glass.js` |
 | `poster-warm.js` | Makes posters ready on the server ahead of time, see below. Loaded by `glass/glass.js` |

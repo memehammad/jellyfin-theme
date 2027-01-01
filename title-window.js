@@ -94,6 +94,11 @@
             back.classList.add('jf-come');
             colour(modal, back);
         }
+        /* Its edges, as on the pages of phones (melt.js) */
+        if (window.jfMelt && root.classList.contains('layout-mobile')) {
+            back.jfScrolled = function () { return 0; };
+            window.jfMelt(back);
+        }
         var year = /\d{4}/.exec(words(modal.querySelector('.title .year')));
         if (year) meta.prepend(el('span', 'jf-year', year[0]));
         var age = meta.querySelector('.rating-badge'), long = meta.querySelector('.runtime');
@@ -342,6 +347,8 @@
         copy.setAttribute('aria-hidden', 'true');
         copy.inert = true;
         document.body.appendChild(copy);
+        /* (A cloned canvas is empty) */
+        [].forEach.call(from, function (e, n) { if (e.tagName === 'CANVAS' && to[n] && e.width) to[n].getContext('2d').drawImage(e, 0, 0); });
         [].forEach.call(from, function (e, n) { if (to[n] && (e.scrollTop || e.scrollLeft)) { to[n].scrollTop = e.scrollTop; to[n].scrollLeft = e.scrollLeft; } });
         return copy;
     }
