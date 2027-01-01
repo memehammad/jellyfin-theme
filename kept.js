@@ -30,6 +30,14 @@
         });
     }
 
+    /* Requested titles (on-the-way.js) are live and put themselves in again. A copy would be dead and stand there twice. */
+    function plain(box) {
+        var c = box.cloneNode(true);
+        c.querySelectorAll('.jf-way, .jf-way-chip').forEach(function (e) { e.remove(); });
+        c.querySelectorAll('.jf-way-twin').forEach(function (e) { e.classList.remove('jf-way-twin'); });
+        return c.innerHTML;
+    }
+
     function leave(page) {
         page.querySelectorAll('.card .cardImageContainer[style*="url("]').forEach(function (e) {
             var src = (/url\("?([^")]+)/.exec(e.style.backgroundImage) || [])[1], held = posters.get(src);
@@ -44,7 +52,7 @@
         eachRow(page, function (row, box) {
             var k = key(row);
             if (!k) return;
-            if (box.querySelector('.card') && !row.classList.contains('hide')) rows[k] = { html: box.innerHTML, at: Date.now() };
+            if (box.querySelector('.card') && !row.classList.contains('hide')) rows[k] = { html: plain(box), at: Date.now() };
             else delete rows[k];
         });
     }
