@@ -3,6 +3,9 @@
    the Jellyfin Enhanced plugin, which opens for requested films and shows and from the Request window.
    - Colour, picture and logo as on a title's page; year, stars, director, studio and genres where they stand there.
      Looks are in theme.css ("A TITLE'S WINDOW").
+   - Jellyfin's bars stay above it (jf-window-on on <html>). What is pressed there closes the window first. What only Seerr
+     has (its tables, links and buttons) is left out; instead there is a button for the trailer and "More Like This" from
+     the library.
    - Once the title is in the library (on-the-way.js says so), Jellyfin's page of it loads behind a still of the window, and
      the still fades when that page is complete. What stands on both stays where it is. Back leads to where the window
      was opened.
@@ -95,13 +98,34 @@
         var facts = el('div', 'jf-facts'), text = modal.querySelector('.overview-section');
         if (text) text.after(facts); else content.querySelector('.modal-left').appendChild(facts);
 
-        var extra = more(type, id, root.classList.contains('jf-request-two'));
+        var cast = modal.querySelector('.cast-section > h3');
+        if (cast && cast.textContent === 'Cast') cast.textContent = 'Cast & Crew';
+        trailer(modal, info);
+        shorten(modal);
+        /* (A remote starts on the button. The window can't be focused before it is in sight) */
+        if (root.classList.contains('layout-tv') && !modal.jfHeld) modal.jfHeld = until(function () {
+            var first = info.isConnected ? info.querySelector('.je-more-info-actions button:not([disabled]), .jf-way-pill') : modal.querySelector('.header-info :is(.je-more-info-actions button:not([disabled]), .jf-way-pill)');
+            if (modal.contains(document.activeElement) || !modal.isConnected) return true;
+            if (first && first.offsetWidth) first.focus({ preventScroll: true });
+            return modal.contains(document.activeElement);
+        }, 4000);
+
+        var two = root.classList.contains('jf-request-two'), extra = more(type, id, two);
         if (!busy) extra.known.then(function (d) {
             if (!meta.isConnected || facts.firstChild) return;
             modal.querySelectorAll('.crew-item, .creators').forEach(function (c) { fact(facts, words(c.querySelector('h4')), words(c.querySelector('p'))); });
             var made = (d.productionCompanies || []).map(function (c) { return c.name; }).filter(Boolean), english = (root.lang || 'en').slice(0, 2) === 'en';
-            fact(facts, 'Studio', made.slice(0, 2).join(', '));
+            fact(facts, english && made.length > 1 ? 'Studios' : 'Studio', made.slice(0, 3).join(', '));
             fact(facts, english && (d.genres || []).length > 1 ? 'Genres' : 'Genre', (d.genres || []).map(function (g) { return g.name; }).join(', '));
+            asker(modal, facts);
+            alike(modal, type, d, two);
+            /* (A German copy has the German age rating on its page) */
+            var fsk = two && ((d.releases && d.releases.results) || []).filter(function (r) { return r.iso_3166_1 === 'DE'; }).map(function (r) { return (r.release_dates || []).map(function (x) { return x.certification; }).filter(Boolean)[0]; })[0];
+            if (fsk && /^\d+$/.test(fsk)) {
+                age = age || meta.appendChild(el('span', 'rating-badge'));
+                age.textContent = 'FSK-' + fsk;
+                age.classList.remove('jf-none');
+            }
             if (!d.voteAverage) return;
             var s = el('span', 'jf-stars');
             s.appendChild(el('span', 'material-icons star')).setAttribute('aria-hidden', 'true');
@@ -120,10 +144,121 @@
         });
     }
 
+    /* The first trailer, as a round button where Jellyfin has one */
+    function trailer(modal, info) {
+        var link = modal.querySelector('.trailers-section .trailer-item');
+        if (!link || info.querySelector('.jf-trailer')) return;
+        var b = el('button', 'jf-trailer'), name = link.getAttribute('title') || 'Trailer';
+        b.type = 'button';
+        b.title = 'Trailer';
+        b.setAttribute('aria-label', name);
+        b.appendChild(el('span', 'material-icons theaters')).setAttribute('aria-hidden', 'true');
+        b.addEventListener('click', function () { link.click(); });
+        (info.querySelector('.je-more-info-secondary-actions') || info).after(b);
+        if (b.parentNode !== info) info.appendChild(b);
+    }
+    /* Long text, on phones: four lines, as on Jellyfin's page */
+    function shorten(modal) {
+        var p = modal.querySelector('.overview-section p');
+        if (!p || !root.classList.contains('layout-mobile') || p.nextElementSibling) return;
+        p.classList.add('jf-short');
+        if (p.scrollHeight - p.clientHeight < 4) { p.classList.remove('jf-short'); return; }
+        var b = el('button', 'jf-show-more', 'Show more');
+        b.type = 'button';
+        b.addEventListener('click', function () { b.textContent = p.classList.toggle('jf-short') ? 'Show more' : 'Show less'; });
+        p.after(b);
+    }
+    /* Who asked for it: the plugin says so a moment later, in a line of its own */
+    function asker(modal, facts) {
+        var line = modal.querySelector('.je-requested-by');
+        function say() {
+            var who = [].map.call(line.querySelectorAll('.je-requested-by-name'), words).join(', ');
+            if (!who || facts.querySelector('.jf-asker')) return;
+            fact(facts, words(line.querySelector('.je-requested-by-label')), who);
+            facts.lastChild.className = 'jf-asker';
+        }
+        if (!line) return;
+        say();
+        new MutationObserver(say).observe(line, { childList: true, subtree: true });
+    }
+    /* "More Like This": what the library has with the most genres in common. Seerr's names for them are English or the
+       server's language, the library's are those of its own language */
+    var GERMAN = { Adventure: 'Abenteuer', Comedy: 'Komödie', Crime: 'Krimi', Documentary: 'Dokumentarfilm', Family: 'Familie', History: 'Historie', Music: 'Musik', Romance: 'Liebesfilm', War: 'Kriegsfilm', 'TV Movie': 'TV-Film' };
+    function alike(modal, type, d, two) {
+        var a = window.ApiClient, me = a.getCurrentUserId(), names = (d.genres || []).map(function (g) { return g.name; }), way = window.jfOnTheWay;
+        names = names.concat(names.map(function (n) { return GERMAN[n]; }).filter(Boolean));
+        if (!names.length || modal.querySelector('.jf-alike')) return;
+        var theirs = way ? way.other().then(function (o) { return (o && o.Libraries) || []; }, function () { return []; }) : Promise.resolve([]);
+        Promise.all([a.getUserViews({}, me), theirs]).then(function (r) {
+            var kind = type === 'tv' ? 'tvshows' : 'movies', shelves = (r[0].Items || []).filter(function (v) { return v.CollectionType === kind && (r[1].indexOf(v.Id) >= 0) === !!two; });
+            return Promise.all(shelves.slice(0, 4).map(function (v) {
+                return a.getItems(me, { ParentId: v.Id, Recursive: true, IncludeItemTypes: type === 'tv' ? 'Series' : 'Movie', Genres: names.join('|'), Fields: 'Genres', SortBy: 'CommunityRating', SortOrder: 'Descending', Limit: 80, EnableImageTypes: 'Primary', ImageTypeLimit: 1 });
+            }));
+        }).then(function (lists) {
+            var seen = {}, found = [].concat.apply([], lists.map(function (l) { return l.Items || []; })).filter(function (i) { return i.ImageTags && i.ImageTags.Primary && !seen[i.Id] && (seen[i.Id] = true); });
+            found.forEach(function (i) { i.same = (i.Genres || []).filter(function (g) { return names.indexOf(g) >= 0; }).length * 2 - (i.Genres || []).length * .5 + (i.CommunityRating || 0) / 10; });
+            found = found.sort(function (x, y) { return y.same - x.same; }).slice(0, 12);
+            var left = modal.querySelector('.modal-left');
+            if (!found.length || !left || !d || modal.querySelector('.jf-alike')) return;
+            var row = el('div', 'jf-alike'), list = row.appendChild(el('h3', '', 'More Like This')) && row.appendChild(el('div', 'jf-alike-row'));
+            found.forEach(function (i) {
+                var b = list.appendChild(el('button', 'jf-alike-card')), img = b.appendChild(el('span', 'jf-alike-picture')).appendChild(el('img'));
+                b.type = 'button';
+                img.alt = '';
+                img.loading = 'lazy';
+                img.src = a.getScaledImageUrl(i.Id, { type: 'Primary', tag: i.ImageTags.Primary, maxWidth: root.classList.contains('layout-tv') ? 480 : 360, quality: 90 });
+                b.appendChild(el('span', 'jf-alike-name', i.Name));
+                b.appendChild(el('span', 'jf-alike-year', i.ProductionYear || ''));
+                b.addEventListener('click', function () { shut(modal, function () { location.hash = '#/details?id=' + i.Id + '&serverId=' + a.serverId(); }); });
+            });
+            left.appendChild(row);
+        }).catch(function () { /* the page is complete without it */ });
+    }
+
+    /* ---------- Jellyfin's bars above it ---------- */
+    /* Closes it like its own button does, which goes a step back in the browser's history; only after that is the way free */
+    function shut(modal, then) {
+        var done = false;
+        function next() {
+            if (done) return;
+            done = true;
+            window.removeEventListener('popstate', next);
+            setTimeout(then, 40);
+        }
+        window.addEventListener('popstate', next);
+        setTimeout(next, 500);
+        modal.querySelector('.modal-close').click();
+    }
+    function tell(y) { document.dispatchEvent(new CustomEvent('jf-window', { detail: { y: y } })); }
+    /* (From the Request window, which covers them too, it opens without them) */
+    function bars() {
+        var on = !!document.querySelector('body > .je-more-info-modal') && (root.classList.contains('jf-window-on') || !root.classList.contains('jf-request-on')) && !root.classList.contains('layout-tv');
+        if (on === root.classList.contains('jf-window-on')) return;
+        root.classList.toggle('jf-window-on', on);
+        root.classList.remove('jf-window-down');
+        tell();
+    }
+    document.addEventListener('scroll', function (e) {
+        var c = e.target;
+        if (!root.classList.contains('jf-window-on') || !c.classList || !c.classList.contains('modal-content') || !c.closest('.je-more-info-modal.active:not(.jf-window-copy)')) return;
+        root.classList.toggle('jf-window-down', c.scrollTop > 60);
+        tell(Math.max(0, c.scrollTop));
+    }, { capture: true, passive: true });
+    document.addEventListener('click', function (e) {
+        var modal = root.classList.contains('jf-window-on') && open(), at = modal && e.target.closest && e.target.closest('header.MuiAppBar-root, .jf-dock-bar') && e.target.closest('a, button');
+        if (!at) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        shut(modal, function () { if (at.isConnected) at.click(); });
+    }, true);
+
     new MutationObserver(function (changes) {
+        bars();
         changes.forEach(function (c) {
             [].forEach.call(c.addedNodes, function (n) {
                 if (n.nodeType !== 1 || !n.classList.contains('je-more-info-modal') || n.classList.contains('jf-window-copy')) return;
+                /* (Opened from another one's rows) */
+                n.querySelector('.modal-close').setAttribute('title', 'Back');
                 dress(n);
                 new MutationObserver(function () { dress(n); }).observe(n.querySelector('.modal-container') || n, { childList: true });
             });
