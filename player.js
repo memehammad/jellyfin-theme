@@ -128,6 +128,9 @@
         timer = setTimeout(function () { timer = 0; dress(); }, 60);
     }
     new MutationObserver(function (all) {
+        /* (At once the first time: otherwise the controls are seen in their old places for a moment) */
+        if (!root.classList.contains('jf-player') && page()) { dress(); return; }
+        if (all.some(function (m) { return m.type === 'childList' ? m.target.matches('.videoOsdBottom .buttons') : m.target.matches('.videoOsdBottom .buttons > button'); }) && page()) room(page());
         if (page() || root.classList.contains('jf-player')) if (all.some(function (m) { return m.type === 'childList' || m.target.matches('.btnUserRating, #videoOsdPage, .videoOsdBottom .buttons > button'); })) soon();
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-id', 'class'] });
     document.addEventListener('viewshow', soon);
