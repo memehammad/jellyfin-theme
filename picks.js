@@ -77,7 +77,7 @@
     }
 
     function build() {
-        var de = lang() === 'de', name = de && week.NameDe || week.Name, line = de && week.LineDe || week.Line;
+        var de = lang() === 'de', name = de && week.NameDe || week.Name;
         var s = el('section', 'jf-picks'), head = el('div', 'jf-picks-head'), list, color = tint(items[0]), next = new Date(week.Next);
         s.setAttribute('aria-label', t('week') + ': ' + name);
         if (color) s.style.setProperty('--jf-picks', color);
@@ -86,7 +86,6 @@
         if (art) s.style.setProperty('--jf-picks-art', 'url("' + window.ApiClient.getScaledImageUrl(art.Id, { type: 'Backdrop', tag: art.BackdropImageTags[0], maxWidth: 960, quality: 80 }) + '")');
         head.appendChild(el('p', 'jf-picks-week', t('week')));
         head.appendChild(el('h2', name.length > 26 ? 'jf-long' : '', name));
-        if (line) head.appendChild(el('p', 'jf-picks-line', line));
         if (week.From || week.By) head.appendChild(el('p', 'jf-picks-line jf-picks-by', t(week.From ? 'from' : 'by', week.From || week.By)));
         if (next > Date.now()) head.appendChild(el('p', 'jf-picks-next', t('next', next.toLocaleDateString(lang(), { weekday: 'long' }))));
         list = el('div', 'jf-picks-list');

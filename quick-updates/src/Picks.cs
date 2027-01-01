@@ -34,11 +34,7 @@ public sealed class Week
 
     public string Name { get; set; } = string.Empty;
 
-    public string Line { get; set; } = string.Empty;
-
     public string NameDe { get; set; } = string.Empty;
-
-    public string LineDe { get; set; } = string.Empty;
 
     /// <summary>Who made the list. Empty if nobody is to be named.</summary>
     public string By { get; set; } = string.Empty;
@@ -68,7 +64,7 @@ public sealed partial class Picks(Second second, First first, ILibraryManager li
 {
     internal const int Shown = 7;
     private const int Least = 6, Spare = 33, Kept = 120, Longest = 1000, Tried = 40, Looked = 30;
-    private const float Good = 6;
+    private const float Good = 6.5f;
     private static readonly TimeSpan Hour = TimeSpan.FromHours(5);
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(30), BaseAddress = new Uri("https://api.mdblist.com/") };
     private readonly object _lock = new();
@@ -309,7 +305,7 @@ public sealed partial class Picks(Second second, First first, ILibraryManager li
         double Value(string name) => film[name] is JsonValue v && v.TryGetValue<double>(out var n) ? n : 0;
         return Second.Number(film["mediaInfo"]?["status"]) is 0 or 1 && !Line.Yes(film["adult"])
             && DateTime.TryParse(Second.Text(film["releaseDate"]), CultureInfo.InvariantCulture, out var date) && date < DateTime.UtcNow.AddDays(-120)
-            && (own || (Value("voteAverage") >= Good && Value("voteCount") >= 200));
+            && (own || (Value("voteAverage") >= Good && Value("voteCount") >= 1000));
     }
 
     /// <summary>The weeks there were, and when each title was last on.</summary>
@@ -334,7 +330,7 @@ public sealed partial class Picks(Second second, First first, ILibraryManager li
             if (by.Contains('@', StringComparison.Ordinal) || by.EndsWith("-com", StringComparison.OrdinalIgnoreCase)) by = string.Empty;
         }
 
-        return new() { Start = start, List = shelf.Id, Name = shelf.Name, NameDe = shelf.NameDe, Line = shelf.Line, LineDe = shelf.LineDe, By = by, From = shelf.From };
+        return new() { Start = start, List = shelf.Id, Name = shelf.Name, NameDe = shelf.NameDe, By = by, From = shelf.From };
     }
 
     private void Put(Week week)
@@ -392,7 +388,7 @@ public sealed partial class Picks(Second second, First first, ILibraryManager li
             {
                 var (id, name, site) = (Second.Number(l?["id"]), Second.Text(l?["name"]).Trim(), Second.Text(l?["source"]));
                 site = site.Length == 0 ? "MDBList" : site.Equals("imdb", StringComparison.OrdinalIgnoreCase) ? "IMDb" : char.ToUpperInvariant(site[0]) + site[1..];
-                if (id > 0 && name.Length > 0) own.Add(new("e" + id.ToString(CultureInfo.InvariantCulture), name, name, string.Empty, string.Empty, Season(name), site, true));
+                if (id > 0 && name.Length > 0) own.Add(new("e" + id.ToString(CultureInfo.InvariantCulture), name, name, Season(name), site, true));
             }
 
             (_own, _ownAt) = (own, (DateTime.UtcNow, key));
@@ -507,7 +503,10 @@ public sealed partial class Picks(Second second, First first, ILibraryManager li
         if (Store is not { } f || !File.Exists(f)) return _all = [];
         try
         {
-            return _all = JsonSerializer.Deserialize<List<Week>>(File.ReadAllText(f)) ?? [];
+            _all = JsonSerializer.Deserialize<List<Week>>(File.ReadAllText(f)) ?? [];
+            /* (A list that got a better name in an update) */
+            foreach (var w in _all) if (Array.Find(Shelf.All, l => l.Id == w.List) is { } shelf) (w.Name, w.NameDe) = (shelf.Name, shelf.NameDe);
+            return _all;
         }
         catch (JsonException e)
         {
@@ -546,7 +545,7 @@ public sealed class PicksController(Picks picks) : ControllerBase
     {
         Response.Headers.CacheControl = "no-store";
         if (!Picks.On || picks.Now() is not { } week) return Ok(new { On = false });
-        return Ok(new { On = true, week.Name, week.Line, week.NameDe, week.LineDe, week.By, week.From, Next = week.Start.AddDays(7).ToUniversalTime(), Items = picks.For(week, Me).Select(i => i.ToString("N")) });
+        return Ok(new { On = true, week.Name, week.NameDe, week.By, week.From, Next = week.Start.AddDays(7).ToUniversalTime(), Items = picks.For(week, Me).Select(i => i.ToString("N")) });
     }
 
     /// <summary>For the settings page: the lists there are, and whether something is in the way.</summary>
