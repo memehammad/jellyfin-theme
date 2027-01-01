@@ -1,6 +1,6 @@
 /* =====================================================================================================================
-   INVITE: "Invite a friend" in the menu behind your picture, and as a button in the top bar while there are invites left: with
-   its name on the home page of wide screens, else only the symbol. Looks are in theme.css, under the same name; the window is the one of REPORT.
+   INVITE: "Invite a friend" as a slim strip between the rows of the home page while there are invites left, and in the menu
+   behind your picture. Looks are in theme.css, under the same name; the window is the one of REPORT.
    It makes a link that works once. The friend opens it, picks a name and a password, and has an account that sees what yours
    sees. Everybody has a few (three, unless the add-on's settings say otherwise), administrators as many as they like.
    The links, the limits and the page behind a link are in the add-on in quick-updates, from version 1.5 on. Without it nothing
@@ -12,7 +12,7 @@
     window.jfInvite = true;
 
     var EN = {
-        name: 'Invite a friend', word: 'Invite', close: 'Close',
+        name: 'Invite a friend', hide: 'Don\u2019t show this here', close: 'Close',
         left: '%s invites left', left1: '1 invite left', left0: 'No invites left', leftAll: 'Invite as many as you like',
         about: 'They pick their own name and password. The link works once, for %s days.', about1: 'They pick their own name and password. The link works once, for one day.',
         none: 'You get an invite back when you cancel a link, or when one runs out.',
@@ -23,7 +23,7 @@
         failed: 'That didn\u2019t work. Try again in a moment.'
     };
     var DE = {
-        name: 'Freunde einladen', word: 'Einladen', close: 'Schlie\u00dfen',
+        name: 'Freunde einladen', hide: 'Hier nicht mehr zeigen', close: 'Schlie\u00dfen',
         left: 'Noch %s Einladungen', left1: 'Noch 1 Einladung', left0: 'Keine Einladungen mehr', leftAll: 'Lade so viele ein, wie du willst',
         about: 'Name und Passwort w\u00e4hlen sie selbst. Der Link gilt einmal, %s Tage lang.', about1: 'Name und Passwort w\u00e4hlen sie selbst. Der Link gilt einmal, einen Tag lang.',
         none: 'Du bekommst eine zur\u00fcck, wenn du einen Link zur\u00fccknimmst oder einer abl\u00e4uft.',
@@ -64,6 +64,8 @@
     }
     /* Somebody with places, or with friends here from when they had some */
     function may() { return !!mine && (mine.Places !== 0 || mine.List.length > 0); }
+
+    function left() { return mine.Left < 0 ? t('leftAll') : mine.Left === 1 ? t('left1') : mine.Left ? t('left', mine.Left) : t('left0'); }
 
     /* ---------- the link ---------- */
     function address() { return mine.Address || window.ApiClient.serverAddress().replace(/\/+$/, ''); }
@@ -113,7 +115,7 @@
                 me.remove();
                 if (from && from.isConnected) from.focus({ preventScroll: true });
             }, still.matches ? 0 : 260);
-            button();
+            strip();
         }
         function action(text, act, more) {
             var b = el('button', 'jf-report-done' + (more || ''), text);
@@ -211,7 +213,7 @@
         function draw(focus) {
             if (box !== me) return;
             var before = card.offsetHeight;
-            count.textContent = mine.Left < 0 ? t('leftAll') : mine.Left === 1 ? t('left1') : mine.Left ? t('left', mine.Left) : t('left0');
+            count.textContent = left();
             body.textContent = '';
             var part = body.appendChild(fresh ? showLink() : showMake());
             /* (The one that is shown large is not listed a second time) */
@@ -275,23 +277,55 @@
         });
         old.parentNode.insertBefore(a, old.nextSibling);
     }
-    /* In the bar, beside the search's neighbours */
-    function button() {
-        var at = document.querySelector('div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a[href^="#/search"]');
-        var want = at && mine && mine.Left !== 0 && !root.classList.contains('layout-tv');
-        var old = document.querySelector('.jf-invite-nav');
-        if (old && (!want || old.parentNode !== at.parentNode)) { old.remove(); old = null; }
+    /* On the home page, between the rows: a place for each friend, taken or free, and what is left. It can be put away for good,
+       then the menu still has it. Gone once no invites are left */
+    var since = 0;
+    function hiddenKey() { return 'jfInviteHidden.' + user(); }
+    function hidden() { try { return !!localStorage.getItem(hiddenKey()); } catch (e) { return false; } }
+    function strip() {
         /* (Favorites are the home page's second tab) */
-        var home = !/[?&]tab=[1-9]/.test(location.hash) && !!document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)');
-        if (old) old.classList.toggle('jf-home', home);
-        if (!want || old) return;
-        var b = el('button', 'jf-invite-nav' + (home ? ' jf-home' : ''));
-        b.title = t('name');
-        b.setAttribute('aria-label', t('name'));
-        b.appendChild(icon('person_add'));
-        b.appendChild(el('span', 'jf-invite-word', t('word')));
-        b.addEventListener('click', function () { open(b); });
-        at.parentNode.insertBefore(b, at);
+        var page = !/[?&]tab=[1-9]/.test(location.hash) && document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)');
+        var rows = page && page.querySelector('.homeSectionsContainer'), old = document.querySelector('.jf-invite-strip');
+        var want = rows && mine && mine.Left !== 0 && !hidden() && !root.classList.contains('layout-tv');
+        if (old && (!want || !rows.contains(old))) { old.remove(); old = null; }
+        if (!want) { since = 0; return; }
+        if (old) { dress(old); return; }
+        /* Below the second row. Rows come one after the other: it waits for both, but not forever */
+        var full = [].filter.call(rows.children, function (r) { return r.offsetHeight && r.querySelector('.card'); });
+        since = since || Date.now();
+        if (!full.length || (full.length < 2 && Date.now() - since < 3000)) { setTimeout(soon, 500); return; }
+        var box = el('div', 'jf-invite-strip padded-left padded-right'), inner = box.appendChild(el('div')), main = inner.appendChild(el('button', 'jf-invite-open')), words;
+        main.appendChild(el('span', 'jf-invite-seats')).setAttribute('aria-hidden', 'true');
+        words = main.appendChild(el('span', 'jf-invite-words'));
+        words.appendChild(el('b', '', t('name')));
+        words.appendChild(el('small'));
+        main.appendChild(icon('chevron_right'));
+        main.addEventListener('click', function () { open(main); });
+        var off = inner.appendChild(el('button', 'jf-invite-off'));
+        off.title = t('hide');
+        off.setAttribute('aria-label', t('hide'));
+        off.appendChild(icon('close'));
+        off.addEventListener('click', function () {
+            try { localStorage.setItem(hiddenKey(), '1'); } catch (e) { /* not allowed: only until the page is built anew */ }
+            box.classList.remove('jf-on');
+            setTimeout(function () { box.remove(); }, still.matches ? 0 : 400);
+        });
+        dress(box);
+        full[Math.min(full.length, 2) - 1].after(box);
+        box.getBoundingClientRect();
+        box.classList.add('jf-on');
+    }
+    /* The places: who is here with a letter, then the free ones. Five at most, and one free one for administrators */
+    function dress(box) {
+        var here = mine.List.filter(function (i) { return i.Joined; }).map(function (i) { return i.Name; }), free = mine.Left < 0 ? 1 : mine.Left;
+        var sent = mine.List.length - here.length, text = left(), state = JSON.stringify([here, sent, free, text]);
+        if (box.dataset.state === state) return;
+        box.dataset.state = state;
+        var seats = box.querySelector('.jf-invite-seats');
+        seats.textContent = '';
+        here.slice(0, 5 - Math.min(free, 3)).forEach(function (n) { seats.appendChild(el('i', 'jf-here', (Array.from(n)[0] || '').toUpperCase())); });
+        for (var k = 0; k < Math.min(free, 3); k++) seats.appendChild(el('i')).appendChild(icon('add'));
+        box.querySelector('small').textContent = text;
     }
     var timer = 0;
     function look() {
@@ -306,7 +340,7 @@
                 if (!e || e.status !== 404) window.addEventListener('hashchange', function () { asking = false; soon(); }, { once: true });
             });
         }
-        button();
+        strip();
         entry();
     }
     function soon() { if (!timer) timer = setTimeout(look, 80); }
