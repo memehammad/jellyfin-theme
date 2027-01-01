@@ -11107,14 +11107,14 @@ button.card.jf-way {
             scroll-timeline: --jf-window;
         }
 
-        .je-more-info-modal .jf-melt.jf-melt,
+        :is(.je-more-info-modal, .jf-page) .jf-melt.jf-melt,
         .je-more-info-modal .modal-backdrop.modal-backdrop {
             animation: jf-window-back linear both;
             animation-timeline: --jf-window;
             animation-range: 0 60vh;
         }
 
-        .je-more-info-modal .jf-melt.jf-melt:not(.jf-still),
+        :is(.je-more-info-modal, .jf-page) .jf-melt.jf-melt:not(.jf-still),
         .je-more-info-modal .modal-backdrop.jf-come {
             animation: jf-appear .9s ease-out backwards, jf-window-back linear both;
             animation-timeline: auto, --jf-window;

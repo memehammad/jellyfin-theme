@@ -302,7 +302,7 @@
         if (!back || !e.target.closest || !e.target.closest('.jf-dock-back')) return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        var close = covered() && document.querySelector('.je-more-info-modal.active:not(.jf-window-copy) .modal-close');
+        var close = covered() && document.querySelector(':is(.je-more-info-modal.active, .jf-page):not(.jf-window-copy) .modal-close');
         if (close) close.click();
         /* (Opened from a link: nothing to go back to) */
         else if (window.navigation ? navigation.canGoBack : history.length > 1) history.back();
