@@ -270,19 +270,7 @@
         var round = 0, page = 0, pages = 1, loading = false, seen = {}, cards = [], timer = 0, stop = null, kept = {};
 
         /* ----- cards ----- */
-        function dress(card) {
-            var s = window.jfSeerr.stateOf(card.item, card.two), b = card.button;
-            b.textContent = '';
-            b.hidden = !s.text;
-            b.className = 'jf-request-do' + (s.act === 'ask' ? ' jf-ask' : '') + (s.busy ? ' jf-busy' : '');
-            /* Not disabled: a remote's focus would fall off the page with the press */
-            b.setAttribute('aria-disabled', String(!s.act));
-            b.appendChild(icon(s.icon || 'add'));
-            b.appendChild(el('span', '', s.text));
-            b.setAttribute('aria-label', s.text + ': ' + nameOf(card.item));
-            card.state = s;
-            if (window.jfOnTheWay) window.jfOnTheWay.attach(card.poster, card.item.mediaType, card.item.id, function () { if (!card.item.asking) dress(card); }, card.two);
-        }
+        function dress(card) { card.dress(); }
         /* The library's own poster provider has the last word, as in the library later. It is slower than Seerr, so Seerr's
            poster stands there first. Only for what is in sight, a few at a time */
         var line = [], busy = 0, sight = window.IntersectionObserver ? new IntersectionObserver(function (seen) {
@@ -292,60 +280,14 @@
         function fetchPosters() {
             while (busy < 6 && line.length) {
                 var card = line.shift();
-                if (card.at === round && panel === me) { busy++; better(card).then(next, next); }
+                if (card.at === round && panel === me) { busy++; card.better().then(next, next); }
             }
         }
         function next() { busy--; fetchPosters(); }
-        function better(card) {
-            return window.jfOnTheWay.look(card.item.mediaType, card.item.id, card.two).then(function (l) {
-                if (!l || !l.Poster || !card.poster.isConnected) return;
-                return new Promise(function (done) {
-                    var img = el('img');
-                    img.alt = '';
-                    img.onload = function () {
-                        card.face = img.src;
-                        card.poster.appendChild(img);
-                        img.getBoundingClientRect();
-                        img.classList.add('jf-on');
-                        /* (The one below would show at its rounded corners) */
-                        setTimeout(function () { [].slice.call(card.poster.querySelectorAll('img')).forEach(function (i) { if (i !== img) i.remove(); }); }, 600);
-                        done();
-                    };
-                    img.onerror = done;
-                    img.src = l.Poster + '?small=true';
-                });
-            });
-        }
         function addCard(item) {
-            var box = el('div', 'jf-request-card'), art = box.appendChild(el('div', 'jf-request-art'));
-            var poster = art.appendChild(el('button', 'jf-request-poster'));
-            poster.setAttribute('aria-label', nameOf(item));
-            poster.appendChild(icon(item.mediaType === 'tv' ? 'tv' : 'movie'));
-            if (/^\/[\w.-]+$/.test(item.posterPath || '')) {
-                var img = el('img');
-                img.loading = 'lazy';
-                img.alt = '';
-                img.onload = function () { img.classList.add('jf-on'); };
-                img.onerror = function () { img.remove(); };
-                img.src = IMAGES + item.posterPath;
-                poster.appendChild(img);
-            }
-            var card = { item: item, two: two, poster: poster, button: el('button'), at: round };
-            if (S.ours && sight) { poster.jfCard = card; sight.observe(poster); }
-            var name = box.appendChild(el('div', 'jf-request-name', nameOf(item)));
-            name.title = nameOf(item);
-            box.appendChild(el('div', 'jf-request-about', [(item.releaseDate || item.firstAirDate || '').slice(0, 4), item.mediaType === 'tv' ? 'Show' : 'Film'].filter(Boolean).join(' · ')));
-            /* Under the words, not on the poster: most posters have their title down there */
-            box.appendChild(card.button);
-            dress(card);
-            card.button.addEventListener('click', function () {
-                if (card.state.act === 'watch') watch(card.state.id);
-                else if (card.state.act === 'ask') ask(card);
-            });
-            poster.addEventListener('click', function () {
-                if (card.state.has && card.state.id) { watch(card.state.id); return; }
-                window.jfSeerr.open(item.mediaType, item.id, item, card.two);
-            });
+            var card = window.jfSeerr.card(item, two, ask, watch), box = card.box;
+            card.at = round;
+            if (S.ours && sight) { card.poster.jfCard = card; sight.observe(card.poster); }
             box.style.setProperty('--n', cards.length % 20);
             cards.push(card);
             grid.appendChild(box);

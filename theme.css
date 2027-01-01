@@ -9361,7 +9361,7 @@ html.jf-request-lock body {
     overflow: hidden;
 }
 
-.jf-request button {
+:is(.jf-request, .jf-more, .jf-request-sheet) button {
     margin: 0;
     border: 0;
     font-family: inherit;
@@ -10028,11 +10028,11 @@ html:not(.layout-tv) .jf-request-has-tray ~ .jellyfin-enhanced-toast {
     font-size: 13px;
 }
 
-.jf-request :is(button, input):focus {
+:is(.jf-request, .jf-more, .jf-request-sheet) :is(button, input):focus {
     outline: none;
 }
 
-.jf-request button:focus-visible {
+:is(.jf-request, .jf-more, .jf-request-sheet) button:focus-visible {
     box-shadow: 0 0 0 2px rgb(var(--darkest)), 0 0 0 4px rgb(var(--accent));
 }
 
@@ -10269,7 +10269,7 @@ html:not(.layout-tv) .jf-request-has-tray ~ .jellyfin-enhanced-toast {
     }
 }
 
-.layout-tv .jf-request button:focus {
+.layout-tv :is(.jf-request, .jf-more, .jf-request-sheet) button:focus {
     box-shadow: 0 0 0 3px rgb(var(--darkest)), 0 0 0 7px rgb(var(--accent));
 }
 
@@ -12239,6 +12239,55 @@ html.jf-dock .jf-say { bottom: calc(var(--dock-h) + var(--dock-bottom) + 14px); 
     bottom: 60px;
     max-width: 800px;
     font-size: 26px;
+}
+
+/* =====================================================================================================================
+   SEARCH, AND ASK (requires search-more.js): below what the library has, what can be requested. Cards are the Request window's
+   ===================================================================================================================== */
+.jf-more-on #searchPage :is(.jellyseerr-section, #jellyseerr-search-icon, .jellyseerr-icon) { display: none !important; }
+
+.jf-more {
+    padding: 0 var(--jf-more-side, 3.3%) 40px;
+    margin-top: 12px;
+}
+
+.jf-more[hidden] { display: none; }
+
+/* (Past the phones' floating bar) */
+.layout-mobile .jf-more { padding-bottom: calc(var(--dock-h, 0px) + var(--dock-bottom, 0px) + 40px); }
+
+.jf-more-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    margin-bottom: 14px;
+}
+
+.jf-more-head > h2 { margin: 0; }
+
+.jf-more-head > .jf-request-pick { margin: 0; }
+
+.jf-more > .jf-request-grid {
+    transition: opacity .2s ease;
+}
+
+.jf-more > .jf-request-grid[inert] { opacity: .35; }
+
+.jf-more-none { color: rgba(var(--white-off), .6); }
+
+.jf-more-all {
+    display: block;
+    height: 44px;
+    margin: 26px auto 0;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 99px;
+    background: rgba(var(--white-off), .1);
+    color: rgb(var(--text));
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
 }
 
 /* =====================================================================================================================
