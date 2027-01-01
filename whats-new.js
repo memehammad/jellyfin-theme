@@ -8,22 +8,22 @@
     if (window.jfNews) return;
     window.jfNews = true;
 
-    var ID = '2027-01', UNTIL = Date.UTC(2027, 1, 1);   // (after that it is no news, also not in a browser that never showed it)
-    /* A message to friends, not a list of changes: whole sentences, as one would write them */
-    var HELLO = { en: 'Hey %s :)', de: 'Hey %s :)' }, DONE = { en: 'Nice, thanks!', de: 'Cool, danke!' };
+    var ID = '2027-01', UNTIL = Date.UTC(2027, 0, 16);   // (after that it is no news, also not in a browser that never showed it)
+    /* A message to friends, not a list of changes: short and loose, as one would text them */
+    var HELLO = { en: 'Happy new year %s! :)', de: 'Frohes neues Jahr %s! :)' }, DONE = { en: 'Nice', de: 'Cool' };
     var NEWS = [
         { when: function () { return see('.jf-request-first, .jf-request-nav'); },
-            en: 'I’ve made requests a lot faster. When you ask for something now, it shows up here seconds after it’s downloaded.',
-            de: 'Wünsche gehen jetzt viel schneller. Wenn du dir etwas wünschst, ist es Sekunden nach dem Download hier.' },
+            en: 'Requests are way faster now, most stuff is here within a few minutes.',
+            de: 'Wünsche gehen jetzt viel schneller, das meiste ist in ein paar Minuten da.' },
         { when: function () { return see('.jf-picks'); },
-            en: 'And if you’re ever stuck on what to watch, there’s a new list of films on the home page every Friday.',
-            de: 'Und falls du mal nicht weißt, was du schauen sollst: Jeden Freitag gibt es auf der Startseite eine neue Liste mit Filmen.' },
+            en: 'There’s also new film picks every Friday, if you can’t decide what to watch.',
+            de: 'Und jeden Freitag gibt’s neue Filmtipps, falls du dich nicht entscheiden kannst.' },
         { when: function () { return see('.jf-picks, .jf-invite-strip'); },
-            en: 'If a video won’t play, tap the little flag on its page and I’ll take care of it.',
-            de: 'Wenn ein Video nicht läuft, tipp auf seiner Seite auf die kleine Flagge, dann kümmere ich mich darum.' },
+            en: 'Something not playing? Hit the flag on its page and I’ll see it.',
+            de: 'Läuft was nicht? Drück auf der Seite auf die Flagge, dann seh ich’s.' },
         { when: function () { return see('.jf-invite-strip'); },
-            en: 'Oh, and you can invite friends now. Anyone you trust is welcome :)',
-            de: 'Ach ja, du kannst jetzt auch Freunde einladen. Wem du vertraust, der ist hier willkommen :)' }
+            en: 'And you can invite friends now, just people you trust tho :)',
+            de: 'Freunde einladen geht jetzt auch, aber bitte nur Leute, denen du vertraust :)' }
     ];
     if (Date.now() > UNTIL) return;
 
