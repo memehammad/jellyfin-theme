@@ -377,7 +377,11 @@
             found = found.filter(Boolean).filter(function (f) { return f.t.state !== 'loading'; });
             var some = all().filter(function (t) { var l = t.landed; delete t.landed; return l; });
             if (!found.length && !some.length) return;
-            found.forEach(function (f) { arrive(f.t, f.id, true); f.t.pic = f.pic; });
+            found.forEach(function (f) {
+                arrive(f.t, f.id, true);
+                f.t.pic = f.pic;
+                if (window.jfArrived) window.jfArrived.here(key(f.t), f.id, f.t.opened, f.t.name);
+            });
             keep();
             draw();
             refresh(some.concat(found.map(function (f) { return f.t; })));
@@ -466,6 +470,14 @@
     function sameFile(a, b) { return !!a && a.split('/').pop() === b.split('/').pop(); }
 
     /* ---------- which titles: Seerr's list, once per visit ---------- */
+    /* arrived.js says it once when something has come, also long after it was asked for */
+    function tidings(k, q, t, s, at) {
+        var A = window.jfArrived;
+        if (!A) return;
+        if (q.requestStatus === 3 || /blocklisted|deleted/.test(s)) A.gone(k);
+        else if (s === 'available') A.here(k, q.jellyfinMediaId, t && t.opened, q.title);
+        else A.wait(k, at, !!t);
+    }
     function list(S) {
         listing = true;
         listed = Date.now();
@@ -483,6 +495,7 @@
                 /* (A show asked for twice: the newest comes first) */
                 if (!/^(movie|tv)$/.test(q.type) || !q.tmdbId || q.is4k || there[k]) return;
                 there[k] = true;
+                tidings(k, q, t, s, at);
                 if (q.requestStatus === 3 || /blocklisted|deleted/.test(s) || (early(q) && !(t && t.queue))) { if (!t || !t.queue) delete titles[k]; return; }
                 if (s === 'available') {
                     if (!q.jellyfinMediaId || (t && t.opened) || (!t && !young) || (t && t.quiet)) { if (!t || !t.opened) delete titles[k]; return; }
@@ -947,6 +960,7 @@
     function add(item, type, status, two) {
         read();
         var out = item.releaseDate || item.firstAirDate, k = keyOf(type, item.id, two), t = titles[k], info = item.mediaInfo || {};
+        if (window.jfArrived) window.jfArrived.wait(k, Date.now(), true);
         /* Not out yet: it stays in the list of requests, and comes here when its download begins */
         if (out && Date.parse(out) > Date.now()) return;
         if (!t || t.state === 'ready') t = titles[k] = { type: type, id: item.id, two: !!two, lib: info.jellyfinMediaId, had: info.status === 4 || info.status === 5 || !!info.jellyfinMediaId };
@@ -1050,7 +1064,8 @@
 
     window.jfOnTheWay = {
         homes: homes,
-        reveal: reveal,
+        reveal: function (keys) { read(); if (keys.some(function (k) { return titles[k]; })) reveal(keys); else location.hash = '#/home'; },
+        play: function (k, id) { read(); play(titles[k] && titles[k].jf === id ? titles[k] : { jf: id }); },
         add: add,
         attach: attach,
         draw: function () { if (user()) draw(); },
@@ -1091,7 +1106,9 @@
         read();
         /* (Which language the plugin's window is about) */
         if (!details() && !document.querySelector('.jf-request') && Date.now() - opening > 6e3) document.documentElement.classList.remove('jf-request-two');
-        var here = home() || library() || details() || document.querySelector('.jf-request, .itemDetailPage:not(.hide), .page:not(.hide) .jellyseerr-card');
+        var here = home() || library() || details() || document.querySelector('.jf-request, .itemDetailPage:not(.hide), .page:not(.hide) .jellyseerr-card')
+            /* (Elsewhere only for the news that it has come) */
+            || (window.jfArrived && !document.querySelector('.videoPlayerContainer:not(.hide)') && all().some(function (t) { return t.state !== 'ready' && !t.quiet; }));
         if (!here) return;
         var now = Date.now();
         if (!listing && now - listed > AGAIN) list(S);

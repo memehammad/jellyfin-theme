@@ -14,6 +14,7 @@
         'poster-warm.js',     // posters are made ready on the server (administrators only)
         'seerr.js',           // what the theme asks Seerr, and the page of a title that is not there yet
         'on-the-way.js',      // what was asked for, as it downloads
+        'arrived.js',         // says once that it has come
         'title-window.js',    // the window of a title that is not there yet
         'request.js',         // the button that asks Seerr for films and shows
         'report.js',          // "Something's wrong" on the pages of films and episodes

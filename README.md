@@ -17,6 +17,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `invite.js` | "Invite a friend" on the home page, and "Invites" in the menu behind your picture, see below. Needs the add-on in `quick-updates`, version 1.5. Loaded by `glass/glass.js` |
 | `seerr.js` | Talks to Seerr for the three files around it, and is the page of a title that is not there yet, see below. Loaded by `glass/glass.js` |
 | `on-the-way.js` | Requested titles fill up while they download, see below. Loaded by `glass/glass.js` |
+| `arrived.js` | Says once that something you asked for can be watched, with a Play button. Loaded by `glass/glass.js` |
 | `title-window.js` | The window of a title that is not there yet looks like its page, and becomes it, see below. Loaded by `glass/glass.js` |
 | `moonfin/coral_night.theme.json` | The same colours for the Moonfin apps (TV, phone), see below |
 | `extras.js` | Colour choice, search page, quick jump, music colours, see below. Loaded by `glass/glass.js` |
@@ -206,6 +207,10 @@ page, and in the Movies and Shows libraries where they will stand later (sorted 
   answer for 30 seconds, and Jellyfin waits a minute before it takes in a new file. In between, the level moves on by the
   time that is left. The add-on below makes all of it a matter of seconds.
 - Requests show for three days, older ones only while they download. What is not out yet stays under "My requests".
+
+`arrived.js` shows a card with Play once a requested title can be watched, also when that happened while nobody was there, or months
+after the request. It waits until a video or window is closed, several titles come as one card, and it goes by itself after 14
+seconds. A browser only tells of titles that it has seen on their way.
 
 #### Backstage, a small add-on for the server
 

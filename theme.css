@@ -12151,6 +12151,135 @@ html.jf-dock .jf-say { bottom: calc(var(--dock-h) + var(--dock-bottom) + 14px); 
 }
 
 /* =====================================================================================================================
+   ARRIVED (requires arrived.js): something that was asked for can be watched. Its inside is the Request window's bar
+   ===================================================================================================================== */
+.jf-arrived {
+    --step: 15px;
+    position: fixed;
+    z-index: 1000;
+    right: 24px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-sizing: border-box;
+    width: min(430px, 100vw - 24px);
+    height: 80px;
+    padding: 0 10px 0 12px;
+    border-radius: 26px;
+    background: rgb(var(--dark));
+    box-shadow: 0 0 0 1px rgba(var(--white-off), .1), 0 14px 40px rgba(0, 0, 0, .55);
+    color: rgb(var(--text));
+    opacity: 0;
+    transform: translateY(28px) scale(.97);
+    transition: transform .5s cubic-bezier(.3, 1.2, .4, 1), translate .4s cubic-bezier(.45, 0, .15, 1), opacity .3s ease;
+}
+
+.jf-arrived.jf-on {
+    opacity: 1;
+    transform: none;
+}
+
+.jf-arrived:not(.jf-on) { pointer-events: none; }
+
+.jf-arrived :is(.jf-request-pile, .jf-request-words) { cursor: pointer; }
+
+.jf-arrived .jf-request-words {
+    flex: 1;
+    min-width: 0;
+}
+
+.jf-arrived :is(b, small) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.jf-arrived b {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.jf-arrived small {
+    margin-top: 2px;
+    color: rgba(var(--white-off), .68);
+    font-size: 13px;
+}
+
+.jf-arrived > button {
+    flex: none;
+    border: 0;
+    border-radius: 99px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.jf-arrived > .jf-arrived-go {
+    height: 44px;
+    padding: 0 20px;
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.jf-arrived > .jf-arrived-close {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 44px;
+    margin-left: -8px;
+    padding: 0;
+    background: none;
+    color: rgba(var(--white-off), .6);
+}
+
+.jf-arrived-close > .material-icons { font-size: 20px; }
+
+.jf-arrived > button:focus-visible,
+.layout-tv .jf-arrived > button:focus {
+    outline: 3px solid rgb(var(--text));
+    outline-offset: 2px;
+}
+
+.layout-mobile .jf-arrived {
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: 460px;
+    margin: 0 auto;
+}
+
+html.jf-dock .jf-arrived { bottom: calc(var(--dock-h) + var(--dock-bottom) + 12px); }
+
+/* Above the large request button, or the pill in its place, for as long as one of them stands on the bar */
+html.jf-dock:is(.jf-request-new, .jf-go-on.jf-dock-more):not(.jf-dock-folded, .jf-dock-down) .jf-arrived { translate: 0 -68px; }
+
+.layout-tv .jf-arrived {
+    --step: 18px;
+    top: 100px;
+    right: 48px;
+    bottom: auto;
+    width: 540px;
+    height: 96px;
+    transform: translateY(-28px) scale(.97);
+}
+
+.layout-tv .jf-arrived.jf-on { transform: none; }
+.layout-tv .jf-arrived b { font-size: 21px; }
+.layout-tv .jf-arrived small { font-size: 17px; }
+
+.layout-tv .jf-arrived > .jf-arrived-go {
+    height: 54px;
+    font-size: 19px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jf-arrived.jf-arrived { transform: none; }
+}
+
+/* =====================================================================================================================
    REPORT (requires report.js): "Something's wrong" on the pages of films and episodes. A small window in the page's own
    colour, on phones a sheet from below.
    ===================================================================================================================== */
