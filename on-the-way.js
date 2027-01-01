@@ -948,7 +948,8 @@
         attach: attach,
         draw: function () { if (user()) draw(); },
         early: early,
-        other: function () { read(); return other(); },
+        /* (Somebody without it is asked about again each time the Request window opens: it may have been set up meanwhile) */
+        other: function () { read(); if (settled && !second) secondAsked = null; return other(); },
         get: function (type, id, two) {
             read();
             var t = titles[keyOf(type, id, two)];

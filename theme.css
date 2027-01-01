@@ -9276,6 +9276,48 @@ html.jf-request-lock body {
     font-size: 20px;
 }
 
+/* Why there is no switch: only for whoever runs the server */
+.jf-request-why {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto 12px;
+    padding: 8px 8px 8px 16px;
+    border-radius: var(--rounding);
+    background: rgba(var(--white-off), .07);
+    color: rgba(var(--text), .85);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.jf-request-why button {
+    flex: none;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: var(--rounding-circle);
+    background: none;
+    color: rgb(var(--accent));
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.jf-request-why button:last-child {
+    width: 34px;
+    padding: 0;
+    color: inherit;
+}
+
+.jf-request-why .material-icons {
+    font-size: 18px;
+}
+
+.layout-tv .jf-request-why,
+.layout-tv .jf-request-why button {
+    font-size: 19px;
+}
+
 /* The bar: what was requested in this window, and how far it is */
 .jf-request-tray {
     --step: 15px;
@@ -9616,6 +9658,8 @@ html:not(.layout-tv):has(.jf-request-tray.jf-on) .jellyfin-enhanced-toast {
 }
 
 .jf-request-card {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     animation: jf-request-card .42s cubic-bezier(.2, .8, .2, 1) calc(var(--n, 0) * 18ms) backwards;
 }
@@ -9633,7 +9677,7 @@ html:not(.layout-tv):has(.jf-request-tray.jf-on) .jellyfin-enhanced-toast {
 
 .jf-request-poster {
     position: absolute;
-    isolation: isolate; /* the filling poster stays under the button */
+    isolation: isolate;
     inset: 0;
     display: grid;
     place-items: center;
@@ -9660,25 +9704,19 @@ html:not(.layout-tv):has(.jf-request-tray.jf-on) .jellyfin-enhanced-toast {
     opacity: 1;
 }
 
-/* Shade under the button, so that it reads on every poster */
-.jf-request-poster::after {
-    content: "";
-    position: absolute;
-    inset: 55% 0 0;
-    background: linear-gradient(transparent, rgba(var(--darkest), .82));
-}
-
+/* Under the words, so that it never covers a poster's title. At the bottom of the row, whatever the titles need */
 .jf-request-do.jf-request-do {
-    position: absolute;
-    inset: auto 10px 10px;
+    flex: none;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 5px;
+    width: 100%;
     height: 38px;
+    margin-top: auto;
     padding: 0 8px;
     border-radius: var(--rounding-circle);
-    background: rgba(var(--darkest), .78);
+    background: rgba(var(--white-off), .09);
     color: rgb(var(--text));
     font-size: 13px;
     font-weight: 600;
@@ -9695,8 +9733,8 @@ html:not(.layout-tv):has(.jf-request-tray.jf-on) .jellyfin-enhanced-toast {
 }
 
 .jf-request-do.jf-ask {
-    background: rgb(var(--accent));
-    color: rgb(var(--darkest));
+    background: rgba(var(--accent), .18);
+    color: rgb(var(--accent));
 }
 
 .jf-request-do[aria-disabled="true"] {
@@ -9717,12 +9755,16 @@ html:not(.layout-tv):has(.jf-request-tray.jf-on) .jellyfin-enhanced-toast {
     color: rgb(var(--white));
     font-size: 14px;
     font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    flex: none;
 }
 
 .jf-request-about {
-    margin-top: 3px;
+    margin: 3px 0 10px;
     color: rgba(var(--text), .6);
     font-size: 13px;
 }
@@ -9747,11 +9789,12 @@ html:not(.layout-tv):has(.jf-request-tray.jf-on) .jellyfin-enhanced-toast {
     }
 
     .jf-request-do:not(.jf-ask):not([aria-disabled="true"]):hover {
-        background: rgb(var(--dark));
+        background: rgba(var(--white-off), .16);
     }
 
     .jf-request-do.jf-ask:hover {
-        background: color-mix(in srgb, rgb(var(--accent)), #fff 22%);
+        background: rgb(var(--accent));
+        color: rgb(var(--darkest));
     }
 }
 
@@ -9896,7 +9939,6 @@ html:not(.layout-tv):has(.jf-request-tray.jf-on) .jellyfin-enhanced-toast {
     }
 
     .jf-request-do.jf-request-do {
-        inset: auto 6px 6px;
         gap: 3px;
         height: 34px;
         padding: 0 4px;
@@ -9941,6 +9983,11 @@ html:not(.layout-tv):has(.jf-request-tray.jf-on) .jellyfin-enhanced-toast {
 .layout-tv .jf-request-do.jf-request-do {
     height: 50px;
     font-size: 19px;
+}
+
+.layout-tv .jf-request-do.jf-ask:focus {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
 }
 
 .layout-tv .jf-request-name {
@@ -10464,7 +10511,7 @@ button.card.jf-way {
     top: 42px;
 }
 
-/* The panel's cards have their own button at the bottom, the list's thumbnails are too small for words */
+/* The panel's cards have their own button below, the list's thumbnails are too small for words */
 .jf-request-poster .jf-way-play,
 .jf-request-thumb :is(.jf-way-number, .jf-way-play, .jf-way-art > .material-icons) {
     display: none;

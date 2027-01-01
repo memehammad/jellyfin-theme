@@ -286,6 +286,7 @@ Jellyfin Enhanced knows one of them; the other goes into the add-on: Dashboard >
 - Posters from the second Seerr have a mark (DE) and stand in its own libraries and their rows on the home page only.
 - People ask as themselves, with that Seerr's limits and approvals. It must know them: import the Jellyfin users there, or let the
   add-on do it with somebody's first request (off by default). Who can't see its libraries, or has a parental limit, gets no switch.
+- No switch? For administrators the Request window then says why, with a button to the add-on's settings.
 - Sonarrs and Radarrs that share a download program each need a category of their own there. Otherwise they take away each other's downloads.
 
 ##### "Report a problem" (from version 1.3)
