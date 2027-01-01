@@ -149,7 +149,8 @@
            below the first row: a remote starts on the first thing there is */
         var words = document.querySelector('.jf-request-first'), want = at && at.kind !== 'top' && home;
         var rows = want && at.kind === 'tab' && home.querySelector('.homeSectionsContainer'), first = rows && rows.querySelector(':scope > :not(.jf-request-first):not(.hide)');
-        if (rows && !first) want = false;
+        /* (Without rows, as when the library did not answer, there is no place for it: it would lie across the tabs) */
+        if (want && at.kind === 'tab' && !first) want = false;
         if (want && !words) {
             words = el('button', 'jf-request-first jf-off jf-still');
             if (!shone) words.classList.add('jf-shine');

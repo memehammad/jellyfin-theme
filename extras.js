@@ -9,6 +9,8 @@
    7. Top bar: names for the icons of the menu
    8. Libraries with few titles: no letters on the right
    9. Outlines of posters while a library loads
+   10. Home page: says so when the library does not answer, and why, instead of staying empty
+   11. TV apps: keep the TV layout when a plugin saves another one
    Loaded by glass/glass.js. Works without the glass.
    ===================================================================================================================== */
 (function () {
@@ -192,6 +194,11 @@
         var input = page('searchPage') && document.querySelector('#searchTextInput');
         if (input && input.value && e.target.closest && e.target.closest('#searchPage .card')) remember(input.value);
     }, true);
+    /* (Where the suggestions stood: there they fade while the results come, theme.css) */
+    document.addEventListener('input', function (e) {
+        var start = e.target.id === 'searchTextInput' && document.querySelector('.jf-search-start');
+        if (start && start.offsetHeight && getComputedStyle(start).position !== 'absolute') start.style.setProperty('--at', start.offsetTop - parseFloat(getComputedStyle(start).marginTop) + 'px');
+    }, true);
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && e.target.id === 'searchTextInput') remember(e.target.value);
     }, true);
@@ -294,7 +301,7 @@
             jump = null;
             clearTimeout(timer);
             if (box.open) box.close();
-            box.remove();
+            setTimeout(function () { box.remove(); }, 280);   // (it fades first)
         }
         input.addEventListener('input', function () {
             draw(true);
@@ -461,6 +468,61 @@
             x.a.toggleAttribute('data-jf-twin', !x.key || icons[x.key] > 1);
         });
     }
+
+    /* ---------- 10. the home page stays empty ---------- */
+    /* A TV has no console to look into: the reason stands on the screen, with the browser's version */
+    var PATIENCE = 15e3, emptySince = 0, askedLibrary = false, firstError = '';
+    window.addEventListener('error', function (e) { if (!firstError && e.message) firstError = e.message; });
+    window.addEventListener('unhandledrejection', function (e) { if (!firstError) firstError = String(e.reason && e.reason.message || ''); });
+    function why(a) {
+        var stop = window.AbortController ? new AbortController() : null, timer = stop && setTimeout(function () { stop.abort(); }, 1e4);
+        return fetch(a.getUrl('UserViews', { userId: a.getCurrentUserId() }), {
+            headers: { Authorization: 'MediaBrowser Token="' + a.accessToken() + '"' }, signal: stop ? stop.signal : undefined
+        }).then(function (r) {
+            if (!r.ok) return 'The server answered with error ' + r.status + '.';
+            return r.json().then(function (d) { return (d.Items || []).length ? 'The server answers, but the page did not show it.' + (firstError ? ' ' + firstError.slice(0, 140) : '') : ''; });
+        }).catch(function (e) {
+            return e && e.name === 'AbortError' ? 'The server did not answer within 10 seconds.' : 'The connection to the server failed.';
+        }).then(function (text) { clearTimeout(timer); return text; });
+    }
+    function emptyHome() {
+        var home = document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)'), a = api(), old = document.querySelector('.jf-empty-home');
+        if (!home || !a || document.hidden || /[?&]tab=[1-9]/.test(location.hash) || home.querySelector('.card')) {
+            emptySince = 0;
+            askedLibrary = false;
+            if (old) old.remove();
+            return;
+        }
+        if (!emptySince) emptySince = Date.now();
+        if (askedLibrary || Date.now() - emptySince < PATIENCE) return;
+        askedLibrary = true;
+        why(a).then(function (text) {
+            if (!text || !askedLibrary || home.querySelector('.card')) return;
+            var box = el('div', 'jf-empty-home'), version = /Chrom(?:e|ium)\/(\d+)/.exec(navigator.userAgent);
+            box.setAttribute('role', 'status');
+            box.appendChild(el('b', '', 'Your library didn\u2019t load'));
+            box.appendChild(el('span', '', text));
+            var again = box.appendChild(el('button', 'emby-button', 'Try again'));
+            again.addEventListener('click', function () { location.reload(); });
+            if (isTv()) box.appendChild(el('small', '', location.host + (version ? ' \u00b7 Chrome ' + version[1] : '') + ' \u00b7 ' + innerWidth + '\u00d7' + innerHeight));
+            document.body.appendChild(box);
+            /* The remote starts on the button: there is nothing else to press */
+            if (isTv()) again.focus();
+        });
+    }
+    setInterval(emptyHome, 1500);
+
+    /* ---------- 11. TV apps keep their layout ---------- */
+    /* Jellyfin Tweaks can save one layout for everybody and leaves TVs out by their name. Tanukifin asks for the TV layout but has
+       no "TV" in its name: from its second start it would be a phone, without the remote. Other apps never ask for "tv" */
+    (function () {
+        var host = window.NativeShell && window.NativeShell.AppHost, rounds = 0;
+        try { if (!host || !host.getDefaultLayout || host.getDefaultLayout() !== 'tv') return; } catch (e) { return; }
+        var t = setInterval(function () {
+            try { if (localStorage.getItem('layout') && localStorage.getItem('layout') !== 'tv') localStorage.removeItem('layout'); } catch (e) { /* storage blocked */ }
+            if (++rounds > 120) clearInterval(t);
+        }, 500);
+    }());
 
     /* ---------- when ---------- */
     function look() {

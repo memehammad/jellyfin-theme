@@ -53,6 +53,11 @@
     request.src = BASE + '../request.js';
     document.head.appendChild(request);
 
+    /* Nor this: "Something's wrong" on the pages of films and episodes */
+    var report = document.createElement('script');
+    report.src = BASE + '../report.js';
+    document.head.appendChild(report);
+
     /* Nor these: colour, search page, quick jump and more */
     var extras = document.createElement('script');
     extras.src = BASE + '../extras.js';
@@ -65,6 +70,10 @@
     var player = document.createElement('script');
     player.src = BASE + '../player.js';
     document.head.appendChild(player);
+    /* One page melts into the next */
+    var moves = document.createElement('script');
+    moves.src = BASE + '../moves.js';
+    document.head.appendChild(moves);
 
     var unmount = null;
     var host = null;
@@ -793,7 +802,7 @@
     /* Browsers keep these files for 10 minutes. Ask for newer ones once the page is up, so that a change shows on the
        next reload. Unchanged files are not downloaded again. */
     setTimeout(function () {
-        ['../theme.css', '../title-page.js', '../poster-warm.js', '../extras.js', '../request.js', '../on-the-way.js', '../phone-bar.js', '../player.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
+        ['../theme.css', '../title-page.js', '../poster-warm.js', '../extras.js', '../request.js', '../report.js', '../on-the-way.js', '../phone-bar.js', '../player.js', '../moves.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
             fetch(new URL(file, BASE), { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ });
         });
     }, 5000);

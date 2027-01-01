@@ -13,11 +13,13 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `light.js` | A light that shows where things happen, see below. Loaded by `glass/glass.js` |
 | `poster-warm.js` | Makes posters ready on the server ahead of time, see below. Loaded by `glass/glass.js` |
 | `request.js` | A button in the bar to request films and shows, see below. Loaded by `glass/glass.js` |
+| `report.js` | "Something's wrong" on the page of a film or episode, see below. Needs the add-on in `quick-updates`, version 1.2. Loaded by `glass/glass.js` |
 | `on-the-way.js` | Requested titles fill up while they download, see below. Loaded by `glass/glass.js` |
 | `moonfin/coral_night.theme.json` | The same colours for the Moonfin apps (TV, phone), see below |
 | `extras.js` | Colour choice, search page, quick jump, music colours, see below. Loaded by `glass/glass.js` |
 | `phone-bar.js` | The floating bar at the bottom of phones, see below. Loaded by `glass/glass.js` |
 | `player.js` | Video player: floating controls, title and logo, double tap to skip on touch screens, see below. Loaded by `glass/glass.js` |
+| `moves.js` | One page melts into the next instead of flashing empty, going back too. Loaded by `glass/glass.js` |
 | `glass/` | Glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
@@ -196,6 +198,9 @@ On a test server with two processor cores, a screen full of posters took 1.3 sec
 
 In the TV layout the search page stays Jellyfin's own, and there is no quick jump.
 
+When the home page is still empty after 15 seconds, it says so, gives the reason and offers to try again. On TVs it also shows
+the browser's version, because there is no console to look into.
+
 ## Changing colours
 
 The colours are at the top of the "ROOT VARIABLES" section in `theme.css`. When you change
@@ -271,6 +276,19 @@ Jellyfin Enhanced knows one of them; the other goes into the add-on: Dashboard >
 - People ask as themselves, with that Seerr's limits and approvals. It must know them: import the Jellyfin users there, or let the
   add-on do it with somebody's first request (off by default). Who can't see its libraries, or has a parental limit, gets no switch.
 - Sonarrs and Radarrs that share a download program each need a category of their own there. Otherwise they take away each other's downloads.
+
+##### "Something's wrong" (from version 1.2)
+
+A small flag on the page of a film or an episode (on a show's page it means the episode that was watched last) asks what is wrong.
+
+- "Won't play or stops": the server reads ten seconds at up to seven places, first where the person stopped. It counts packets and
+  decodes only whole pictures, one report at a time, so it costs little. It says "damaged" only if a place can't be read, is empty or
+  is missing twice in a row, "fine", or "not clear" (slow disk, missing mount). Damage between those places can go unseen.
+- "No sound or wrong language" shows which languages the file has. "Something else" is only passed on.
+- You find all of them in Dashboard > Plugins > Quick Updates. "Done" takes one off the list.
+- The add-on itself never deletes, replaces or searches for a file. Reading is the same as playing, though: a program that streams
+  the files, such as infinidysk, may notice the damage and replace the file if it is set up to do that.
+- The same report by several people is one report. Ten new ones an hour for each person, and nobody can report what they can't see.
 
 `quick-updates/build.sh 1.0.1.0` builds a new version with Docker. Jellyfin offers it as an update once it is on `main`.
 
