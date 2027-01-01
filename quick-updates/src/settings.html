@@ -7,15 +7,15 @@
       <div class="inputContainer" style="margin-top:1.5em"><input is="emby-input" type="url" id="quNotify" label="Send me a message when a report needs me or a friend joins" placeholder="https://ntfy.sh/your-topic" autocomplete="off"><div class="fieldDescription">A Discord webhook or an ntfy topic. Optional: you also get a note inside Jellyfin. Problems that fix themselves send nothing. On ntfy.sh anyone who knows the topic can read it, so pick a long, random name.</div></div>
       <button is="emby-button" type="button" id="quTry" class="raised"><span>Send a test</span></button> <span id="quTried" role="status"></span>
       <h2>Invitations</h2>
-      <p class="fieldDescription">"Invite a friend" in the menu behind everybody's picture makes a link that works once. The friend makes their own account with it and sees what the person who invited them sees. They can't change or delete anything.</p>
+      <p class="fieldDescription">Everyone can create invite links from the home page or their profile menu. Each link works once. The friend creates their own account and sees the same libraries as the person who invited them, but can't change or delete anything.</p>
       <div id="quInvites"><p class="fieldDescription">Nobody has joined yet.</p></div>
       <div class="inputContainer" style="margin-top:1.5em"><input is="emby-input" type="number" id="quMany" label="Friends each person can invite" min="0" max="100" step="1"><div class="fieldDescription">0 turns it off. Administrators can always invite as many as they like. People with a limit on age, tags or times can't invite. When you delete a friend's account, the invite goes back.</div></div>
       <div class="inputContainer"><input is="emby-input" type="number" id="quDays" label="Days a link works" min="1" max="90" step="1"></div>
-      <div class="inputContainer"><input is="emby-input" type="url" id="quLink" label="Address in the links" placeholder="https://jellyfin.example.com" autocomplete="off"><div class="fieldDescription">Leave it empty to use the address that the person who invites has open. Enter one if some people use an address that only works at home.</div></div>
+      <div class="inputContainer"><input is="emby-input" type="url" id="quLink" label="Address in the links" placeholder="https://jellyfin.example.com" autocomplete="off"><div class="fieldDescription">Enter your public address, so that links also work when they're created at home. If this is empty, links use whatever address the person has open.</div></div>
       <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="quChain"><span>Invited friends can invite others too</span></label>
       <h3>Libraries with anime</h3>
       <div id="quAnime" class="checkboxList"></div>
-      <div class="fieldDescription">Friends see these only if the person who invites them turns on "Show anime too". Only people who see them themselves get that switch.</div>
+      <div class="fieldDescription">Invited friends only see these if "Include anime" is on when the link is created. People without access to them don't get that switch.</div>
       <h2>A second Seerr, for another language</h2>
       <p class="fieldDescription">The Request window then gets a switch between the two. Leave the address empty for no switch.</p>
       <div class="inputContainer"><input is="emby-input" type="url" id="quUrl" label="Address" placeholder="http://192.168.1.10:5056" autocomplete="off"><div class="fieldDescription">As the Jellyfin server reaches it.</div></div>

@@ -84,10 +84,9 @@ dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; user-select: all; }
     <div class="you" id="you" hidden>
       <canvas id="face" width="400" height="400" role="img"></canvas>
       <div>
-        <button type="button" id="other" data-t="other"></button>
         <button type="button" id="photo" data-t="photo"></button>
         <input type="file" id="file" accept="image/*" hidden>
-        <p id="faceSaid" role="status" hidden></p>
+        <p id="faceSaid" role="status"></p>
       </div>
     </div>
     <button type="button" id="watch" data-t="watch"></button>
@@ -107,24 +106,24 @@ dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; user-select: all; }
 <script nonce="{{nonce}}">
 (function () {
   var EN = {
-    invited: '%s invited you', invitedBy: 'You\u2019re invited', about: 'Pick a name and a password to watch films and shows on %s.',
-    name: 'Name', password: 'Password', nameHint: 'You sign in with this.', passwordHint: 'At least 8 characters.', show: 'Show', hide: 'Hide', create: 'Create account', creating: 'Creating\u2026',
-    nameNo: 'Use letters, numbers, spaces and - _ . only.', nameNone: 'Enter a name.', taken: 'That name is taken. Try another one.',
+    invited: '%s invited you', invitedBy: 'You\u2019re invited', about: 'Create an account to watch films and shows on %s.',
+    name: 'Name', password: 'Password', nameHint: 'You\u2019ll use this to sign in.', passwordHint: 'At least 8 characters.', show: 'Show', hide: 'Hide', create: 'Create account', creating: 'Creating\u2026',
+    nameNo: 'Only use letters, numbers, spaces and - _ .', nameNone: 'Enter a name.', taken: 'That name is taken. Try another one.',
     failed: 'That didn\u2019t work. Check your connection and try again.',
-    hello: 'Welcome, %s', ready: 'Your account is ready, and we drew you a picture. Keep it, or use your own.', readyOnly: 'Your account is ready.', face: 'Your picture', other: 'Another one', photo: 'Use a photo', photoNo: 'That picture can\u2019t be used. Try another one.', watch: 'Start watching', apps: 'On a phone or TV', appsMore: 'Get the Jellyfin app and enter this, with your password.', address: 'Address',
-    used: 'This invitation has been used', usedMore: 'Was that you? Then just sign in. Otherwise ask %s for a new link.',
-    over: 'This invitation has run out', overMore: 'Ask %s for a new link.',
-    unknown: 'This link doesn\u2019t work', unknownMore: 'Check that you have all of it, or ask for a new one.', sign: 'Sign in', friend: 'your friend'
+    hello: 'Welcome, %s', ready: 'Your account is ready.', face: 'Your picture', optional: 'Optional. You can do this later.', change: 'Change photo', photoFailed: 'The photo couldn\u2019t be saved. Try again.', photo: 'Upload a photo', photoNo: 'That file didn\u2019t work. Try a different photo.', watch: 'Start watching', apps: 'Watch on your phone or TV', appsMore: 'Install the Jellyfin app, then sign in with these details and your password.', address: 'Server',
+    used: 'This invite has already been used', usedMore: 'If that was you, sign in. Otherwise, ask %s for a new link.',
+    over: 'This invite has expired', overMore: 'Ask %s for a new link.',
+    unknown: 'This link doesn\u2019t work', unknownMore: 'Make sure you copied the whole link, or ask for a new one.', sign: 'Sign in', friend: 'your friend'
   };
   var DE = {
-    invited: '%s l\u00e4dt dich ein', invitedBy: 'Du bist eingeladen', about: 'W\u00e4hl einen Namen und ein Passwort, dann kannst du auf %s Filme und Serien schauen.',
+    invited: '%s l\u00e4dt dich ein', invitedBy: 'Du bist eingeladen', about: 'Erstell ein Konto, um auf %s Filme und Serien zu schauen.',
     name: 'Name', password: 'Passwort', nameHint: 'Damit meldest du dich an.', passwordHint: 'Mindestens 8 Zeichen.', show: 'Zeigen', hide: 'Verbergen', create: 'Konto erstellen', creating: 'Wird erstellt\u2026',
-    nameNo: 'Nur Buchstaben, Zahlen, Leerzeichen und - _ .', nameNone: 'Gib einen Namen ein.', taken: 'Den Namen gibt es schon. Versuch einen anderen.',
+    nameNo: 'Nur Buchstaben, Zahlen, Leerzeichen und - _ . sind erlaubt.', nameNone: 'Gib einen Namen ein.', taken: 'Den Namen gibt es schon. Versuch einen anderen.',
     failed: 'Das hat nicht geklappt. Pr\u00fcf deine Verbindung und versuch es noch einmal.',
-    hello: 'Willkommen, %s', ready: 'Dein Konto ist fertig, ein Bild f\u00fcr dich auch. Behalt es oder nimm ein eigenes.', readyOnly: 'Dein Konto ist fertig.', face: 'Dein Bild', other: 'Ein anderes', photo: 'Foto nehmen', photoNo: 'Das Bild geht leider nicht. Versuch ein anderes.', watch: 'Los geht\u2019s', apps: 'Auf Handy oder Fernseher', appsMore: 'Hol dir die Jellyfin-App und gib das ein, dazu dein Passwort.', address: 'Adresse',
-    used: 'Diese Einladung wurde schon benutzt', usedMore: 'Warst du das? Dann melde dich einfach an. Sonst frag %s nach einem neuen Link.',
+    hello: 'Willkommen, %s', ready: 'Dein Konto ist fertig.', face: 'Dein Bild', optional: 'Optional. Das geht auch sp\u00e4ter.', change: 'Foto \u00e4ndern', photoFailed: 'Das Foto konnte nicht gespeichert werden. Versuch es noch einmal.', photo: 'Foto hochladen', photoNo: 'Die Datei hat nicht funktioniert. Versuch ein anderes Foto.', watch: 'Los geht\u2019s', apps: 'Auf Handy oder Fernseher schauen', appsMore: 'Installier die Jellyfin-App und melde dich mit diesen Daten und deinem Passwort an.', address: 'Server',
+    used: 'Diese Einladung wurde schon benutzt', usedMore: 'Wenn du das warst, melde dich an. Sonst frag %s nach einem neuen Link.',
     over: 'Diese Einladung ist abgelaufen', overMore: 'Frag %s nach einem neuen Link.',
-    unknown: 'Dieser Link funktioniert nicht', unknownMore: 'Schau, ob er vollst\u00e4ndig ist, oder frag nach einem neuen.', sign: 'Anmelden', friend: 'deinen Kontakt'
+    unknown: 'Dieser Link funktioniert nicht', unknownMore: 'Pr\u00fcf, ob du den ganzen Link kopiert hast, oder frag nach einem neuen.', sign: 'Anmelden', friend: 'deinen Kontakt'
   };
   var de = /^de/i.test(navigator.language || ''), D = JSON.parse(document.getElementById('data').textContent);
   /* (A Jellyfin below a path, such as /jellyfin) */
@@ -195,9 +194,9 @@ dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; user-select: all; }
     $('who').textContent = name;
     /* Signed in at once, so that the picture can be kept. If that fails, all of this is left out and Jellyfin asks for the name */
     made.ready = signIn().then(function () {
-      draw();
-      return save().then(function () { $('you').hidden = false; });
-    }).catch(function () { $('done').querySelector('.about').textContent = t('readyOnly'); });
+      nobody();
+      $('you').hidden = false;
+    }).catch(function () { /* without a picture, then */ });
     made.ready.then(function () {
       $('form').hidden = true;
       $('done').hidden = false;
@@ -231,8 +230,8 @@ dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; user-select: all; }
   }
 
   /* ---------- the picture ---------- */
-  /* One after the other, and only the newest: it is kept right away, also for somebody who closes the page now */
-  var saving = Promise.resolve(), turn = 0, pause = 0;
+  /* Optional. One after the other, and only the newest: it is kept right away, also for somebody who closes the page now */
+  var saving = Promise.resolve(), turn = 0;
   function save() {
     var mine = ++turn;
     return saving = saving.catch(function () { /* the next one may work */ }).then(function () {
@@ -241,65 +240,29 @@ dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; user-select: all; }
         .then(function (r) { if (!r.ok) throw 0; });
     });
   }
-  function later() { clearTimeout(pause); pause = setTimeout(function () { pause = 0; save().catch(function () {}); }, 700); }
   function pop() { var f = $('face'); f.classList.remove('new'); f.getBoundingClientRect(); f.classList.add('new'); }
-  function any(list) { return list[Math.floor(Math.random() * list.length)]; }
-
-  /* A little character: a colour, a shape, eyes, a mouth, and something on its head */
-  var COLOURS = [['#f5a3aa', '#7a2f4f'], ['#ffc27d', '#8a3b2b'], ['#f7e08a', '#8a5a1f'], ['#a8e0a0', '#1f5f52'], ['#8fdcd6', '#1d4f6e'], ['#9cc4ff', '#33408f'], ['#c3b1ff', '#4b2f86'], ['#f3b0e2', '#6f2a78']], last = '';
-  function draw() {
-    var c, shape, eyes, mouth, top, key;
-    do { c = any(COLOURS); shape = any(['round', 'square', 'ghost', 'flower', 'egg', 'star']); key = c[0] + shape; } while (key === last || (last && last.indexOf(c[0]) === 0));
-    last = key;
-    eyes = any(['dots', 'dots', 'big', 'sleepy', 'glasses', 'glasses', 'wink']);
-    mouth = any(['smile', 'smile', 'open', 'flat', 'tooth']);
-    top = any(['none', 'ears', 'sprout', 'feelers', 'tuft']);
-    var x = $('face').getContext('2d'), ink = '#1e1e2e', g = x.createLinearGradient(0, 0, 400, 400), i, a, r;
-    x.setTransform(1, 0, 0, 1, 0, 0);
-    g.addColorStop(0, c[1]);
-    g.addColorStop(1, '#1e1e2e');
-    x.fillStyle = g;
+  /* Nobody yet: what Jellyfin shows for people without a picture, too */
+  function nobody() {
+    var x = $('face').getContext('2d');
+    x.fillStyle = '#2a2a3c';
     x.fillRect(0, 0, 400, 400);
-    x.translate(200, 224);
-    x.rotate((Math.random() - .5) * .2);
-    x.lineCap = x.lineJoin = 'round';
-    x.fillStyle = x.strokeStyle = c[0];
-    function dot(px, py, rx, ry) { x.beginPath(); x.ellipse(px, py, rx, ry || rx, 0, 0, 7); x.fill(); }
-    function line(w, act) { x.lineWidth = w; x.beginPath(); act(); x.stroke(); }
-    if (top === 'ears') { dot(-88, -96, 38); dot(88, -96, 38); }
-    if (top === 'feelers') [-1, 1].forEach(function (s) { line(12, function () { x.moveTo(s * 38, -100); x.quadraticCurveTo(s * 44, -150, s * 70, -160); }); dot(s * 72, -160, 17); });
-    if (top === 'sprout') { line(12, function () { x.moveTo(0, -110); x.lineTo(0, -156); }); x.save(); x.translate(0, -156); [-1, 1].forEach(function (s) { x.save(); x.rotate(s * .5); dot(s * 30, -6, 32, 16); x.restore(); }); x.restore(); }
-    if (top === 'tuft') [-34, 0, 34].forEach(function (p, n) { line(26, function () { x.moveTo(p * .7, -104); x.lineTo(p, n === 1 ? -158 : -142); }); });
+    x.fillStyle = '#8d93a8';
     x.beginPath();
-    if (shape === 'round') x.arc(0, 0, 124, 0, 7);
-    if (shape === 'egg') x.ellipse(0, 4, 112, 132, 0, 0, 7);
-    if (shape === 'square') { x.lineWidth = 90; x.rect(-72, -72, 144, 144); x.stroke(); }
-    if (shape === 'ghost') { x.moveTo(-116, 112); x.lineTo(-116, -8); x.arc(0, -8, 116, Math.PI, 0); x.lineTo(116, 112); for (i = 0; i < 5; i++) x.arc(92.8 - i * 46.4, 112, 23.2, 0, Math.PI, i % 2 === 1); }
-    if (shape === 'flower' || shape === 'star') for (i = 0; i <= 180; i++) { a = i / 90 * Math.PI; r = shape === 'flower' ? 118 + 13 * Math.cos(8 * a) : 116 + 22 * Math.cos(5 * a); x.lineTo(r * Math.sin(a), -r * Math.cos(a)); }
+    x.arc(200, 158, 66, 0, 7);
     x.fill();
-    x.fillStyle = x.strokeStyle = ink;
-    if (eyes === 'dots') { dot(-42, -14, 15, 19); dot(42, -14, 15, 19); x.fillStyle = '#fff'; dot(-37, -21, 5); dot(47, -21, 5); }
-    if (eyes === 'big') { var to = (Math.random() - .5) * 16; x.fillStyle = '#fff'; dot(-43, -16, 34); dot(43, -16, 34); x.fillStyle = ink; dot(-43 + to, -12, 16); dot(43 + to, -12, 16); }
-    if (eyes === 'sleepy') [-43, 43].forEach(function (p) { line(11, function () { x.arc(p, -20, 20, .25, Math.PI - .25); }); });
-    if (eyes === 'wink') { dot(-42, -14, 15, 19); x.fillStyle = '#fff'; dot(-37, -21, 5); line(11, function () { x.arc(43, -4, 20, Math.PI + .25, -.25); }); }
-    /* (For the cinema: one red, one blue) */
-    if (eyes === 'glasses') { x.fillStyle = '#f7f7fb'; x.beginPath(); x.rect(-94, -50, 188, 66); x.lineWidth = 14; x.strokeStyle = '#f7f7fb'; x.stroke(); x.fill(); x.fillStyle = '#e8384f'; x.fillRect(-82, -40, 70, 46); x.fillStyle = '#2f7bf0'; x.fillRect(12, -40, 70, 46); }
-    x.fillStyle = x.strokeStyle = ink;
-    if (mouth === 'smile') line(11, function () { x.arc(0, 32, 26, .3, Math.PI - .3); });
-    if (mouth === 'flat') line(11, function () { x.moveTo(-18, 50); x.lineTo(18, 46); });
-    if (mouth === 'open') { x.beginPath(); x.arc(0, 38, 27, 0, Math.PI); x.fill(); }
-    if (mouth === 'tooth') { line(11, function () { x.moveTo(-30, 44); x.quadraticCurveTo(0, 58, 30, 44); }); x.fillStyle = '#fff'; x.fillRect(2, 51, 15, 15); }
+    x.beginPath();
+    x.ellipse(200, 372, 128, 116, 0, Math.PI, 0);
+    x.fill();
   }
   $('face').setAttribute('aria-label', t('face'));
-  $('other').addEventListener('click', function () { $('faceSaid').hidden = true; draw(); pop(); later(); });
+  $('faceSaid').textContent = t('optional');
   $('photo').addEventListener('click', function () { $('file').click(); });
   $('file').addEventListener('change', function () {
     var f = $('file').files[0], i = new Image(), said = $('faceSaid');
     if (!f) return;
-    said.hidden = true;
+    said.className = '';
     i.onload = function () {
       var x = $('face').getContext('2d'), side = Math.min(i.naturalWidth, i.naturalHeight);
-      x.setTransform(1, 0, 0, 1, 0, 0);
       x.fillStyle = '#1e1e2e';
       x.fillRect(0, 0, 400, 400);
       x.imageSmoothingQuality = 'high';
@@ -307,9 +270,11 @@ dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; user-select: all; }
       x.drawImage(i, (i.naturalWidth - side) / 2, (i.naturalHeight - side) * .38, side, side, 0, 0, 400, 400);
       URL.revokeObjectURL(i.src);
       pop();
-      later();
+      said.textContent = '';
+      save().then(function () { $('photo').textContent = t('change'); }, function () { nobody(); wrong('photoFailed'); });
     };
-    i.onerror = function () { URL.revokeObjectURL(i.src); said.textContent = t('photoNo'); said.className = 'wrong'; said.hidden = false; };
+    i.onerror = function () { URL.revokeObjectURL(i.src); wrong('photoNo'); };
+    function wrong(why) { said.textContent = t(why); said.className = 'wrong'; }
     i.src = URL.createObjectURL(f);
     $('file').value = '';
   });
@@ -319,7 +284,6 @@ dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; user-select: all; }
     if ($('watch').getAttribute('aria-disabled') === 'true') return;
     $('watch').setAttribute('aria-disabled', 'true');
     /* (The newest picture first, but nobody waits long for it) */
-    if (pause) { clearTimeout(pause); save(); }
     Promise.race([saving.catch(function () {}), new Promise(function (r) { setTimeout(r, 5000); })]).then(go);
   });
 }());

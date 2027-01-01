@@ -9,20 +9,20 @@
     if (window.jfGuide) return;
 
     var EN = {
-        next: 'Next', done: 'Start watching', skip: 'Skip', of: '%a of %b', label: 'Quick guide',
-        browse: ['Everything\u2019s in here', 'Films, shows and everything else, sorted by kind. Search is right beside it.'],
-        ask: ['Missing something?', 'Request a film or show here. It gets added for you, often within minutes.'],
-        heart: ['Save it for later', 'Tap the heart on a film or show and you\u2019ll find it here.'],
-        flag: ['Something won\u2019t play?', 'Open its page and tap the flag. Wrong language counts too.'],
-        you: ['This is you', 'Change your picture, password and settings here. Quick Connect signs you in on a TV without typing your password.']
+        next: 'Next', done: 'Done', skip: 'Skip', of: '%a of %b', label: 'Quick guide',
+        browse: ['Browse everything', 'All the films and shows are here. If you know the title, use search.'],
+        ask: ['Can\u2019t find something?', 'Request it here. New films and shows are often added within minutes.'],
+        heart: ['Favorites', 'Tap the heart on a film or show to save it here.'],
+        flag: ['Something wrong with a video?', 'Tap the flag on its page if it won\u2019t play or has the wrong language.'],
+        you: ['Your profile', 'Change your picture, password and settings here. To sign in on a TV, use Quick Connect instead of typing your password.']
     };
     var DE = {
-        next: 'Weiter', done: 'Los geht\u2019s', skip: '\u00dcberspringen', of: '%a von %b', label: 'Kurze Einf\u00fchrung',
-        browse: ['Hier ist alles drin', 'Filme, Serien und der Rest, nach Art sortiert. Die Suche ist gleich daneben.'],
-        ask: ['Fehlt etwas?', 'W\u00fcnsch dir hier einen Film oder eine Serie. Sie kommen von selbst dazu, oft in wenigen Minuten.'],
-        heart: ['F\u00fcr sp\u00e4ter merken', 'Tipp bei einem Film oder einer Serie auf das Herz, dann findest du sie hier wieder.'],
-        flag: ['Etwas l\u00e4uft nicht?', '\u00d6ffne die Seite davon und tipp auf die Flagge. Auch bei der falschen Sprache.'],
-        you: ['Das bist du', 'Hier \u00e4nderst du Bild, Passwort und Einstellungen. Quick Connect meldet dich am Fernseher an, ohne dass du dein Passwort tippst.']
+        next: 'Weiter', done: 'Fertig', skip: '\u00dcberspringen', of: '%a von %b', label: 'Kurze Einf\u00fchrung',
+        browse: ['Alles durchst\u00f6bern', 'Hier sind alle Filme und Serien. Wenn du den Titel kennst, nimm die Suche.'],
+        ask: ['Nicht gefunden?', 'W\u00fcnsch es dir hier. Neue Filme und Serien sind oft in wenigen Minuten da.'],
+        heart: ['Favoriten', 'Tipp bei einem Film oder einer Serie auf das Herz, um sie hier zu speichern.'],
+        flag: ['Stimmt etwas mit einem Video nicht?', 'Tipp auf seiner Seite auf die Flagge, wenn es nicht l\u00e4uft oder die falsche Sprache hat.'],
+        you: ['Dein Profil', 'Hier \u00e4nderst du Bild, Passwort und Einstellungen. Am Fernseher meldest du dich mit Quick Connect an, ohne dein Passwort zu tippen.']
     };
     var root = document.documentElement, still = window.matchMedia('(prefers-reduced-motion: reduce)');
     /* What each note is about: the first of these that can be seen. Without one the note is left out, except for the flag,

@@ -265,9 +265,9 @@ link that works once, for seven days. The friend opens it, picks a name and a pa
   can't change or delete anything. If that person sees the second language's libraries ("Filme", "Serien"), a switch decides whether
   the friend does too. It is off, except for people who get that language first. What counts is what the person may see
   when the friend joins.
-- Anime works the same way (version 1.5.2): "Show anime too" is always off at first, and only people who see an anime library themselves get it.
+- Anime works the same way (version 1.5.2): "Include anime" is always off at first, and only people who see an anime library themselves get it.
   Every library with "anime" in its name counts, until you tick others in Dashboard > Quick Updates.
-- New friends get a picture (version 1.5.3): a little character, drawn in their browser and kept right away. They can have another one drawn, or use a photo.
+- New friends can upload a photo of themselves right after signing up (version 1.5.3). It is optional.
 - Their first visit starts with a short guide (`guide.js`): five notes beside the things they are about. It can be skipped, and shows once.
 - People with a limit on age, tags or times can't invite, because the friend's account would be a way around it. Invited friends can't
   either, unless you allow it. A link stops working when the person who made it loses the right to invite.

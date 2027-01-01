@@ -14,27 +14,27 @@
     var BASE = document.currentScript.src.replace(/[^/]*$/, '');
 
     var EN = {
-        name: 'Invite a friend', menu: 'Invites', mine: 'Your invites', hide: 'Don\u2019t show this here', hid: 'You\u2019ll still find it in the menu behind your picture', close: 'Close',
-        left: '%s invites left', left1: '1 invite left', left0: 'No invites left', leftAll: 'Invite as many as you like',
-        about: 'They pick their own name and password. The link works once, for %s days.', about1: 'They pick their own name and password. The link works once, for one day.',
-        none: 'You get an invite back when you cancel a link, or when one runs out.',
-        second: 'Show %s titles too', anime: 'Show anime too', also: 'They also see %s.',
+        name: 'Invite a friend', menu: 'Invites', mine: 'Your invites', hide: 'Hide this', hid: 'Hidden. You can still find it in your profile menu.', close: 'Close',
+        left: '%s invites left', left1: '1 invite left', left0: 'No invites left', leftAll: 'Unlimited invites',
+        about: 'Your friend picks their own name and password. The link works once and expires after %s days.', about1: 'Your friend picks their own name and password. The link works once and expires after a day.',
+        none: 'You get an invite back if you cancel a link or it expires.',
+        second: 'Include %s titles', anime: 'Include anime', also: 'Includes %s.',
         make: 'Create a link', copy: 'Copy link', copied: 'Copied', share: 'Share', cancel: 'Cancel link', again: 'Create another link',
-        send: 'Send this to your friend', text: 'Here\u2019s your invite to watch with me.', home: 'This address only works in your own network.',
-        back: 'Back to your invites', who: 'Who is it for?', note: 'Only you see this', sure: 'The link stops working right away, even if you\u2019ve already sent it.', keep: 'Keep it', sent: '%s links not used yet', sent1: '1 link not used yet',
-        open: 'Link not used yet', unused: 'Not used yet', days: '%s days left', day: 'Less than a day left', joined: 'Joined %s',
+        send: 'Send this link to your friend', text: 'Here\u2019s your invite to watch films and shows with me.', home: 'This link only works on your home network.',
+        back: 'Back to your invites', who: 'Who is it for?', note: 'Optional. Only you can see this.', sure: 'It\u2019ll stop working, even if you\u2019ve already sent it.', ask: 'Cancel this link?', askFor: 'Cancel the link for %s?', keep: 'Keep link', sent: '%s unused links', sent1: '1 unused link',
+        open: 'Unused link', unused: 'Not used yet', days: 'Expires in %s days', day: 'Expires in less than a day', joined: 'Joined %s',
         failed: 'That didn\u2019t work. Try again in a moment.'
     };
     var DE = {
-        name: 'Freunde einladen', menu: 'Einladungen', mine: 'Deine Einladungen', hide: 'Hier nicht mehr zeigen', hid: 'Du findest es weiter im Men\u00fc hinter deinem Bild', close: 'Schlie\u00dfen',
-        left: 'Noch %s Einladungen', left1: 'Noch 1 Einladung', left0: 'Keine Einladungen mehr', leftAll: 'Lade so viele ein, wie du willst',
-        about: 'Name und Passwort w\u00e4hlen sie selbst. Der Link gilt einmal, %s Tage lang.', about1: 'Name und Passwort w\u00e4hlen sie selbst. Der Link gilt einmal, einen Tag lang.',
-        none: 'Du bekommst eine zur\u00fcck, wenn du einen Link zur\u00fccknimmst oder einer abl\u00e4uft.',
-        second: 'Auch Titel auf %s zeigen', anime: 'Auch Anime zeigen', also: 'Dazu sehen sie %s.',
-        make: 'Link erstellen', copy: 'Link kopieren', copied: 'Kopiert', share: 'Teilen', cancel: 'Link zur\u00fccknehmen', again: 'Noch einen Link erstellen',
-        send: 'Schick das deinem Kontakt', text: 'Hier ist deine Einladung, mit mir zu schauen.', home: 'Diese Adresse geht nur in deinem eigenen Netz.',
-        back: 'Zur\u00fcck zu deinen Einladungen', who: 'F\u00fcr wen ist er?', note: 'Das siehst nur du', sure: 'Der Link geht dann sofort nicht mehr, auch wenn du ihn schon verschickt hast.', keep: 'Behalten', sent: '%s Links noch nicht benutzt', sent1: '1 Link noch nicht benutzt',
-        open: 'Link noch nicht benutzt', unused: 'Noch nicht benutzt', days: 'Noch %s Tage', day: 'Noch weniger als ein Tag', joined: 'Dabei seit %s',
+        name: 'Freunde einladen', menu: 'Einladungen', mine: 'Deine Einladungen', hide: 'Ausblenden', hid: 'Ausgeblendet. Du findest es weiterhin in deinem Profilmen\u00fc.', close: 'Schlie\u00dfen',
+        left: 'Noch %s Einladungen', left1: 'Noch 1 Einladung', left0: 'Keine Einladungen mehr', leftAll: 'Unbegrenzt viele Einladungen',
+        about: 'Dein Kontakt w\u00e4hlt Name und Passwort selbst. Der Link gilt einmal und l\u00e4uft nach %s Tagen ab.', about1: 'Dein Kontakt w\u00e4hlt Name und Passwort selbst. Der Link gilt einmal und l\u00e4uft nach einem Tag ab.',
+        none: 'Du bekommst eine Einladung zur\u00fcck, wenn du einen Link stornierst oder er abl\u00e4uft.',
+        second: 'Mit Titeln auf %s', anime: 'Mit Anime', also: 'Enth\u00e4lt %s.',
+        make: 'Link erstellen', copy: 'Link kopieren', copied: 'Kopiert', share: 'Teilen', cancel: 'Link stornieren', again: 'Noch einen Link erstellen',
+        send: 'Schick diesen Link deinem Kontakt', text: 'Hier ist deine Einladung, mit mir Filme und Serien zu schauen.', home: 'Dieser Link funktioniert nur in deinem Heimnetz.',
+        back: 'Zur\u00fcck zu deinen Einladungen', who: 'F\u00fcr wen ist er?', note: 'Optional. Nur du siehst das.', sure: 'Er funktioniert dann nicht mehr, auch wenn du ihn schon verschickt hast.', ask: 'Diesen Link stornieren?', askFor: 'Link f\u00fcr %s stornieren?', keep: 'Link behalten', sent: '%s unbenutzte Links', sent1: '1 unbenutzter Link',
+        open: 'Unbenutzter Link', unused: 'Noch nicht benutzt', days: 'L\u00e4uft in %s Tagen ab', day: 'L\u00e4uft in weniger als einem Tag ab', joined: 'Dabei seit %s',
         failed: 'Das hat nicht geklappt. Versuch es gleich noch einmal.'
     };
 
@@ -157,7 +157,7 @@
         /* "Cancel link" asks once more: it may have been sent already */
         function showSure() {
             var part = el('div', 'jf-invite-new'), row = el('div', 'jf-invite-do');
-            part.appendChild(el('h3', 'jf-invite-for', fresh.For || t('cancel')));
+            part.appendChild(el('h3', 'jf-invite-for', fresh.For ? t('askFor', fresh.For) : t('ask')));
             part.appendChild(el('p', 'jf-invite-note', t('sure')));
             row.appendChild(action(t('keep'), function () { pick(fresh, false, '.jf-main'); }));
             row.appendChild(action(t('cancel'), function () {
