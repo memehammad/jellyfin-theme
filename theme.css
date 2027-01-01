@@ -13699,6 +13699,13 @@ dialog.jf-news::backdrop {
     text-wrap: pretty;
 }
 
+.jf-news p > .material-icons {
+    font-size: 1.3em;
+    line-height: 1;
+    vertical-align: -.22em;
+    color: rgb(var(--accent));
+}
+
 .jf-news button {
     margin-top: 24px;
     width: 100%;
