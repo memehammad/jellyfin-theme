@@ -27,6 +27,7 @@
     ];
     if (Date.now() > UNTIL) return;
 
+    var HOLD = 2000;            // for this long it can't be clicked away, so that it gets read
     var still = window.matchMedia('(prefers-reduced-motion: reduce)'), since = 0, open = false;
     function see(what) { return !!document.querySelector(what); }
     function user() { var a = window.ApiClient; return a && a.getCurrentUserId && a.getCurrentUserId(); }
@@ -68,7 +69,7 @@
         me.setAttribute('aria-labelledby', title.id);
         ok.type = 'button';
         function close() {
-            if (!open) return;
+            if (!open || ok.getAttribute('aria-disabled')) return;
             if (history.state && history.state.jfNews === token) history.back();
             gone();
         }
@@ -83,6 +84,8 @@
         ok.addEventListener('click', close);
         me.addEventListener('click', function (e) { if (e.target === me) close(); });
         me.addEventListener('cancel', function (e) { e.preventDefault(); close(); });
+        /* (A phone's second "back" closes it whatever is said here) */
+        me.addEventListener('close', function () { ok.removeAttribute('aria-disabled'); close(); });
         /* (Jellyfin listens to keys too) */
         me.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } e.stopPropagation(); });
         document.body.appendChild(me);
@@ -95,6 +98,10 @@
         (document.documentElement.classList.contains('layout-mobile') ? me : ok).focus({ preventScroll: true });
         me.getBoundingClientRect();
         me.classList.add('jf-on');
+        /* (Not "disabled": a remote control would lose its place) */
+        ok.setAttribute('aria-disabled', 'true');
+        ok.style.setProperty('--hold', HOLD + 'ms');
+        setTimeout(function () { ok.removeAttribute('aria-disabled'); }, HOLD);
     }
 
     var clock = setInterval(function () {

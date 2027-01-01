@@ -13719,6 +13719,17 @@ dialog.jf-news::backdrop {
     cursor: pointer;
 }
 
+/* It fills up, and then it can be pressed */
+.jf-news button[aria-disabled] {
+    background: linear-gradient(rgb(var(--accent)), rgb(var(--accent))) no-repeat 0 0 / 0 100% rgba(var(--accent), .5);
+    animation: jf-news-hold var(--hold) linear forwards;
+    cursor: default;
+}
+
+@keyframes jf-news-hold {
+    to { background-size: 100% 100%; }
+}
+
 .jf-news button:focus-visible {
     outline: 2px solid rgb(var(--text));
     outline-offset: 2px;
