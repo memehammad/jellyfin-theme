@@ -277,14 +277,14 @@ public sealed class SecondController(Second second, IUserManager users) : Contro
 
     private Guid Me => Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var id) ? id : Guid.Empty;
 
-    /// <summary>Its libraries that this person may see. None for people with a limit for age or tags: Jellyfin Enhanced checks those only for the usual Seerr.</summary>
+    /// <summary>Its libraries that this person may see. None for people with a limit for age or tags, except administrators: Jellyfin Enhanced checks those only for the usual Seerr.</summary>
     private IReadOnlyList<Guid> Mine() => Seen(second, users, Me);
 
     internal static IReadOnlyList<Guid> Seen(Second second, IUserManager users, Guid who)
     {
         if (!Second.On || who == Guid.Empty || users.GetUserById(who) is not { } user) return [];
         var policy = users.GetUserDto(user).Policy;
-        if (policy == null || policy.MaxParentalRating != null || policy.BlockedTags is { Length: > 0 } || policy.AllowedTags is { Length: > 0 }) return [];
+        if (policy == null || (!policy.IsAdministrator && (policy.MaxParentalRating != null || policy.BlockedTags is { Length: > 0 } || policy.AllowedTags is { Length: > 0 }))) return [];
         return second.Libraries().Where(l => policy.EnableAllFolders || (policy.EnabledFolders ?? []).Contains(l)).ToList();
     }
 
