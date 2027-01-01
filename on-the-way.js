@@ -140,12 +140,35 @@
     function outlook(t) {
         var s = t.seek || {};
         if (/^(unknown|landed)$/.test(s.state)) return '';
-        if (s.state === 'soon') return s.date ? 'Expected ' + when(s.date) : 'Will arrive by itself';
+        if (soon(t)) {
+            var home = s.date || (t.out && t.out.home), first = t.out && t.out.cinema;
+            if (home) return 'Expected ' + when(home);
+            return first > Date.now() ? 'In cinemas ' + when(first) : first > Date.now() - 90 * DAY ? 'In cinemas now' : 'Will arrive by itself';
+        }
         if (s.state === 'more') return s.date ? 'Next episode ' + when(s.date) : 'Will arrive by itself';
-        return !s.state && t.cinema && !t.had ? 'May only be in cinemas so far' : 'Will arrive by itself';
+        return 'Will arrive by itself';
     }
-    /* In cinemas for less than four months, and no word of a release for the home */
-    function cinema(type, out, home) { var at = Date.parse(out); return type === 'movie' && at > Date.now() - 120 * DAY && at <= Date.now() && !(Date.parse(home) < Date.now()); }
+    /* Nothing to find yet: Radarr says so, or it was in cinemas only, for less than half a year. Radarr can be told to look
+       from the first day in cinemas, and then only finds nothing */
+    function soon(t) {
+        if (t.seek && t.seek.state === 'soon') return true;
+        var o = t.type === 'movie' && !t.had && t.out;
+        return !!o && o.cinema > Date.now() - 180 * DAY && !(o.home && o.home < Date.now());
+    }
+    /* A film's first day in cinemas, and the first one at home, in whichever country. Seerr knows both */
+    function dates(t) {
+        var JE = plugin();
+        if (t.type !== 'movie' || t.had || t.dated > Date.now() - DAY / 2 || !JE || !JE.loader) return;
+        t.dated = Date.now();
+        JE.loader.ensure(['seerr']).then(function () { return JE.jellyseerrAPI.fetchMovieDetails(t.id); }).then(function (d) {
+            if (!d || !d.id) return;
+            var home = [].concat.apply([], ((d.releases && d.releases.results) || []).map(function (r) { return r.release_dates || []; }))
+                .filter(function (r) { return r.type >= 4; }).map(function (r) { return Date.parse(r.release_date); }).filter(Boolean);
+            t.out = { cinema: Date.parse(d.releaseDate) || 0, home: home.length ? Math.min.apply(null, home) : 0 };
+            keep();
+            paint();
+        }).catch(function () { /* it says "Not found yet" then */ });
+    }
     function words(t) {
         if (t.state === 'ready') return 'Ready to watch';
         if (t.state === 'waiting') return 'Waiting for approval';
@@ -153,7 +176,8 @@
         if (t.state === 'stuck') return 'Held up';
         if (t.state === 'queued') return 'In the queue';
         if (t.state === 'paused') return 'Paused';
-        if (none(t)) return t.seek ? { none: 'Not found yet', soon: 'Not out yet', more: 'More to come' }[t.seek.state] || 'Requested' : t.had ? 'More to come' : 'Not found yet';
+        if (none(t) && soon(t) && stage(t) === 'none') return 'Coming soon';
+        if (none(t)) return t.seek ? { none: 'Not found yet', more: 'More to come' }[t.seek.state] || 'Requested' : t.had ? 'More to come' : 'Not found yet';
         if (seeking(t)) return 'Searching';
         if (t.state !== 'loading' || !t.queue) return 'Requested';
         return !rest(t) ? 'Downloading' : /^under/.test(rest(t)) ? 'Under a minute' : 'Ready in ' + rest(t);
@@ -437,7 +461,6 @@
                 if (s === 'available') arrive(t, q.jellyfinMediaId);
                 else {
                     if (q.requestStatus === 1) t.state = 'waiting'; else if (t.state === 'waiting') { t.state = 'requested'; t.look = Date.now(); }
-                    if (q.theatricalReleaseDate || q.digitalReleaseDate) t.cinema = cinema(q.type, q.theatricalReleaseDate, q.digitalReleaseDate);
                     /* Asked for long ago and still not found: only shows once it is in the queue */
                     t.quiet = !young;
                 }
@@ -518,6 +541,7 @@
     }
 
     /* ---------- among the other posters ---------- */
+    var opening = 0;
     function open(t) {
         var id = t.state === 'ready' ? t.jf : t.lib;
         if (id) {
@@ -526,6 +550,8 @@
             return;
         }
         var JE = plugin();
+        /* (The window takes a moment to come. Until then nobody else may say that it isn't the other language's) */
+        opening = Date.now();
         if (JE && JE.loader) JE.loader.ensure(['seerr']).then(function () { document.documentElement.classList.toggle('jf-request-two', !!t.two); return JE.jellyseerrMoreInfo.open(t.id, t.type); });
     }
     /* Built like Jellyfin's cards, so that it is as large as those beside it */
@@ -862,6 +888,7 @@
             var t = titles[v.key];
             v.drawn = v.into.isConnected;
             if (!t) { if (v.change) { v.box.remove(); v.into = v.box; } return; }
+            if (none(t)) dates(t);
             if (v.pill) { pourPill(v, t); return; }
             pour(v, t);
             var text = words(t), many = t.queue && t.queue.all > 1 && t.state === 'loading' ? ' · ' + t.queue.done + '/' + t.queue.all : '';
@@ -884,7 +911,6 @@
         delete t.landed;
         delete t.held;
         t.name = item.title || item.name || t.name;
-        t.cinema = cinema(type, out);
         if (/^\/[\w.-]+$/.test(item.posterPath || '')) t.poster = 'https://image.tmdb.org/t/p/w342' + item.posterPath;
         if (!t.queue) t.state = status === 2 ? 'waiting' : 'requested';
         delete t.quiet;
@@ -1013,7 +1039,7 @@
         if (!JE || document.hidden) return;
         read();
         /* (Which language the plugin's window is about) */
-        if (!details() && !document.querySelector('.jf-request')) document.documentElement.classList.remove('jf-request-two');
+        if (!details() && !document.querySelector('.jf-request') && Date.now() - opening > 6e3) document.documentElement.classList.remove('jf-request-two');
         var here = home() || library() || details() || document.querySelector('.jf-request, .itemDetailPage:not(.hide), .page:not(.hide) .jellyseerr-card');
         if (!here) return;
         var now = Date.now();

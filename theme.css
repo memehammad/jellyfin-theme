@@ -11664,6 +11664,188 @@ button.card.jf-way {
 .layout-mobile .je-more-info-modal .modal-close.modal-close { right: 10px; }
 .layout-mobile .je-more-info-modal .modal-refresh.modal-refresh { right: 54px; }
 
+/* ---------- as Jellyfin's page: its bars stay, and what only Seerr has is left out ---------- */
+html.jf-window-on div#reactRoot header.MuiAppBar-root.MuiAppBar-root { z-index: 10001; }
+html.jf-window-on .jf-dock-bar { z-index: 10002; }
+
+html.jf-window-on:not(.jf-window-down) div#reactRoot header.MuiAppBar-root::before {
+    opacity: .55 !important;
+}
+
+html.jf-window-on .je-more-info-modal .modal-close.modal-close:not(:focus-visible),
+.layout-tv .je-more-info-modal .modal-close.modal-close,
+.je-more-info-modal .modal-refresh.modal-refresh,
+.je-more-info-modal .modal-left > .trailers-section.trailers-section,
+.je-more-info-modal .modal-left > .keywords-section.keywords-section,
+.je-more-info-modal .modal-right:not(:has(.je-collection-card)),
+.je-more-info-modal .je-more-info-right-panel > :not(:has(.je-collection-card), .je-collection-card),
+.je-more-info-modal .header-info.header-info.header-info > .je-requested-by {
+    display: none;
+}
+
+/* (Hidden, but the keyboard still gets there) */
+html.jf-window-on .je-more-info-modal .modal-close.modal-close:not(:focus-visible) {
+    display: flex;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* The way back, where the plugin has its cross */
+.je-more-info-modal .modal-close.modal-close {
+    right: auto;
+    left: 12px;
+}
+
+.je-more-info-modal .modal-close.modal-close > svg { display: none; }
+
+.je-more-info-modal .modal-close.modal-close::before {
+    content: "arrow_back";
+    font: 24px/1 "Material Icons";
+    font-feature-settings: "liga";
+}
+
+.je-more-info-modal .jf-trailer {
+    display: grid;
+    place-items: center;
+    order: 3;
+    width: 46px;
+    height: 46px;
+    margin: 0 0 1.6em;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(var(--jf-tint), .16);
+    color: rgba(255, 255, 255, .88);
+    font-size: 1em;
+    cursor: pointer;
+    transition: background-color .2s;
+}
+
+.je-more-info-modal .header-info.header-info > .jf-trailer { flex: none; }
+.je-more-info-modal .jf-trailer:hover { background: rgba(var(--jf-tint), .34); }
+.je-more-info-modal .jf-trailer > .material-icons { font-size: 1.5em; }
+
+.je-more-info-modal :is(.jf-trailer, .jf-show-more, .jf-alike-card):focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 3px;
+}
+
+.layout-tv .je-more-info-modal .jf-trailer {
+    width: 3.1em;
+    height: 3.1em;
+}
+
+.layout-mobile .je-more-info-modal .jf-trailer {
+    width: 3em;
+    height: 3em;
+    margin: 1em calc(50% - 1.5em) 0;
+    background: rgba(var(--jf-tint), .17);
+}
+
+.layout-mobile .je-more-info-modal .jf-trailer > .material-icons { font-size: 1.6em; }
+
+.je-more-info-modal .overview-section p.jf-short {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+}
+
+.je-more-info-modal .jf-show-more {
+    margin: .4em 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgb(var(--jf-tint));
+    font: 600 .95em/1.5 inherit;
+    font-family: inherit;
+    font-size: .95em;
+    font-weight: 600;
+}
+
+/* Of the library, with the posters that it has there */
+.je-more-info-modal .modal-left > .jf-alike {
+    order: 3;
+    margin-right: calc(var(--side) * -1);
+    padding-top: 2.2em;
+    animation: jf-appear .5s ease-out;
+}
+
+.je-more-info-modal.je-more-info-modal .modal-left > .jf-alike > h3 {
+    margin: 0 0 .55em;
+    color: #fff;
+    font-size: 1.3em;
+    font-weight: 650;
+    letter-spacing: -.01em;
+}
+
+.jf-alike-row {
+    display: flex;
+    gap: 1.1em;
+    padding: .4em var(--side) .4em 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.jf-alike-card {
+    flex: 0 0 clamp(6.6em, 11vw, 10.5em);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rounding);
+    background: none;
+    color: rgba(255, 255, 255, .88);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.layout-mobile .jf-alike-card { flex-basis: clamp(6.6em, 26.5vw, 9em); }
+.layout-tv .jf-alike-card { flex-basis: 9.2em; }
+
+.jf-alike-picture {
+    display: block;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--rounding);
+    overflow: hidden;
+    background: rgba(var(--jf-tint), .12);
+}
+
+.jf-alike-picture > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .3s var(--jf-out);
+}
+
+@media (hover: hover) {
+    .jf-alike-card:hover img { transform: scale(1.04); }
+}
+
+.jf-alike-name,
+.jf-alike-year {
+    display: block;
+    overflow: hidden;
+    font-size: .92em;
+    font-weight: 550;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.jf-alike-name { margin-top: .6em; }
+
+.jf-alike-year {
+    color: rgba(255, 255, 255, .62);
+    font-size: .84em;
+    font-weight: 400;
+}
+
+html.jf-dock .je-more-info-modal .modal-content.modal-content.modal-content {
+    padding-bottom: calc(2em + var(--dock-h) + var(--dock-bottom));
+}
+
 /* Without a picture no room is kept free for one */
 .je-more-info-modal.jf-plain.jf-plain.jf-plain {
     --hero: 11em;
