@@ -238,8 +238,9 @@ Jellyfin users to Seerr" in the plugin's Seerr settings does that by itself.
 `on-the-way.js` puts requested titles that are already out among the other posters: first in "Recently Added" on the home
 page, and in the Movies and Shows libraries where they will stand later (sorted by name) or first (sorted otherwise).
 
-- While Sonarr or Radarr looks for a copy, a light wanders over the grey poster ("Searching"). When nothing has
-  come after five minutes, the light stops and it says "Not found yet": Sonarr and Radarr take a later release by themselves. Then the poster fills up with its colours while it downloads and says how long it still takes.
+- While Sonarr or Radarr looks for a copy, a light wanders over the grey poster ("Searching"). Once
+  the search has ended without a result, the light stops and it says "Not found yet": both take a later release by themselves. The
+  add-on reads this from Sonarr and Radarr, which also say when a film is not out yet. Without it two minutes are waited. Then the poster fills up with its colours while it downloads and says how long it still takes.
 - Once Jellyfin has the title, its own poster loads underneath and ours fades away from it.
 - The title's own window (Jellyfin Enhanced's) looks like Jellyfin's page of a title: same picture, colour, logo and places
   (`title-window.js`). Its button fills up the same way and turns into Play. Once Jellyfin has the title with its picture and

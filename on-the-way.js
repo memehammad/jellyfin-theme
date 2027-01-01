@@ -131,9 +131,19 @@
     }
     /* Approved, and nothing is coming yet: Sonarr or Radarr is looking for a copy. Not claimed while they do not answer */
     function seeking(t) { return t.state === 'requested' && heard; }
-    /* The search is long over by then. A later release is taken all the same: Sonarr and Radarr watch for new ones */
-    function none(t) { return seeking(t) && Date.now() - Math.max(t.at || 0, t.look || 0) > 5 * 60e3; }
-    function stage(t) { return none(t) ? 'none' : seeking(t) ? 'searching' : t.state; }
+    /* The add-on asks Sonarr and Radarr how the search stands (t.seek). Without it, two minutes are taken for the end of it.
+       A later release is taken all the same: both watch for new ones */
+    function none(t) { return seeking(t) && (t.seek ? t.seek.state !== 'searching' : Date.now() - Math.max(t.at || 0, t.look || 0) > 2 * 60e3); }
+    function stage(t) { return none(t) ? (t.seek && /^(unknown|landed)$/.test(t.seek.state) ? 'requested' : 'none') : seeking(t) ? 'searching' : t.state; }
+    function when(date) { return new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: new Date(date).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); }
+    /* What the button on its page says beside that */
+    function outlook(t) {
+        var s = t.seek || {};
+        if (/^(unknown|landed)$/.test(s.state)) return '';
+        if (s.state === 'soon') return s.date ? 'Expected ' + when(s.date) : 'Will arrive by itself';
+        if (s.state === 'more') return s.date ? 'Next episode ' + when(s.date) : 'Will arrive by itself';
+        return !s.state && t.cinema && !t.had ? 'May only be in cinemas so far' : 'Will arrive by itself';
+    }
     /* In cinemas for less than four months, and no word of a release for the home */
     function cinema(type, out, home) { var at = Date.parse(out); return type === 'movie' && at > Date.now() - 120 * DAY && at <= Date.now() && !(Date.parse(home) < Date.now()); }
     function words(t) {
@@ -143,7 +153,7 @@
         if (t.state === 'stuck') return 'Held up';
         if (t.state === 'queued') return 'In the queue';
         if (t.state === 'paused') return 'Paused';
-        if (none(t)) return t.had ? 'More to come' : 'Not found yet';
+        if (none(t)) return t.seek ? { none: 'Not found yet', soon: 'Not out yet', more: 'More to come' }[t.seek.state] || 'Requested' : t.had ? 'More to come' : 'Not found yet';
         if (seeking(t)) return 'Searching';
         if (t.state !== 'loading' || !t.queue) return 'Requested';
         return !rest(t) ? 'Downloading' : /^under/.test(rest(t)) ? 'Under a minute' : 'Ready in ' + rest(t);
@@ -192,7 +202,7 @@
             if (quick && r.Library !== files) news = true;
             quick = true;
             files = r.Library;
-            return { errors: r.On ? [] : [1], items: r.Downloads.map(function (d) {
+            return { errors: r.On ? [] : [1], searches: r.Searches, items: r.Downloads.map(function (d) {
                 return { source: d.Source, tmdbId: d.TmdbId, seasonNumber: d.SeasonNumber, episodeNumber: d.EpisodeNumber, status: d.Status, progress: d.Progress, totalSize: d.TotalSize, timeRemaining: d.TimeRemaining, two: d.Second };
             }) };
         }, function (e) {
@@ -229,8 +239,19 @@
                 var k = keyOf(x.source === 'Sonarr' ? 'tv' : 'movie', x.tmdbId, second && x.two);
                 (by[k] = by[k] || []).push(x);
             });
+            /* In several Radarrs at once: the one that is furthest counts */
+            var looks = {}, order = ['unknown', 'landed', 'more', 'none', 'soon', 'searching'];
+            ((r && r.searches) || []).forEach(function (x) {
+                var k = keyOf(x.Source === 'Sonarr' ? 'tv' : 'movie', x.TmdbId, second && x.Second);
+                if (!looks[k] || order.indexOf(x.State) > order.indexOf(looks[k].state)) looks[k] = { state: x.State, date: x.Date };
+            });
             all().forEach(function (t) {
-                var rows = by[key(t)];
+                var rows = by[key(t)], look = looks[key(t)];
+                /* (Seerr hands it over in the first minute. The services' answer from before the request does not count) */
+                if (look && !(look.state !== 'searching' && Date.now() - Math.max(t.at || 0, t.look || 0) < (look.state === 'unknown' ? 60e3 : 4e3))) t.seek = look;
+                /* Found and loaded while nobody looked: Jellyfin has it in a moment */
+                if (look && look.state === 'landed' && t.state === 'requested' && !t.landed) { t.state = 'landing'; t.landed = true; t.gone = Date.now(); return; }
+                else if (r && !r.searches) delete t.seek;
                 if (t.state === 'ready' && !rows) return;
                 if (rows) { if (t.state === 'ready') { t.seen = {}; delete t.held; } digest(t, rows); return; }
                 if (partly || t.state === 'waiting' || t.state === 'requested') return;
@@ -756,7 +777,7 @@
         var head = t.state === 'loading' ? 'Downloading ' + Math.floor(v.at) + '%' : HEADS[t.state] || '';
         var note = t.state === 'loading' ? [rest(t) && rest(t) + ' left', count(t)].filter(Boolean).join(' · ') : NOTES[t.state] || '';
         if (t.state === 'ready') return;
-        if (seeking(t)) { head = words(t); note = !none(t) ? 'Looking for a copy' : t.cinema && !t.had ? 'May only be in cinemas so far' : 'Will arrive by itself'; }
+        if (seeking(t)) { head = words(t); note = none(t) ? outlook(t) : 'Looking for a copy'; }
         if (v.head.textContent !== head) v.head.textContent = head;
         if (v.note.textContent !== note) v.note.textContent = note;
     }
@@ -858,6 +879,8 @@
         if (!t || t.state === 'ready') t = titles[k] = { type: type, id: item.id, two: !!two, lib: info.jellyfinMediaId, had: info.status === 4 || info.status === 5 || !!info.jellyfinMediaId };
         t.at = t.born = Date.now();
         delete t.met;
+        delete t.seek;
+        delete t.landed;
         delete t.held;
         t.name = item.title || item.name || t.name;
         t.cinema = cinema(type, out);

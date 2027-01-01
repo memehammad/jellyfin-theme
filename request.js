@@ -510,7 +510,7 @@
             function of(state) { return in_.filter(function (x) { return now(x).state === state; }); }
             if (sent.length === 1) {
                 a = last.name;
-                b = !s ? 'Not out yet. You find it under My requests' : s.state === 'waiting' ? s.text : s.state === 'ready' ? 'Ready to watch in ' + last.home : s.state === 'none' ? 'Not found yet, will come later'
+                b = !s ? 'Not out yet. You find it under My requests' : s.state === 'waiting' ? s.text : s.state === 'ready' ? 'Ready to watch in ' + last.home : s.state === 'none' ? s.text + ', will come later'
                     : 'Now in ' + last.home + ' \u00b7 ' + (s.state === 'loading' ? s.percent + '%' : s.text);
             } else {
                 var loading = of('loading'), ready = of('ready'), waiting = of('waiting');
