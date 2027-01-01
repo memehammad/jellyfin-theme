@@ -23,7 +23,7 @@ public sealed class Plugin : BasePlugin<Settings>, IHasWebPages
 
     public override Guid Id => new("5f0c1f39-0f5b-4b9e-9a5e-3a4d6c0b7e21");
 
-    public override string Description => "Requests, downloads, broken videos and invites, for the theme.";
+    public override string Description => "Requests, downloads, broken videos, invites and weekly picks, for the theme.";
 
     /// <summary>(The second one has the add-on's first name, which older links still use. The id, the addresses and the files keep it too: settings and Moonbase hang on them)</summary>
     public IEnumerable<PluginPageInfo> GetPages() =>
@@ -53,6 +53,8 @@ public sealed class Registrator : IPluginServiceRegistrator
         services.AddHostedService(p => p.GetRequiredService<Mender>());
         services.AddSingleton<Invites>();
         services.AddHostedService(p => p.GetRequiredService<Invites>());
+        services.AddSingleton<Picks>();
+        services.AddHostedService(p => p.GetRequiredService<Picks>());
         services.AddHostedService(p => p.GetRequiredService<Watcher>());
     }
 }

@@ -13240,6 +13240,202 @@ dialog.jf-report.jf-on::backdrop {
 }
 
 /* =====================================================================================================================
+   PICKS (requires picks.js): a few films for the week, on the home page. A pane in the colour of the first one's picture, with the
+   theme beside the posters. In wide windows all seven fit side by side; on phones the theme stands above, and they scroll.
+   ===================================================================================================================== */
+.jf-picks {
+    --jf-picks: var(--accent);
+    --jf-picks-side: max(env(safe-area-inset-left), 3.3%);
+    box-sizing: border-box;
+    padding: 0 var(--jf-picks-side);
+    margin: 14px 0 26px;
+    animation: jf-picks-in .45s ease-out;
+}
+
+@keyframes jf-picks-in {
+    from { opacity: 0; }
+}
+
+.jf-picks-in {
+    display: grid;
+    grid-template-columns: minmax(210px, 19%) minmax(0, 1fr);
+    gap: 28px;
+    align-items: center;
+    position: relative;
+    padding: 26px 26px 14px 30px;
+    border-radius: 24px;
+    overflow: hidden;
+    background:
+        linear-gradient(100deg, rgba(var(--jf-picks), .55), rgba(var(--jf-picks), .2) 70%),
+        rgb(var(--darkest));
+    color: rgb(var(--text));
+}
+
+.jf-picks-in::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: min(56%, 960px);
+    background: linear-gradient(rgba(var(--darkest), .5), rgba(var(--darkest), .5)), var(--jf-picks-art, none) center / cover;
+    -webkit-mask-image: linear-gradient(90deg, #000 25%, transparent);
+    mask-image: linear-gradient(90deg, #000 25%, transparent);
+    pointer-events: none;
+}
+
+.jf-picks-in > * {
+    position: relative;
+}
+
+.jf-picks-head p,
+.jf-picks-head h2 {
+    margin: 0;
+}
+
+.jf-picks-head .jf-picks-week {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.jf-picks-head h2 {
+    margin: 6px 0 10px;
+    font-size: clamp(26px, 2.3vw, 42px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -.025em;
+    color: #fff;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    hyphens: auto;
+}
+
+.jf-picks-head .jf-picks-line {
+    font-size: 15px;
+    line-height: 1.45;
+    text-wrap: pretty;
+}
+
+.jf-picks-head .jf-picks-next {
+    margin-top: 14px;
+    font-size: 13px;
+    opacity: .85;
+}
+
+.jf-picks-list .itemsContainer.itemsContainer {
+    padding: 0;
+}
+
+.jf-picks-list .emby-scroller.emby-scroller {
+    margin: 0;
+    padding: 0;
+}
+
+/* (Each poster has room on its right, the last one too) */
+html:not(.layout-mobile, .layout-tv) .jf-picks-list {
+    margin-right: -18px;
+}
+
+.jf-picks-list .card.card {
+    width: calc(100% / 7);
+}
+
+/* Not wide enough for seven beside the text: the text stands above, and they scroll */
+@media (max-width: 1180px) {
+    .jf-picks-list .card.card {
+        width: 148px;
+    }
+}
+
+@media (max-width: 700px), (max-width: 1180px) and (min-height: 501px) {
+    .jf-picks-in {
+        display: block;
+        padding: 20px 0 6px;
+        border-radius: 22px;
+    }
+
+    .jf-picks-in::before {
+        inset: 0 0 auto;
+        width: auto;
+        height: 62%;
+        -webkit-mask-image: linear-gradient(#000 20%, transparent);
+        mask-image: linear-gradient(#000 20%, transparent);
+    }
+
+    .jf-picks-head {
+        padding: 0 18px 14px;
+    }
+
+    .jf-picks-head h2 {
+        margin: 3px 0 6px;
+    }
+
+    .jf-picks-head .jf-picks-next {
+        margin-top: 4px;
+    }
+
+    .jf-picks-list .itemsContainer.itemsContainer {
+        padding: 0 18px;
+    }
+
+    html:not(.layout-mobile, .layout-tv) .jf-picks-list {
+        margin-right: 0;
+    }
+
+    /* (The arrows: beside the words) */
+    .jf-picks-list .emby-scrollbuttons {
+        top: -66px;
+        right: 4px;
+    }
+}
+
+@media (max-width: 700px) {
+    .jf-picks-list .card.card {
+        width: 128px;
+    }
+}
+
+/* TVs: seen from far away, so the posters are as large as in the other rows, below the words */
+.layout-tv .jf-picks-in {
+    display: block;
+    padding: 1.6vw 0 .6vw;
+}
+
+.layout-tv .jf-picks-head {
+    max-width: 40vw;
+    padding: 0 1.6vw 1vw;
+}
+
+.layout-tv .jf-picks-head h2 {
+    margin: .2vw 0 .5vw;
+    font-size: 2.6vw;
+}
+
+.layout-tv .jf-picks-head .jf-picks-line {
+    font-size: 1.35vw;
+}
+
+.layout-tv .jf-picks-head :is(.jf-picks-week, .jf-picks-next) {
+    font-size: 1.15vw;
+}
+
+.layout-tv .jf-picks-head .jf-picks-next {
+    margin-top: .4vw;
+}
+
+.layout-tv .jf-picks-list .itemsContainer.itemsContainer {
+    padding: 0 1.6vw;
+}
+
+.layout-tv .jf-picks-list .card.card {
+    width: 15.6vw;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jf-picks {
+        animation: none;
+    }
+}
+
+/* =====================================================================================================================
    GUIDE (requires guide.js): notes for somebody who is here for the first time.
    ===================================================================================================================== */
 dialog.jf-guide {

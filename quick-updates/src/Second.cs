@@ -49,6 +49,9 @@ public sealed class Settings : BasePluginConfiguration
 
     /// <summary>Whether people who were invited may invite too.</summary>
     public bool InvitedInvite { get; set; }
+
+    /// <summary>Whether the home page has a few titles for the week.</summary>
+    public bool Picks { get; set; } = true;
 }
 
 /// <summary>Calls to the second Seerr. The key stays here; Seerr itself decides what the person who asks may do.</summary>
