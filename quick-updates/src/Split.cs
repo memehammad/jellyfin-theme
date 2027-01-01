@@ -49,7 +49,7 @@ public sealed class Split(IPluginManager plugins, IUserManager users, IQuickConn
         if (ask.Cookies.TryGetValue(Session, out var kept) && !string.IsNullOrEmpty(kept))
         {
             /* A session from before this address, or from before a change in the settings: signing in again puts it right */
-            if (!Read(kept, out who, out other, out var inner) || other != Wants(who))
+            if (!Read(kept, out who, out other, out var inner) || (who != Guid.Empty && other != Wants(who)))
             {
                 await SayAsync(answer, 401, "Sign in again", ct).ConfigureAwait(false);
                 return;
@@ -71,7 +71,26 @@ public sealed class Split(IPluginManager plugins, IUserManager users, IQuickConn
             return;
         }
 
-        using var send = new HttpRequestMessage(new HttpMethod(ask.Method), $"{address}/api/v1/{path}{ask.QueryString}");
+        try
+        {
+            var got = await SendAsync(ask, address, path, body, cookies, ct).ConfigureAwait(false);
+            if (login && path.Equals("auth/local", StringComparison.OrdinalIgnoreCase) && Second.On) (got, who, other) = await LocalAsync(ask, got, address, body, cookies, ct).ConfigureAwait(false);
+            answer.StatusCode = got.Status;
+            if (got.Type != null) answer.ContentType = got.Type;
+            if (got.To != null) answer.Headers.Location = got.To;
+            foreach (var one in got.Set) answer.Headers.Append("Set-Cookie", Mark(one, who, other));
+            if (got.Body.Length > 0) await answer.Body.WriteAsync(got.Body, ct).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            logger.LogWarning("Quick Updates: {Which} Seerr did not answer Moonfin: {Reason}", other ? "the second" : "the usual", e.Message);
+            await SayAsync(answer, 502, "Seerr does not answer", ct).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<Got> SendAsync(HttpRequest ask, string address, string path, byte[] body, IReadOnlyList<string> cookies, CancellationToken ct, bool me = false)
+    {
+        using var send = new HttpRequestMessage(me ? HttpMethod.Get : new HttpMethod(ask.Method), $"{address}/api/v1/{path}{(me ? string.Empty : ask.QueryString)}");
         foreach (var name in Pass) if (ask.Headers.TryGetValue(name, out var v)) send.Headers.TryAddWithoutValidation(name, v.ToString());
         if (ask.Headers.ContainsKey("Origin")) send.Headers.TryAddWithoutValidation("Origin", new Uri(address).GetLeftPart(UriPartial.Authority));
         if (ask.Headers.ContainsKey("Referer")) send.Headers.TryAddWithoutValidation("Referer", address + "/");
@@ -82,22 +101,41 @@ public sealed class Split(IPluginManager plugins, IUserManager users, IQuickConn
             send.Content.Headers.TryAddWithoutValidation("Content-Type", ask.ContentType ?? "application/json");
         }
 
+        using var got = await _http.SendAsync(send, ct).ConfigureAwait(false);
+        return new((int)got.StatusCode, got.Content.Headers.ContentType?.ToString(), got.Headers.Location?.ToString(), got.Headers.TryGetValues("Set-Cookie", out var set) ? set.ToArray() : [], await got.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// An account of Seerr's own says nothing about the person before it is in. The usual Seerr is asked first, then the second one.
+    /// If the account belongs to a Jellyfin user, that person's Seerr counts here as well.
+    /// </summary>
+    private async Task<(Got Answer, Guid Who, bool Other)> LocalAsync(HttpRequest ask, Got first, string usual, byte[] body, IReadOnlyList<string> cookies, CancellationToken ct)
+    {
+        var who = await OwnerAsync(ask, first, usual, ct).ConfigureAwait(false);
+        if (first.Status == 200 && !Wants(who)) return (first, who, false);
+        var address = Second.Settings.SecondUrl.Trim().TrimEnd('/');
+        var next = await SendAsync(ask, address, "auth/local", body, cookies, ct).ConfigureAwait(false);
+        if (next.Status != 200) return (first.Status == 200 ? next : first, Guid.Empty, false);
+        who = await OwnerAsync(ask, next, address, ct).ConfigureAwait(false);
+        return who == Guid.Empty || Wants(who) ? (next, who, true) : (first with { Status = 403, Set = [] }, Guid.Empty, false);
+    }
+
+    /// <summary>The Jellyfin user behind a session that has just begun, if there is one.</summary>
+    private async Task<Guid> OwnerAsync(HttpRequest ask, Got got, string address, CancellationToken ct)
+    {
+        if (got.Status != 200 || got.Set.FirstOrDefault(c => c.StartsWith(Session + "=", StringComparison.Ordinal)) is not { } cookie) return Guid.Empty;
+        var me = await SendAsync(ask, address, "auth/me", [], [cookie.Split(';')[0]], ct, true).ConfigureAwait(false);
         try
         {
-            using var got = await _http.SendAsync(send, ct).ConfigureAwait(false);
-            var bytes = await got.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
-            answer.StatusCode = (int)got.StatusCode;
-            if (got.Content.Headers.ContentType is { } type) answer.ContentType = type.ToString();
-            if (got.Headers.Location is { } to) answer.Headers.Location = to.ToString();
-            if (got.Headers.TryGetValues("Set-Cookie", out var set)) foreach (var one in set) answer.Headers.Append("Set-Cookie", Mark(one, who, other));
-            if (bytes.Length > 0) await answer.Body.WriteAsync(bytes, ct).ConfigureAwait(false);
+            return me.Status == 200 && Second.Text(JsonNode.Parse(me.Body)?["jellyfinUsername"]) is { Length: > 0 } name ? users.GetUserByName(name)?.Id ?? Guid.Empty : Guid.Empty;
         }
-        catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        catch (JsonException)
         {
-            logger.LogWarning("Quick Updates: {Which} Seerr did not answer Moonfin: {Reason}", other ? "the second" : "the usual", e.Message);
-            await SayAsync(answer, 502, "Seerr does not answer", ct).ConfigureAwait(false);
+            return Guid.Empty;
         }
     }
+
+    private sealed record Got(int Status, string? Type, string? To, string[] Set, byte[] Body);
 
     private static Task SayAsync(HttpResponse answer, int status, string text, CancellationToken ct)
     {
