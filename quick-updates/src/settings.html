@@ -3,6 +3,8 @@
     <form id="quickUpdatesForm">
       <h1>Quick Updates</h1>
       <p>Faster updates need no settings: Sonarr and Radarr are taken from Jellyfin Enhanced.</p>
+      <h2>Reported films and episodes</h2>
+      <div id="quReports"><p class="fieldDescription">Nothing is reported.</p></div>
       <h2>A second Seerr, for another language</h2>
       <p class="fieldDescription">The Request window then gets a switch between the two. Leave the address empty for no switch.</p>
       <div class="inputContainer"><input is="emby-input" type="url" id="quUrl" label="Address" placeholder="http://192.168.1.10:5056" autocomplete="off"><div class="fieldDescription">As the Jellyfin server reaches it.</div></div>
@@ -41,7 +43,27 @@
         });
       }
       function ticked(where) { return [].map.call($(where).querySelectorAll('input:checked'), function (i) { return i.value; }).join('\n'); }
+      /* What people reported on the title pages. "Done" only takes it off this list */
+      var KINDS = { play: 'Won\u2019t play or stops', sound: 'Sound or language', other: 'Something else' }, STATES = { checking: 'Being checked', broken: 'Broken', fine: 'The file is fine', unsure: 'Not clear', noted: 'Please look' };
+      function reports() {
+        ApiClient.getJSON(ApiClient.getUrl('QuickUpdates/Reports')).then(function (all) {
+          var box = $('Reports');
+          if (!all.length) { box.innerHTML = '<p class="fieldDescription">Nothing is reported.</p>'; return; }
+          box.textContent = '';
+          all.forEach(function (r) {
+            var row = document.createElement('div');
+            row.className = 'listItem listItem-border';
+            row.innerHTML = '<div class="listItemBody two-line"><a is="emby-linkbutton" class="button-link listItemBodyText"></a><div class="listItemBodyText secondary"></div></div><button is="emby-button" type="button" class="raised"><span>Done</span></button>';
+            row.querySelector('a').textContent = r.Title;
+            row.querySelector('a').href = '#/details?id=' + r.Item;
+            row.querySelector('.secondary').textContent = [KINDS[r.Kind], STATES[r.State], r.Detail, r.People.join(', '), new Date(r.At).toLocaleString()].filter(Boolean).join(' \u00b7 ');
+            row.querySelector('button').addEventListener('click', function () { ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('QuickUpdates/Reports/' + r.Id) }).then(reports, reports); });
+            box.appendChild(row);
+          });
+        }, function () { $('Reports').textContent = 'The reports could not be read. Reload the page.'; });
+      }
       page.addEventListener('pageshow', function () {
+        reports();
         Dashboard.showLoadingMsg();
         Promise.all([ApiClient.getPluginConfiguration(id), ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders')), ApiClient.getUsers()]).then(function (r) {
           Object.keys(fields).forEach(function (f) { $(f).value = r[0][fields[f]] || ''; });
