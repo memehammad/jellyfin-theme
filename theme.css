@@ -5004,6 +5004,11 @@ html:lang(de) .cr-detail-rate-btn > .crb-null::after {
     content: "Bewerten";
 }
 
+/* (The plugin adds an empty pill where the own rating would stand) */
+.cr-detail-rate-btn > .crb-you:empty {
+    display: none;
+}
+
 /* No picture yet: as in the top bar, not a large white figure */
 #userProfilePage #image[style*="avatar.png"],
 .page .imagePlaceHolder > #image[style*="avatar.png"] {
@@ -5962,6 +5967,8 @@ html.jf-dock {
     --dock-tabs: calc(var(--dock-w) - var(--dock-h) - 8px);
     --dock-tab: calc((var(--dock-tabs) - 8px) / 3);
     --dock-ground: rgba(38, 38, 55, .96);
+    --dock-ink: var(--accent);
+    --dock-text: var(--text);
     --dock-spring: cubic-bezier(.3, 1.3, .45, 1);
 }
 
@@ -5987,6 +5994,20 @@ html.jf-dock .jf-dock-bar {
     animation: jf-dock-in .5s var(--dock-spring) backwards;
 }
 
+/* On a title's page the bar belongs to it: the page's own two colours (title-page.js), the ground lifted as far as the
+   page's round buttons are. Every part runs from one colour to the next by itself, so the page is worked out only once.
+   A window over the page gives its colours with jfDockColours (phone-bar.js), which sets jf-own */
+@supports (color: color-mix(in srgb, red, blue)) {
+    html.jf-title .jf-dock-bar,
+    html.jf-title :is(.jf-sheet, .appfooter),
+    :is(.jf-dock-bar, .jf-sheet).jf-own {
+        --dock-ground: color-mix(in srgb, rgb(var(--jf-tint)) 15%, rgb(var(--jf-ground)));
+        --dock-sheet: color-mix(in srgb, rgb(var(--jf-tint)) 11%, rgb(var(--jf-ground)));
+        --dock-ink: var(--jf-tint);
+        --dock-text: 255, 255, 255;
+    }
+}
+
 @keyframes jf-dock-in {
     from { transform: translateY(calc(100% + 30px)); }
 }
@@ -5998,7 +6019,8 @@ html.jf-dock .jf-dock-bar::before {
     z-index: -1;
     inset: auto 0 0;
     height: calc(var(--dock-h) + var(--dock-bottom) + 34px);
-    background: linear-gradient(transparent, rgba(var(--darkest), .6) 45%, rgba(var(--darkest), .92));
+    background: linear-gradient(transparent, rgba(var(--jf-ground), .6) 45%, rgba(var(--jf-ground), .92));
+    transition: --jf-ground .45s;
     pointer-events: none;
 }
 
@@ -6016,7 +6038,7 @@ html.jf-dock .jf-dock-bar::before {
     position: relative;
     overflow: hidden;
     width: var(--dock-tabs);
-    transition: width .42s var(--dock-spring);
+    transition: width .42s var(--dock-spring), background-color .45s;
     contain: strict;
     height: 100%;
 }
@@ -6040,10 +6062,10 @@ html.jf-dock-folded .jf-dock-tabs {
     padding: 0;
     border: 0;
     background: none;
-    color: rgba(var(--text), .72);
+    color: rgba(var(--dock-text), .72);
     font: 600 11px/1.1 Inter, sans-serif;
     transform: translateX(calc(4px + var(--i) * var(--dock-tab)));
-    transition: transform .42s var(--dock-spring), width .42s var(--dock-spring), opacity .22s, color .2s;
+    transition: transform .42s var(--dock-spring), width .42s var(--dock-spring), opacity .22s, color .3s;
     -webkit-tap-highlight-color: transparent;
     outline: 0;
 }
@@ -6062,11 +6084,11 @@ html.jf-dock-folded .jf-dock-tabs {
 }
 
 .jf-dock-tab.jf-on {
-    color: rgb(var(--accent));
+    color: rgb(var(--dock-ink));
 }
 
 .jf-searching .jf-dock-tab.jf-on {
-    color: rgba(var(--text), .72);
+    color: rgba(var(--dock-text), .72);
 }
 
 .jf-dock-tab:active .material-icons,
@@ -6082,16 +6104,16 @@ html.jf-dock-folded .jf-dock-tabs {
     left: calc(4px + var(--at, 0) * var(--dock-tab));
     right: calc(4px + (2 - var(--at, 0)) * var(--dock-tab));
     border-radius: 99px;
-    background: rgba(var(--accent), .18);
-    transition: left .42s var(--dock-spring), right .42s var(--dock-spring), opacity .25s, transform .3s;
+    background: rgba(var(--dock-ink), .18);
+    transition: left .42s var(--dock-spring), right .42s var(--dock-spring), opacity .25s, transform .3s, background-color .45s;
 }
 
 [data-way="right"] .jf-dock-mark {
-    transition-duration: .5s, .3s, .25s, .3s;
+    transition-duration: .5s, .3s, .25s, .3s, .45s;
 }
 
 [data-way="left"] .jf-dock-mark {
-    transition-duration: .3s, .5s, .25s, .3s;
+    transition-duration: .3s, .5s, .25s, .3s, .45s;
 }
 
 .jf-searching .jf-dock-mark {
@@ -6102,7 +6124,7 @@ html.jf-dock-folded .jf-dock-tabs {
 html.jf-dock-folded .jf-dock-mark {
     left: 4px;
     right: 4px;
-    transition: left .42s var(--dock-spring), right .42s var(--dock-spring), opacity .25s, transform .3s;
+    transition: left .42s var(--dock-spring), right .42s var(--dock-spring), opacity .25s, transform .3s, background-color .45s;
 }
 
 html.jf-dock-folded .jf-dock-tab {
@@ -6133,9 +6155,9 @@ html.jf-dock-folded .jf-dock-name {
     border: 0;
     width: var(--dock-h);
     height: 100%;
-    color: rgb(var(--text)) !important;
+    color: rgb(var(--dock-text)) !important;
     text-decoration: none;
-    transition: background-color .25s, color .25s;
+    transition: background-color .45s, color .3s;
     outline: 0;
 }
 
@@ -6178,8 +6200,8 @@ html.jf-dock div#reactRoot header.MuiAppBar-root::before {
     position: absolute;
     z-index: -1;
     inset: 0 0 -26px;
-    background: linear-gradient(rgba(var(--darkest), .94), rgba(var(--darkest), .9) 70%, transparent);
-    transition: opacity .3s;
+    background: linear-gradient(rgba(var(--jf-ground), .94), rgba(var(--jf-ground), .9) 70%, transparent);
+    transition: opacity .3s, --jf-ground .45s;
     pointer-events: none;
 }
 
@@ -6345,8 +6367,8 @@ html.jf-dock .jf-sheet.jf-open {
     overflow-y: auto;
     overscroll-behavior: contain;
     border-radius: 28px;
-    background: rgb(36, 36, 52);
-    box-shadow: inset 0 0 0 1px rgba(var(--text), .08), 0 12px 32px rgba(0, 0, 0, .45);
+    background: var(--dock-sheet, rgb(36, 36, 52));
+    box-shadow: inset 0 0 0 1px rgba(var(--dock-text), .08), 0 12px 32px rgba(0, 0, 0, .45);
     opacity: 0;
     transform: translateY(16px) scale(.95);
     transform-origin: 66% 100%;
@@ -6384,8 +6406,8 @@ html.jf-dock .jf-sheet.jf-open {
     height: 52px;
     padding: 0 14px;
     border-radius: 18px;
-    background: rgba(var(--text), .06);
-    color: rgb(var(--text));
+    background: rgba(var(--dock-text), .06);
+    color: rgb(var(--dock-text));
     font: 600 14px/1.2 Inter, sans-serif;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
@@ -6397,7 +6419,7 @@ html.jf-dock .jf-sheet.jf-open {
     width: 22px;
     height: 22px;
     margin: 0;
-    color: rgb(var(--accent));
+    color: rgb(var(--dock-ink));
     fill: currentColor;
     font-size: 22px;
     object-fit: contain;
@@ -6410,17 +6432,17 @@ html.jf-dock .jf-sheet.jf-open {
 }
 
 .jf-sheet-item.jf-sheet-item:active {
-    background: rgba(var(--text), .16);
+    background: rgba(var(--dock-text), .16);
 }
 
 .jf-sheet-item.jf-sheet-item[aria-current] {
-    background: rgba(var(--accent), .22);
-    color: rgb(var(--accent));
+    background: rgba(var(--dock-ink), .22);
+    color: rgb(var(--dock-ink));
 }
 
 .jf-sheet-item:focus-visible,
 .jf-sheet-more:focus-visible {
-    outline: 2px solid rgb(var(--accent));
+    outline: 2px solid rgb(var(--dock-ink));
     outline-offset: -2px;
 }
 
@@ -6437,7 +6459,7 @@ html.jf-dock .jf-sheet.jf-open {
     border: 0;
     border-radius: 18px;
     background: none;
-    color: rgba(var(--text), .7);
+    color: rgba(var(--dock-text), .7);
     font: 600 13px/1 Inter, sans-serif;
     touch-action: manipulation;
 }
@@ -8925,12 +8947,13 @@ html.jf-dock.jf-request-has:not(.jf-dock-folded, .jf-dock-down, .jf-dock-music) 
     margin: 0;
     background: var(--dock-ground);
     box-shadow: inset 0 0 0 1px rgba(var(--text), .08), 0 6px 22px rgba(0, 0, 0, .35);
-    color: rgb(var(--accent));
+    color: rgb(var(--dock-ink));
+    transition: background-color .45s, color .45s;
     pointer-events: auto;
 }
 
 .jf-request-nav.jf-dock:has(~ .jf-request-first) {
-    transition: background-color .3s ease, color .3s ease, visibility 0s .5s;
+    transition: background-color .45s ease, color .45s ease, visibility 0s .5s;
 }
 
 html.jf-dock:not(.jf-dock-folded, .jf-dock-down, .jf-dock-music) .jf-dock-bar:not(.jf-sheet-open):has(> .jf-request-first:not(.jf-off)) > .jf-request-nav.jf-dock {
@@ -9019,6 +9042,13 @@ html.jf-dock:not(.jf-dock-folded, .jf-dock-down, .jf-dock-music) .jf-dock-bar:no
 .jf-off > .jf-request-face {
     clip-path: inset(0 calc(var(--dock-h) + 8px) 0 calc(100% - 2 * var(--dock-h) - 8px) round 99px);
     transition: clip-path .4s cubic-bezier(.45, 0, .15, 1);
+}
+
+/* On the way to another page it lands in the colours the small plus has there */
+html.jf-dock:not(.jf-request-new) .jf-off > .jf-request-face {
+    background: var(--dock-ground);
+    color: rgb(var(--dock-ink));
+    transition: clip-path .4s cubic-bezier(.45, 0, .15, 1), background-color .4s, color .4s;
 }
 
 /* (request.js measures how far the plus is from its place) */
@@ -10881,7 +10911,7 @@ button.card.jf-way {
 }
 
 /* In the plugin's window it stands for the plugin's own mark and download list, which do not move on */
-.je-more-info-modal .header-info:has(> .jf-way-pill) :is(.title-chip, .je-downloads) {
+:is(.je-more-info-modal, .jf-page) .header-info:has(> .jf-way-pill) :is(.title-chip, .je-downloads) {
     display: none;
 }
 
@@ -12649,7 +12679,32 @@ dialog.jf-report.jf-on::backdrop {
 .jf-invite-words small {
     margin-top: 2px;
     font-size: 13px;
+    line-height: 1.35;
     opacity: .72;
+}
+
+.jf-invite-new > .jf-invite-warm {
+    margin: 0 0 8px;
+    font-size: 16px;
+    line-height: 1.45;
+}
+
+/* Small phones: the words need the room more than the arrow and large circles do */
+@media (max-width: 379px) {
+    .jf-invite-strip .jf-invite-open {
+        gap: 10px;
+        padding-inline-start: 12px;
+    }
+
+    .jf-invite-strip .jf-invite-open > .material-icons {
+        display: none;
+    }
+
+    .jf-invite-strip .jf-invite-seats > i {
+        width: 28px;
+        height: 28px;
+        font-size: 13px;
+    }
 }
 
 .jf-invite-seats {
