@@ -42,6 +42,8 @@ public sealed class Registrator : IPluginServiceRegistrator
         services.AddHostedService(p => p.GetRequiredService<Teller>());
         services.AddSingleton<Mender>();
         services.AddHostedService(p => p.GetRequiredService<Mender>());
+        services.AddSingleton<Invites>();
+        services.AddHostedService(p => p.GetRequiredService<Invites>());
         services.AddHostedService(p => p.GetRequiredService<Watcher>());
     }
 }

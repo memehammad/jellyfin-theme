@@ -14,6 +14,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `poster-warm.js` | Makes posters ready on the server ahead of time, see below. Loaded by `glass/glass.js` |
 | `request.js` | A button in the bar to request films and shows, see below. Loaded by `glass/glass.js` |
 | `report.js` | "Report a problem" on the page of a film or episode: fixes damaged files and wrong languages, see below. Needs the add-on in `quick-updates`, version 1.3. Loaded by `glass/glass.js` |
+| `invite.js` | "Invite a friend" in the menu behind your picture, see below. Needs the add-on in `quick-updates`, version 1.5. Loaded by `glass/glass.js` |
 | `on-the-way.js` | Requested titles fill up while they download, see below. Loaded by `glass/glass.js` |
 | `title-window.js` | The window of a title that is not there yet looks like its page, and becomes it, see below. Loaded by `glass/glass.js` |
 | `moonfin/coral_night.theme.json` | The same colours for the Moonfin apps (TV, phone), see below |
@@ -313,6 +314,26 @@ and mostly fixes it without you.
 - Limits, except for administrators: three replacements for a title in two weeks, five a day and ten reports an hour for each person.
   Nobody can report what they can't see.
 - infinidysk may replace a damaged file too if it is set up to do that. Both go through Sonarr and Radarr.
+
+##### "Invite a friend" (from version 1.5)
+
+In the menu behind everybody's picture, and on wide screens also a small button in the bar while there are invites left. It makes a
+link that works once, for seven days. The friend opens it, picks a name and a password, and is signed in. TVs don't have it.
+
+- Everybody has three places, administrators as many as they like. An open link takes a place, and so does a friend whose account
+  exists. A link that is cancelled or runs out gives the place back, and so does deleting the friend's account.
+- The friend sees the libraries of the person who invited them, with the same permissions for live TV, downloads and the like, but
+  can't change or delete anything. If that person sees the second language's libraries ("Filme", "Serien"), a switch decides whether
+  the friend does too. It is off, except for people who get that language first. What counts is what the person may see
+  when the friend joins.
+- People with a limit on age, tags or times can't invite, because the friend's account would be a way around it. Invited friends can't
+  either, unless you allow it. A link stops working when the person who made it loses the right to invite.
+- The friend gets an account at the usual Seerr (the one in Jellyfin Enhanced), and at the second one if they see its libraries. While a
+  Seerr does not answer, this is tried again for about two days. Invited accounts are not listed on the sign-in page.
+- Dashboard > Quick Updates has the number, the days, who invited whom, and the address that links start with. Empty, it is the one that the person
+  who invites has open. If you enter a Discord webhook or an ntfy topic there, you get a message when somebody joins.
+- The page behind a link is `/Join/CODE` on your server, open to everybody who has the link. A reverse proxy that lets only some paths through
+  has to let this one through. The codes are 16 random characters, so they can't be guessed.
 
 `quick-updates/build.sh 1.0.1.0` builds a new version with Docker. Jellyfin offers it as an update once it is on `main`.
 
