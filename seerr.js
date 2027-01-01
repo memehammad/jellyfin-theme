@@ -534,6 +534,73 @@
         else best.scrollIntoView({ block: scroll ? 'center' : 'nearest', inline: 'nearest', behavior: still() ? 'auto' : 'smooth' });
     }
 
+    /* ---------- a title to ask for, as the Request window and the search page show it ---------- */
+    /* ask(card), watch(Jellyfin's id): what its button does */
+    function card(item, two, ask, watch) {
+        var box = el('div', 'jf-request-card'), art = box.appendChild(el('div', 'jf-request-art')), poster = art.appendChild(el('button', 'jf-request-poster')), name = nameOf(item);
+        var me = { item: item, two: two, box: box, poster: poster, button: el('button') };
+        poster.setAttribute('aria-label', name);
+        poster.appendChild(icon(item.mediaType === 'tv' ? 'tv' : 'movie'));
+        if (/^\/[\w.-]+$/.test(item.posterPath || '')) {
+            var img = el('img');
+            img.loading = 'lazy';
+            img.alt = '';
+            img.onload = function () { img.classList.add('jf-on'); };
+            img.onerror = function () { img.remove(); };
+            img.src = 'https://image.tmdb.org/t/p/w342' + item.posterPath;
+            poster.appendChild(img);
+        }
+        box.appendChild(el('div', 'jf-request-name', name)).title = name;
+        box.appendChild(el('div', 'jf-request-about', [(item.releaseDate || item.firstAirDate || '').slice(0, 4), item.mediaType === 'tv' ? 'Show' : 'Film'].filter(Boolean).join(' · ')));
+        /* Under the words, not on the poster: most posters have their title down there */
+        box.appendChild(me.button);
+        me.dress = function () {
+            var s = stateOf(item, two), b = me.button;
+            b.textContent = '';
+            b.hidden = !s.text;
+            b.className = 'jf-request-do' + (s.act === 'ask' ? ' jf-ask' : '') + (s.busy ? ' jf-busy' : '');
+            /* Not disabled: a remote's focus would fall off the page with the press */
+            b.setAttribute('aria-disabled', String(!s.act));
+            b.appendChild(icon(s.icon || 'add'));
+            b.appendChild(el('span', '', s.text));
+            b.setAttribute('aria-label', s.text + ': ' + name);
+            me.state = s;
+            if (window.jfOnTheWay) window.jfOnTheWay.attach(poster, item.mediaType, item.id, function () { if (!item.asking) me.dress(); }, two);
+        };
+        /* The library's own poster instead of Seerr's */
+        me.better = function () {
+            if (!window.jfOnTheWay) return Promise.resolve();
+            return window.jfOnTheWay.look(item.mediaType, item.id, two).then(function (l) {
+                if (!l || !l.Poster || !poster.isConnected) return;
+                return new Promise(function (done) {
+                    var img = el('img');
+                    img.alt = '';
+                    img.onload = function () {
+                        me.face = img.src;
+                        poster.appendChild(img);
+                        img.getBoundingClientRect();
+                        img.classList.add('jf-on');
+                        /* (The one below would show at its rounded corners) */
+                        setTimeout(function () { [].slice.call(poster.children).forEach(function (i) { if (i.tagName === 'IMG' && i !== img) i.remove(); }); }, 600);
+                        done();
+                    };
+                    img.onerror = done;
+                    img.src = l.Poster + '?small=true';
+                });
+            });
+        };
+        me.button.addEventListener('click', function () {
+            if (me.state.act === 'watch') watch(me.state.id);
+            else if (me.state.act === 'ask') ask(me);
+        });
+        poster.addEventListener('click', function () {
+            if (me.state.has && me.state.id) { watch(me.state.id); return; }
+            window.jfSeerr.open(item.mediaType, item.id, item, two);
+        });
+        me.dress();
+        return me;
+    }
+
     /* ---------- the trailer, over the page ---------- */
     function trailerOf(d) { return ((d && d.relatedVideos) || []).filter(function (v) { return v && v.site === 'YouTube' && /^[\w-]{11}$/.test(v.key || '') && /^(Trailer|Teaser)$/.test(v.type); }).sort(function (a, b) { return (a.type !== 'Trailer') - (b.type !== 'Trailer'); })[0]; }
     function clip(modal, v) {
@@ -559,7 +626,7 @@
     }
 
     window.jfSeerr = {
-        now: now, wish: wish, stateOf: stateOf, say: say, trailerOf: trailerOf, clip: clip,
+        now: now, wish: wish, stateOf: stateOf, say: say, trailerOf: trailerOf, clip: clip, card: card,
         open: function (type, id, item, two) { var S = now(); return S ? S.open(type, id, item, two) : Promise.resolve(); },
         /* Away at once, without a step back in the browser's history: another page takes its place */
         drop: function () { if (last) last.gone(); var JE = window.JellyfinEnhanced, its = JE && JE.jellyseerrMoreInfo; if (its && its.close) its.close(); /* (not there until its code has loaded) */ }

@@ -18,6 +18,7 @@
         'arrived.js',         // says once that it has come
         'title-window.js',    // the window of a title that is not there yet
         'request.js',         // the button that asks Seerr for films and shows
+        'search-more.js',     // the search page also finds what can be asked for
         'report.js',          // "Something's wrong" on the pages of films and episodes
         'invite.js',          // "Invite a friend"
         'extras.js',          // colour, search page, quick jump and more

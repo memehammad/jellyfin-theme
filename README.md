@@ -19,6 +19,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `seerr.js` | Talks to Seerr for the three files around it, and is the page of a title that is not there yet, see below. Loaded by `glass/glass.js` |
 | `on-the-way.js` | Requested titles fill up while they download, see below. Loaded by `glass/glass.js` |
 | `arrived.js` | Says once that something you asked for can be watched, with a Play button. Loaded by `glass/glass.js` |
+| `search-more.js` | The search page also finds what can be requested. Loaded by `glass/glass.js` |
 | `title-window.js` | The window of a title that is not there yet looks like its page, and becomes it, see below. Loaded by `glass/glass.js` |
 | `moonfin/coral_night.theme.json` | The same colours for the Moonfin apps (TV, phone), see below |
 | `extras.js` | Colour choice, search page, quick jump, music colours, see below. Loaded by `glass/glass.js` |
@@ -182,6 +183,10 @@ Seerr's posters show first. The one the library's own provider has (such as Bett
 
 Users have to exist in Seerr: "Auto import
 Jellyfin users to Seerr" in the plugin's Seerr settings does that by itself.
+
+`search-more.js` does the same on Jellyfin's search page: below what the library has come the titles that are not there yet, with
+their Request buttons and the same language switch. It takes the place of Jellyfin Enhanced's "Discover on Seerr" there. Without
+the add-on that row stays.
 
 ### On the way
 
