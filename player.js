@@ -65,7 +65,31 @@
             if (b && b.dataset.s !== s) { b.dataset.s = s; b.firstElementChild.dataset.s = s; }
         });
         name(p);
+        room(p);
         around();
+    }
+
+    /* ---------- plugins add buttons of their own: room for all of them ---------- */
+    function seen(e) { return getComputedStyle(e).display !== 'none'; }
+    function room(p) {
+        var row = p.querySelector('.videoOsdBottom .buttons'), phone = root.classList.contains('layout-mobile'), w = window.innerWidth;
+        if (!row) return;
+        var all = [].filter.call(row.children, function (e) { return e.matches('button') && seen(e); }).length;
+        /* Upright: as many equal rows as it takes */
+        var fit = Math.max(1, Math.floor((Math.min(560, w - 24) - 16) / 46)), columns = String(Math.ceil(all / Math.ceil(all / fit)) || 1);
+        if (row.style.getPropertyValue('--pl-columns') !== columns) row.style.setProperty('--pl-columns', columns);
+        /* Computers: do those on the right reach the play button in the middle? */
+        var rating = row.querySelector(':scope > span'), side = all * 46 + (rating ? rating.offsetWidth || 60 : 0);
+        var crowd = !phone && side > (Math.min(940, w * .948) - 44) / 2 - 100;
+        if (root.classList.contains('jf-crowd') !== crowd) root.classList.toggle('jf-crowd', crowd);
+        /* The name ends before the buttons at the top */
+        if (!now) return;
+        var left = w;
+        if (phone) document.querySelectorAll('.videoOsd-appBar button, .videoOsd-appBar a').forEach(function (b) {
+            var r = b.getBoundingClientRect();
+            if (r.width && r.left > 90) left = Math.min(left, r.left);
+        });
+        now.style.right = phone && left < w ? Math.round(w - left + 8) + 'px' : '';
     }
 
     /* ---------- the picture's light around it ---------- */
@@ -104,11 +128,12 @@
         timer = setTimeout(function () { timer = 0; dress(); }, 60);
     }
     new MutationObserver(function (all) {
-        if (page() || root.classList.contains('jf-player')) if (all.some(function (m) { return m.type === 'childList' || m.target.matches('.btnUserRating, #videoOsdPage'); })) soon();
+        if (page() || root.classList.contains('jf-player')) if (all.some(function (m) { return m.type === 'childList' || m.target.matches('.btnUserRating, #videoOsdPage, .videoOsdBottom .buttons > button'); })) soon();
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-id', 'class'] });
     document.addEventListener('viewshow', soon);
     window.addEventListener('hashchange', soon);
     upright.addEventListener('change', soon);
+    window.addEventListener('resize', soon);
 
     function skip(way, x, y) {
         var p = page(), button = p && p.querySelector(way > 0 ? '.btnFastForward' : '.btnRewind');
