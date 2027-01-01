@@ -34,6 +34,7 @@ public sealed class Registrator : IPluginServiceRegistrator
     {
         services.AddSingleton<Library>();
         services.AddSingleton<Second>();
+        services.AddSingleton<Split>();
         services.AddSingleton<Watcher>();
         services.AddSingleton<Reports>();
         services.AddHostedService(p => p.GetRequiredService<Reports>());

@@ -280,6 +280,9 @@ Jellyfin Enhanced knows one of them; the other goes into the add-on: Dashboard >
   Radarr must be entered in Jellyfin Enhanced too, as for the first. No key reaches a browser other than on that settings page.
 - The Request window then has a switch, English | German. A title that is here in English can still be requested in German. The
   switch stays as it was left. For people ticked under "People who get the second language first" it starts there each time. "My requests" has both.
+- Moonfin's apps have no switch, and their server plugin Moonbase takes a single Seerr. Enter `http://localhost:8096/QuickUpdates/Moonfin` as its Seerr URL
+  (with Jellyfin's own port and base URL, if they are others): the people ticked there get the second Seerr in Moonfin, everybody else the one from Jellyfin
+  Enhanced. The address answers only this server. Everybody signs in to Seerr once more after it is entered, as do people whose tick changes.
 - Posters from the second Seerr have a mark (DE) and stand in its own libraries and their rows on the home page only.
 - People ask as themselves, with that Seerr's limits and approvals. It must know them: import the Jellyfin users there, or let the
   add-on do it with somebody's first request (off by default). Who can't see its libraries, or has a parental limit, gets no switch.
