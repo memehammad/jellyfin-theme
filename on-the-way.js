@@ -42,7 +42,7 @@
         /* (On TVs the shows have a page of their own) */
         return tab && tab[1] !== '0' ? null : document.querySelector('#moviesPage:not(.hide), #tvshowsPage:not(.hide), #tvRecommendedPage:not(.hide)');
     }
-    function details() { return document.querySelector('.je-more-info-modal.active'); }
+    function details() { return document.querySelector('.je-more-info-modal.active:not(.jf-window-copy)'); }
     function keyOf(type, id, two) { return type + id + (two ? '-two' : ''); }
     function key(t) { return keyOf(t.type, t.id, t.two); }
     function fromAddOn(path, more) {
@@ -756,6 +756,7 @@
     }
     /* To its page, and Play there is pressed: like this Back leads to the page, and a show starts where Jellyfin would */
     function play(t) {
+        if (window.jfTitleWindow && window.jfTitleWindow.pass(t.jf, true)) { t.opened = true; keep(); return; }
         var JE = plugin(), until = Date.now() + 8000, at = '#/details?id=' + t.jf;
         t.opened = true;
         keep();
@@ -784,8 +785,8 @@
             there.dataset.key = key(t);
             (info.querySelector('.je-more-info-actions') || info.lastElementChild).before(there);
         }
-        var poster = box.querySelector('.header-poster');
-        if (poster) attach(poster, t.type, t.id, null, t.two);
+        /* It is there: the window becomes Jellyfin's page of it */
+        if (t.state === 'ready' && t.jf && window.jfTitleWindow && window.jfTitleWindow.pass(t.jf)) { t.opened = true; keep(); }
     }
     /* Jellyfin's page of a show whose next episodes are still coming */
     var page = { id: '', key: '' };

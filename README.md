@@ -15,6 +15,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `request.js` | A button in the bar to request films and shows, see below. Loaded by `glass/glass.js` |
 | `report.js` | "Something's wrong" on the page of a film or episode, see below. Needs the add-on in `quick-updates`, version 1.2. Loaded by `glass/glass.js` |
 | `on-the-way.js` | Requested titles fill up while they download, see below. Loaded by `glass/glass.js` |
+| `title-window.js` | The window of a title that is not there yet looks like its page, and becomes it, see below. Loaded by `glass/glass.js` |
 | `moonfin/coral_night.theme.json` | The same colours for the Moonfin apps (TV, phone), see below |
 | `extras.js` | Colour choice, search page, quick jump, music colours, see below. Loaded by `glass/glass.js` |
 | `phone-bar.js` | The floating bar at the bottom of phones, see below. Loaded by `glass/glass.js` |
@@ -240,7 +241,13 @@ page, and in the Movies and Shows libraries where they will stand later (sorted 
 - While Sonarr or Radarr looks for a copy, a light wanders over the grey poster ("Searching", after ten minutes "Still
   looking"). Then the poster fills up with its colours while it downloads and says how long it still takes.
 - Once Jellyfin has the title, its own poster loads underneath and ours fades away from it.
-- The title's own window has a button that fills up the same way and turns into Play. A show that is partly there keeps its
+- The title's own window (Jellyfin Enhanced's) looks like Jellyfin's page of a title: same picture, colour, logo and places
+  (`title-window.js`). Its button fills up the same way and turns into Play. Once Jellyfin has the title with its picture and
+  text, the real page loads behind and the window fades into it. Somebody who reads further down is left alone until they are
+  back at the top. Back leads to where the window was opened, also to the search in the Request window. The logo needs a TMDB
+  key in Jellyfin Enhanced; without one the name stands there in letters. Sizes are written in theme.css twice, in "TITLE PAGES"
+  and "A TITLE'S WINDOW": what changes in one has to change in the other.
+- A show that is partly there keeps its
   own poster with a small mark, and has the button on its page.
 - Progress comes from Sonarr and Radarr, so both have to be set up in Jellyfin Enhanced, and its Requests page has to be
   on. Without them titles say "Requested" until they are there. Seerr is only asked for the list of titles, when a page

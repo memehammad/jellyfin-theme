@@ -10082,15 +10082,6 @@ html:not(.layout-tv):has(.jf-request-tray.jf-on) .jellyfin-enhanced-toast {
     font-size: 20px;
 }
 
-.je-more-info-modal .modal-container.modal-container {
-    background: rgb(var(--darkest));
-    font-family: Inter, sans-serif;
-}
-
-.je-more-info-modal .je-modal-backdrop-overlay.je-modal-backdrop-overlay {
-    background: linear-gradient(rgba(var(--darkest), .35), rgba(var(--darkest), 0) 28%, rgba(var(--darkest), .55) 62%, rgba(var(--darkest), .92) 86%, rgb(var(--darkest)));
-}
-
 .je-more-info-modal .jellyseerr-request-button.jellyseerr-button-request.jellyseerr-button-request.jellyseerr-button-request:not(:disabled) {
     border-radius: var(--rounding-circle);
     background: rgb(var(--accent)) !important;
@@ -10703,34 +10694,8 @@ button.card.jf-way {
     font-size: 19px;
 }
 
-.layout-mobile .je-more-info-modal .jf-way-going {
-    gap: 8px;
-    padding: 0 16px;
-    font-size: 13px;
-}
-
-.layout-mobile .je-more-info-modal .jf-way-going span {
-    font-size: 12px;
-}
-
 /* In the plugin's window it stands for the plugin's own mark and download list, which do not move on */
 .je-more-info-modal .header-info:has(> .jf-way-pill) :is(.title-chip, .je-downloads) {
-    display: none;
-}
-
-.je-more-info-modal .header-poster {
-    position: relative;
-}
-
-.header-poster > .jf-way-art {
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    aspect-ratio: auto;
-    border-radius: inherit;
-}
-
-.header-poster :is(.jf-way-number, .jf-way-play) {
     display: none;
 }
 
@@ -10742,6 +10707,810 @@ button.card.jf-way {
     .jf-way-art * {
         animation: none !important;
     }
+}
+
+/* #####################################################################################################################
+   A TITLE'S WINDOW (requires title-window.js): Jellyfin Enhanced's window of a film or show that is not in the library yet,
+   as if it was Jellyfin's own page of it. Sizes, places and words are those of "TITLE PAGES" above, so that one can fade
+   into the other: what changes there has to change here as well.
+   --bar is the height of Jellyfin's bar, below which its pages begin.
+   ##################################################################################################################### */
+.je-more-info-modal.je-more-info-modal {
+    --u: clamp(15px, .42vw + 8px, 26px);
+    --side: 5vw;
+    --hero: clamp(15em, 43vh, 40em);
+    --logo: min(23vh, 11em);
+    --jf-out: cubic-bezier(.16, 1, .3, 1);
+    display: block;
+    background: rgb(var(--jf-ground));
+    color: rgba(255, 255, 255, .86);
+    font-family: Inter, sans-serif;
+    font-size: var(--u);
+    line-height: 1.35;
+    transition: opacity .3s ease, --jf-ground .4s;
+}
+
+.layout-tv .je-more-info-modal.je-more-info-modal {
+    --u: clamp(15px, 1.25vw, 48px);
+    --side: 4vw;
+    --hero: 38.2vh;
+}
+
+.layout-mobile .je-more-info-modal.je-more-info-modal {
+    --u: 16px;
+    --side: 18px;
+}
+
+.je-more-info-modal .modal-container.modal-container.modal-container {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    overflow: hidden;
+    background: none;
+    box-shadow: none;
+    font-family: inherit;
+    timeline-scope: --jf-window;
+}
+
+/* ---------- the picture ---------- */
+.je-more-info-modal .modal-backdrop.modal-backdrop {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: min(78vw, 170vh);
+    height: min(44vw, 95vh);
+    background-position: center 25%;
+}
+
+.je-more-info-modal .je-modal-backdrop-overlay.je-modal-backdrop-overlay {
+    inset: 0 -1px -1px -1px;
+    background:
+        linear-gradient(90deg, rgb(var(--jf-ground)), rgba(var(--jf-ground), .86) 12%, rgba(var(--jf-ground), .5) 26%, rgba(var(--jf-ground), .18) 40%, rgba(var(--jf-ground), 0) 54%),
+        linear-gradient(0deg, rgb(var(--jf-ground)), rgba(var(--jf-ground), .84) 14%, rgba(var(--jf-ground), .46) 30%, rgba(var(--jf-ground), .14) 46%, rgba(var(--jf-ground), 0) 60%);
+}
+
+.layout-mobile .je-more-info-modal .modal-backdrop.modal-backdrop {
+    top: var(--bar, 0px);
+    width: 100%;
+    height: var(--pic);
+    background-position: 70%;
+    -webkit-mask-image: linear-gradient(#000 10%, transparent 90%);
+    mask-image: linear-gradient(#000 10%, transparent 90%);
+}
+
+.layout-mobile .je-more-info-modal .je-modal-backdrop-overlay.je-modal-backdrop-overlay {
+    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .je-more-info-modal .modal-backdrop.jf-come {
+        animation: jf-appear .9s ease-out backwards;
+    }
+
+    .je-more-info-modal .jf-facts > *,
+    .je-more-info-modal :is(.jf-stars, .jf-logo) {
+        animation: jf-appear .5s ease-out;
+    }
+
+    /* It steps back while the text scrolls over it */
+    @supports (timeline-scope: --a) {
+        .je-more-info-modal .modal-content {
+            scroll-timeline: --jf-window;
+        }
+
+        .je-more-info-modal .modal-backdrop.modal-backdrop {
+            animation: jf-window-back linear both;
+            animation-timeline: --jf-window;
+            animation-range: 0 60vh;
+        }
+
+        .je-more-info-modal .modal-backdrop.jf-come {
+            animation: jf-appear .9s ease-out backwards, jf-window-back linear both;
+            animation-timeline: auto, --jf-window;
+            animation-range: normal, 0 60vh;
+            animation-composition: replace, add;
+        }
+    }
+}
+
+@keyframes jf-window-back {
+    from { filter: opacity(1); transform: none; }
+    to { filter: opacity(.1); transform: translateY(-12vh); }
+}
+
+/* ---------- the frame ---------- */
+.je-more-info-modal .modal-content.modal-content.modal-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 23em);
+    align-content: start;
+    column-gap: 6vw;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: var(--bar, 0px) var(--side) 5em;
+    color: inherit;
+    font-size: 1em;
+    scrollbar-width: none;
+}
+
+.je-more-info-modal :is(.modal-main, .modal-left).modal-main,
+.je-more-info-modal :is(.modal-main, .modal-left).modal-left {
+    display: contents;
+}
+
+.je-more-info-modal.je-more-info-modal .modal-content > * ,
+.je-more-info-modal.je-more-info-modal .modal-main > *,
+.je-more-info-modal.je-more-info-modal .modal-left > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin: 0;
+}
+
+.je-more-info-modal :is(.header-poster, .crew-section, .creators) {
+    display: none !important;
+}
+
+/* (Jellyfin's page has an arrow in its bar for the way back) */
+.je-more-info-modal :is(.modal-refresh, .modal-close).modal-refresh,
+.je-more-info-modal :is(.modal-refresh, .modal-close).modal-close {
+    top: max(12px, env(safe-area-inset-top));
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: rgba(var(--jf-ground), .8);
+    color: #fff;
+    transition: background-color .2s, color .2s;
+}
+
+.je-more-info-modal :is(.modal-refresh, .modal-close):is(.modal-refresh, .modal-close):hover:not(:disabled) {
+    background: rgba(var(--jf-tint), .34);
+    transform: none;
+}
+
+.je-more-info-modal .modal-close.modal-close { right: 16px; }
+.je-more-info-modal .modal-refresh.modal-refresh { right: 68px; }
+
+.je-more-info-modal :is(.modal-refresh, .modal-close) svg {
+    width: 21px;
+    height: 21px;
+}
+
+/* ---------- name, facts, button ---------- */
+.je-more-info-modal .header-section.header-section {
+    display: block;
+}
+
+.je-more-info-modal .header-info.header-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0;
+}
+
+.je-more-info-modal .header-info.header-info > * {
+    flex: 0 0 100%;
+}
+
+.je-more-info-modal .title-row.title-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0;
+    box-sizing: border-box;
+    min-height: var(--hero);
+    padding: 5em 0 .8em;
+}
+
+.je-more-info-modal .title.title {
+    max-width: 17em;
+    color: #fff;
+    font-size: clamp(2.1em, 3.2vw, 3.4em);
+    font-weight: 750;
+    letter-spacing: -.028em;
+    line-height: 1.06;
+    text-wrap: balance;
+}
+
+.je-more-info-modal .title .year {
+    display: none;
+}
+
+.je-more-info-modal .title.jf-logo {
+    width: min(40vw, calc(var(--u) * 32));
+    height: min(23vh, calc(var(--u) * 11));
+    max-width: none;
+    font-size: 0;
+}
+
+.je-more-info-modal .title > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: left bottom;
+}
+
+.je-more-info-modal .title-chip.title-chip {
+    top: 0;
+    margin: 0 0 .5em 1em;
+}
+
+.je-more-info-modal .meta-info.meta-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .45em 1.15em;
+    min-height: 1.5em;
+    margin: 0 0 1.3em;
+    font-size: 1em;
+    font-weight: 500;
+}
+
+.je-more-info-modal .meta-info.meta-info > *::before {
+    content: none;
+}
+
+.je-more-info-modal .meta-info :is(.genres, .jf-none) {
+    display: none;
+}
+
+.je-more-info-modal .meta-info .runtime {
+    order: 1;
+    opacity: 1;
+}
+
+.je-more-info-modal .meta-info .rating-badge.rating-badge.rating-badge {
+    order: 2;
+    padding: .12em .5em;
+    border: 1px solid rgba(var(--jf-tint), .55);
+    border-radius: .35em;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: .88em;
+}
+
+.je-more-info-modal .jf-stars {
+    display: inline-flex;
+    align-items: center;
+    order: 3;
+}
+
+.je-more-info-modal .jf-stars > .material-icons {
+    margin-right: .15em;
+    color: rgb(var(--honey-yellow));
+    font-size: 1.25em;
+}
+
+/* The button: as high as Play there and in its place. Wider while it has more to say, as wide as Play once it is that */
+.je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill {
+    flex: 0 0 auto;
+    width: 21em;
+    max-width: 100%;
+    height: 46px;
+    margin: 0 1.2em 1.6em 0;
+    background: rgba(var(--jf-tint), .18);
+    font-size: 1em;
+    transition: box-shadow .2s ease, width .6s var(--jf-out) .15s;
+}
+
+.je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill[data-state="ready"] {
+    width: 6.2em;
+}
+
+.je-more-info-modal .jf-way-pill .jf-way-bar::after {
+    background: rgb(var(--text));
+}
+
+.je-more-info-modal .jf-way-pill .jf-way-going {
+    padding: 0 1.4em;
+    font-size: .94em;
+}
+
+.je-more-info-modal .jf-way-pill .jf-way-going span {
+    font-size: .92em;
+}
+
+.je-more-info-modal .jf-way-pill .jf-way-go {
+    gap: 2px;
+    padding-right: 8px;
+    font-size: 1em;
+    font-weight: 600;
+}
+
+.je-more-info-modal .jf-way-pill .jf-way-go .material-icons {
+    font-size: 1.6em;
+}
+
+.layout-tv .je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill {
+    width: 22em;
+    height: 2.9em;
+    font-size: 1.08em;
+}
+
+.layout-tv .je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill[data-state="ready"] {
+    width: 5.3em;
+}
+
+.layout-tv .je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill[data-state="ready"]:focus .jf-way-bar::after {
+    background: rgb(var(--accent));
+}
+
+.layout-tv .je-more-info-modal .jf-way-pill.jf-way-pill:focus {
+    box-shadow: 0 0 0 .18em rgb(var(--jf-ground)), 0 0 0 .38em rgb(var(--accent));
+}
+
+/* (A film that is on its way is not asked for again. Of a show there may be more seasons to ask for) */
+.je-more-info-modal[data-media-type="movie"] .header-info.header-info:has(> .jf-way-pill) > .je-more-info-actions {
+    display: none;
+}
+
+/* The plugin's own button for asking, where our button stands for titles on their way */
+.je-more-info-modal .je-more-info-actions.je-more-info-actions {
+    flex: 0 1 auto;
+    margin: 0;
+    overflow: visible;
+}
+
+.je-more-info-modal .je-more-info-actions.je-more-info-actions.je-more-info-actions:has(button, a) {
+    margin: 0 1.2em 1.6em 0;
+}
+
+.je-more-info-modal .je-more-info-actions.je-more-info-actions .jellyseerr-request-button {
+    min-height: 46px;
+    padding: 0 1.4em;
+    font-family: inherit;
+    font-size: 1em;
+    font-weight: 600;
+}
+
+.layout-tv .je-more-info-modal .je-more-info-actions.je-more-info-actions .jellyseerr-request-button.jellyseerr-request-button {
+    min-height: 2.9em;
+    font-size: 1.08em;
+}
+
+.je-more-info-modal .je-more-info-secondary-actions.je-more-info-secondary-actions {
+    flex: 0 1 auto;
+    margin: 0;
+}
+
+.je-more-info-modal .je-more-info-secondary-actions.je-more-info-secondary-actions.je-more-info-secondary-actions:has(button, a) {
+    margin: 0 1.2em 1.6em 0;
+}
+
+.je-more-info-modal .header-info.header-info > .je-requested-by {
+    flex: 0 1 auto;
+    order: 4;
+    margin: 0 0 1.6em;
+}
+
+.je-more-info-modal .je-requested-by .je-requested-by-row {
+    margin: 0;
+    color: rgba(255, 255, 255, .8);
+    font-size: .94em;
+    opacity: 1;
+}
+
+.je-more-info-modal .header-info.header-info > .je-downloads {
+    order: 5;
+    max-width: 41em;
+    margin: 0;
+}
+
+.je-more-info-modal .header-info.header-info > .je-downloads:not(:empty) {
+    margin: 0 0 1.6em;
+}
+
+/* ---------- text on the left, facts on the right ---------- */
+.je-more-info-modal .tagline.tagline {
+    order: 6;
+    margin: 0 0 .4em;
+    color: #fff;
+    font-size: 1.2em;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 1.35;
+    opacity: 1;
+    text-wrap: balance;
+}
+
+.je-more-info-modal .modal-left > .overview-section.overview-section {
+    grid-column: 1;
+}
+
+.je-more-info-modal .overview-section h3 {
+    display: none;
+}
+
+.je-more-info-modal .overview-section.overview-section p {
+    max-width: 41em;
+    margin: 0;
+    font-size: 1.06em;
+    line-height: 1.55;
+    opacity: 1;
+}
+
+.je-more-info-modal .modal-left > .jf-facts.jf-facts {
+    grid-column: 2;
+    align-self: end;
+}
+
+.jf-facts > div {
+    display: flex;
+    margin: 0 0 .7em;
+    font-size: .94em;
+    line-height: 1.4;
+}
+
+.jf-facts > div > span {
+    flex: 0 0 6.2em;
+    color: rgba(255, 255, 255, .6);
+}
+
+.jf-facts b {
+    font-weight: 600;
+}
+
+/* ---------- rows ---------- */
+.je-more-info-modal.je-more-info-modal :is(.cast-section, .trailers-section, .keywords-section, .modal-right, .seasons-section) {
+    width: auto;
+    margin: 0;
+    padding-top: 2.2em;
+}
+
+.je-more-info-modal .seasons-section { order: 1; }
+.je-more-info-modal .cast-section { order: 2; }
+.je-more-info-modal .trailers-section { order: 3; }
+.je-more-info-modal .modal-right { order: 4; }
+.je-more-info-modal .keywords-section { order: 5; }
+
+.je-more-info-modal.je-more-info-modal :is(.cast-section, .trailers-section, .keywords-section, .seasons-section) > h3 {
+    margin: 0 0 .55em;
+    color: #fff;
+    font-size: 1.3em;
+    font-weight: 650;
+    letter-spacing: -.01em;
+    opacity: 1;
+}
+
+/* (Rows run to the edge of the window) */
+.je-more-info-modal.je-more-info-modal :is(.cast-section, .trailers-section) {
+    margin-right: calc(var(--side) * -1);
+}
+
+.je-more-info-modal.je-more-info-modal :is(.cast-scroll, .trailers-grid) {
+    gap: 1.3em;
+    padding: .2em var(--side) .2em 0;
+    box-sizing: border-box;
+}
+
+.je-more-info-modal .cast-member.cast-member {
+    width: 7.3em;
+}
+
+.je-more-info-modal .person-avatar.person-avatar {
+    width: 7.3em;
+    height: 7.3em;
+    margin: 0;
+    border: 0;
+    background: rgba(var(--jf-tint), .12);
+}
+
+.je-more-info-modal .person-avatar rect { fill: none; }
+.je-more-info-modal .person-avatar :is(circle, path) { fill: rgba(var(--jf-tint), .55); }
+
+.je-more-info-modal .person-name.person-name {
+    margin: .7em 0 0;
+    color: rgba(255, 255, 255, .92);
+    font-size: .86em;
+    font-weight: 550;
+    line-height: 1.3;
+}
+
+.je-more-info-modal .person-character.person-character {
+    margin: 0;
+    color: rgba(255, 255, 255, .62);
+    font-size: .86em;
+    line-height: 1.3;
+    opacity: 1;
+}
+
+.je-more-info-modal .trailer-item.trailer-item {
+    width: calc(var(--u) * 18.5);
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    background: none;
+}
+
+.je-more-info-modal .trailer-item:hover {
+    transform: none;
+}
+
+.je-more-info-modal .trailer-thumbnail {
+    border-radius: var(--rounding);
+    overflow: hidden;
+    background: rgba(var(--jf-tint), .12);
+}
+
+.je-more-info-modal .je-modal-play-button.je-modal-play-button {
+    background: rgba(0, 0, 0, .5);
+    color: #fff;
+}
+
+.je-more-info-modal .trailer-info.trailer-info {
+    padding: .55em .1em 0;
+    text-align: start;
+}
+
+.je-more-info-modal .trailer-name {
+    font-size: .94em;
+    font-weight: 550;
+}
+
+.je-more-info-modal .trailer-type {
+    color: rgba(255, 255, 255, .62);
+    font-size: .86em;
+}
+
+/* Everything else the plugin knows: dates, money, places, links */
+.je-more-info-right-panel.je-more-info-right-panel {
+    position: static;
+    max-height: none;
+    overflow: visible;
+}
+
+.je-more-info-modal .je-more-info-media-ratings.je-more-info-media-ratings,
+.je-more-info-modal .je-more-info-media-facts-row.je-more-info-media-facts-row,
+.je-more-info-modal .je-more-info-ratings-skeleton {
+    justify-content: flex-start;
+}
+
+.je-more-info-modal .je-more-info-stats-panel.je-more-info-stats-panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(15em, 100%), 1fr));
+    gap: 1.1em 2.5em;
+    margin: 1.1em 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.je-more-info-modal .je-more-info-stat-row.je-more-info-stat-row.je-more-info-stat-row {
+    display: block;
+    padding: 0;
+    border: 0;
+}
+
+.je-more-info-modal .je-more-info-stat-label.je-more-info-stat-label {
+    margin: 0 0 .15em;
+    color: rgba(255, 255, 255, .6);
+    font-size: .88em;
+    font-weight: 400;
+    opacity: 1;
+    text-transform: none;
+}
+
+.je-more-info-modal .je-more-info-stat-value.je-more-info-stat-value {
+    font-size: .94em;
+    font-weight: 600;
+    text-align: start;
+}
+
+.je-more-info-modal .je-more-info-providers-list {
+    justify-content: flex-start;
+}
+
+.je-more-info-modal .je-more-info-media-facts.je-more-info-media-facts {
+    margin-top: 1.8em;
+}
+
+.je-more-info-modal .je-more-info-media-facts-row > * {
+    width: 2.6em;
+    height: 2.6em;
+    flex: none;
+    overflow: hidden;
+}
+
+.layout-tv .je-more-info-modal .je-more-info-media-facts-row > * {
+    width: 2.6em !important;
+    height: 2.6em !important;
+    padding: 0 !important;
+}
+
+.je-more-info-modal .je-collection-card.je-collection-card {
+    max-width: 30em;
+    margin: 0 0 1em;
+    border: 0;
+    border-radius: var(--rounding);
+    background: rgba(var(--jf-tint), .12);
+}
+
+.je-more-info-modal .je-collection-card-button.je-collection-card-button {
+    border: 0;
+    border-radius: 99px;
+    background: rgba(var(--jf-tint), .3);
+}
+
+.je-more-info-modal .keyword.keyword {
+    padding: .35em .9em;
+    border: 0;
+    background: rgba(var(--jf-tint), .13);
+    color: rgba(255, 255, 255, .84);
+    font-size: .86em;
+}
+
+/* ---------- seasons ---------- */
+.je-more-info-modal .seasons-grid.seasons-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(22em, 100%), 1fr));
+    gap: .8em;
+    margin: 0;
+}
+
+.je-more-info-modal .season-card.season-card {
+    border: 0;
+    border-radius: var(--rounding);
+    background: rgba(var(--jf-tint), .1);
+}
+
+/* ---------- narrow windows: one column ---------- */
+@media (max-width: 1099px) {
+    .je-more-info-modal .modal-content.modal-content.modal-content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .je-more-info-modal .modal-left > .jf-facts.jf-facts {
+        grid-column: 1;
+        margin-top: 1.4em;
+    }
+}
+
+/* ---------- phones and tablets ---------- */
+.layout-mobile .je-more-info-modal .modal-content.modal-content.modal-content {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: calc(3em + env(safe-area-inset-bottom));
+}
+
+.layout-mobile .je-more-info-modal .modal-left > .jf-facts.jf-facts {
+    grid-column: 1;
+    margin-top: 1.4em;
+}
+
+.layout-mobile .je-more-info-modal .title-row.title-row {
+    justify-content: center;
+    min-height: 0;
+    padding: calc(var(--pic) - 4.5em - 5px) 0 .5em;
+}
+
+.layout-mobile .je-more-info-modal .title.title {
+    font-size: 1.6em;
+    text-align: center;
+}
+
+.layout-mobile .je-more-info-modal .title.jf-logo {
+    width: min(25em, 88vw);
+    height: 11rem;
+    margin: max(133px - var(--pic), 77px - 17rem) 0 15px;
+}
+
+.layout-mobile .je-more-info-modal .title > img {
+    object-position: center bottom;
+}
+
+.layout-mobile .je-more-info-modal .meta-info.meta-info {
+    justify-content: center;
+    margin-bottom: 1.6em;
+}
+
+.layout-mobile .je-more-info-modal .header-info.header-info {
+    justify-content: center;
+}
+
+.layout-mobile .je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill,
+.layout-mobile .je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill[data-state="ready"] {
+    flex: 0 1 min(30em, 100% + 4px);
+    max-width: none;
+    height: 3em;
+    margin: 0 -2px;
+}
+
+.layout-mobile .je-more-info-modal .jf-way-pill .jf-way-bar::after {
+    background: #fff;
+}
+
+.layout-mobile .je-more-info-modal .header-info.header-info.header-info > :is(.je-more-info-actions, .je-more-info-secondary-actions):has(button, a) {
+    margin: 0;
+}
+
+.layout-mobile .je-more-info-modal .je-more-info-actions.je-more-info-actions:has(button, a) {
+    flex: 0 1 30em;
+}
+
+.layout-mobile .je-more-info-modal .je-more-info-actions-row > * {
+    flex: 1 1 auto;
+    justify-content: center;
+}
+
+/* (As high as the round buttons below Play there) */
+.layout-mobile .je-more-info-modal .header-info.header-info > .je-requested-by {
+    display: flex;
+    flex: 0 0 100%;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(4em + 7px);
+    margin: 0;
+}
+
+.layout-mobile .je-more-info-modal .tagline.tagline {
+    margin-top: 1.35rem;
+}
+
+.layout-mobile .je-more-info-modal.je-more-info-modal :is(.cast-section, .trailers-section, .keywords-section, .modal-right, .seasons-section) {
+    padding-top: 1.6em;
+}
+
+.layout-mobile .je-more-info-modal :is(.cast-member.cast-member, .person-avatar.person-avatar) {
+    width: 5.6em;
+}
+
+.layout-mobile .je-more-info-modal .person-avatar.person-avatar {
+    height: 5.6em;
+}
+
+.layout-mobile .je-more-info-modal.je-more-info-modal .cast-scroll {
+    gap: .8em;
+}
+
+.layout-mobile .je-more-info-modal .trailer-item.trailer-item {
+    width: calc(var(--u) * 15);
+}
+
+.layout-mobile .je-more-info-modal :is(.modal-refresh, .modal-close).modal-refresh,
+.layout-mobile .je-more-info-modal :is(.modal-refresh, .modal-close).modal-close {
+    top: max(6px, env(safe-area-inset-top));
+    width: 38px;
+    height: 38px;
+}
+
+.layout-mobile .je-more-info-modal .modal-close.modal-close { right: 10px; }
+.layout-mobile .je-more-info-modal .modal-refresh.modal-refresh { right: 54px; }
+
+/* Without a picture no room is kept free for one */
+.je-more-info-modal.jf-plain.jf-plain.jf-plain {
+    --hero: 11em;
+    --pic: 6.5em;
+}
+
+/* ---------- TV ---------- */
+.layout-tv .je-more-info-modal :is(button, a):focus {
+    outline: 0;
+    box-shadow: 0 0 0 .18em rgb(var(--jf-ground)), 0 0 0 .38em rgb(var(--accent));
+}
+
+/* ---------- over to Jellyfin's page: a still of the window fades away from it ---------- */
+.je-more-info-modal.jf-window-copy.jf-window-copy {
+    opacity: 1;
+    transition: opacity .7s ease-in-out;
+}
+
+.je-more-info-modal.jf-window-copy.jf-window-copy.jf-leave {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.jf-window-copy,
+.jf-window-copy *:not(.modal-backdrop),
+.jf-window-copy .modal-backdrop.modal-backdrop.modal-backdrop {
+    animation: none !important;
+}
+
+.jf-window-copy *,
+.jf-window-copy *::before,
+.jf-window-copy *::after {
+    transition: none !important;
 }
 
 /* =====================================================================================================================
