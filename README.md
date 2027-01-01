@@ -252,7 +252,8 @@ and mostly fixes it without you.
 
 ##### "Invite a friend" (from version 1.5)
 
-A button in the top bar while there are invites left, and an entry in the menu behind everybody's picture. It makes a
+A slim strip below the second row of the home page while there are invites left, and an entry in the menu behind everybody's picture.
+The strip has a circle for each friend, taken or free. Its X puts it away for good in that browser. It makes a
 link that works once, for seven days. The friend opens it, picks a name and a password, and is signed in. TVs don't have it.
 
 - Everybody has three places, administrators as many as they like. An open link takes a place, and so does a friend whose account
