@@ -62,6 +62,11 @@
     report.src = BASE + '../report.js';
     document.head.appendChild(report);
 
+    /* Nor this: "Invite a friend" in the menu behind your picture */
+    var invite = document.createElement('script');
+    invite.src = BASE + '../invite.js';
+    document.head.appendChild(invite);
+
     /* Nor these: colour, search page, quick jump and more */
     var extras = document.createElement('script');
     extras.src = BASE + '../extras.js';
@@ -810,7 +815,7 @@
     /* Browsers keep these files for 10 minutes. Ask for newer ones once the page is up, so that a change shows on the
        next reload. Unchanged files are not downloaded again. */
     setTimeout(function () {
-        ['../theme.css', '../title-page.js', '../poster-warm.js', '../extras.js', '../request.js', '../report.js', '../on-the-way.js', '../title-window.js', '../phone-bar.js', '../player.js', '../moves.js', '../kept.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
+        ['../theme.css', '../title-page.js', '../poster-warm.js', '../extras.js', '../request.js', '../report.js', '../invite.js', '../on-the-way.js', '../title-window.js', '../phone-bar.js', '../player.js', '../moves.js', '../kept.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
             fetch(new URL(file, BASE), { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ });
         });
     }, 5000);

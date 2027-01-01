@@ -37,6 +37,18 @@ public sealed class Settings : BasePluginConfiguration
 
     /// <summary>Whether somebody without an account there gets one with the first request.</summary>
     public bool SecondAccounts { get; set; }
+
+    /// <summary>How many friends everybody may have here. 0: nobody can invite, except administrators.</summary>
+    public int Invites { get; set; } = 3;
+
+    /// <summary>How long a link works.</summary>
+    public int InviteDays { get; set; } = 7;
+
+    /// <summary>What links start with. Empty: the address that the person uses who invites.</summary>
+    public string InviteAddress { get; set; } = string.Empty;
+
+    /// <summary>Whether people who were invited may invite too.</summary>
+    public bool InvitedInvite { get; set; }
 }
 
 /// <summary>Calls to the second Seerr. The key stays here; Seerr itself decides what the person who asks may do.</summary>

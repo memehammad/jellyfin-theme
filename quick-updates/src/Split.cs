@@ -181,11 +181,19 @@ public sealed class Split(IPluginManager plugins, IUserManager users, IQuickConn
     private bool Wants(Guid who) => who != Guid.Empty && Second.Settings.SecondFirst.Split('\n').Any(l => Guid.TryParse(l, out var id) && id == who) && SecondController.Seen(second, users, who).Count > 0;
 
     /// <summary>The address of the usual Seerr, as Jellyfin Enhanced has it now.</summary>
-    private string? Usual()
+    internal string? Usual()
+    {
+        var all = Theirs("JellyseerrUrls").Split(['\n', '\r', ','], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return all.Select(u => u.TrimEnd('/')).FirstOrDefault(u => Uri.TryCreate(u, UriKind.Absolute, out var a) && a.Scheme is "http" or "https");
+    }
+
+    /// <summary>Its key, for making accounts there.</summary>
+    internal string UsualKey() => Theirs("JellyseerrApiKey");
+
+    private string Theirs(string name)
     {
         var config = (plugins.GetPlugin(Enhanced)?.Instance as IHasPluginConfiguration)?.Configuration;
-        var all = (config?.GetType().GetProperty("JellyseerrUrls")?.GetValue(config) as string ?? string.Empty).Split(['\n', '\r', ','], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        return all.Select(u => u.TrimEnd('/')).FirstOrDefault(u => Uri.TryCreate(u, UriKind.Absolute, out var a) && a.Scheme is "http" or "https");
+        return config?.GetType().GetProperty(name)?.GetValue(config) as string ?? string.Empty;
     }
 }
 
