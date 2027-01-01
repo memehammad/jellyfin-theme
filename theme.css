@@ -4225,7 +4225,8 @@ html[data-jf-move]::view-transition-new(root) {
     }
 
     /* (The plugin's banner fades in from nothing each time: the whole page does that now) */
-    html[data-jf-move] #slides-container .slide.active {
+    html[data-jf-move] #slides-container .slide.active,
+    html[data-jf-move] #slides-container .slide.active :is(.logo-container, .info-container, .plot-container) {
         transition: none;
     }
 }
@@ -4874,6 +4875,33 @@ header .MuiTypography-h2,
 
 .slide .separator-icon {
     color: rgba(var(--text), .55) !important;
+}
+
+/* One title goes before the next one comes: both used to stand on top of each other for half a second */
+.slide :is(.logo-container, .info-container, .plot-container) {
+    opacity: 0;
+    transition: opacity .18s ease-in;
+}
+
+.slide.active :is(.logo-container, .info-container, .plot-container),
+.slide.jf-kept-slide:not(.jf-out) :is(.logo-container, .info-container, .plot-container) {
+    opacity: 1;
+    transition: opacity .4s ease-out .2s;
+}
+
+.slide.jf-kept-slide.jf-out :is(.logo-container, .info-container, .plot-container) {
+    opacity: 0;
+    transition: opacity .18s ease-in;
+}
+
+/* TVs: a plugin's button was half as large as the others, and channel names did not fit their tiles */
+.layout-tv .skinHeader #randomItemButton {
+    zoom: 1.45;
+}
+
+.layout-tv .channelCard .cardDefaultText,
+.layout-tv .squareCard .cardDefaultText {
+    font-size: 1.1em;
 }
 
 /* The Seerr button in the search field: in the middle, and off the rim */

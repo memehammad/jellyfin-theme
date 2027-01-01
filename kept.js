@@ -85,7 +85,7 @@
             if (!old.isConnected) return;
             var next = box.querySelector('.slide.active:not(.jf-kept-slide)');
             var art = next && next.querySelector('img.backdrop, .backdrop img, img');
-            if (next && (!art || art.complete) || Date.now() - t0 > 15e3) setTimeout(function () { old.remove(); }, 1100);
+            if (next && (!art || art.complete) || Date.now() - t0 > 15e3) { old.classList.add('jf-out'); setTimeout(function () { old.remove(); }, 1100); }
             else setTimeout(look, 150);
         }());
     }
