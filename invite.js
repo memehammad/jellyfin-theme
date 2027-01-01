@@ -16,6 +16,7 @@
     var EN = {
         name: 'Invite a friend', menu: 'Invites', mine: 'Your invites', hide: 'Hide this', hid: 'Hidden. You can still find it in your profile menu.', close: 'Close',
         left: '%s invites left', left1: '1 invite left', left0: 'No invites left', leftAll: 'Unlimited invites',
+        warm: 'Feel free to invite people you trust', warmer: 'Friends, family, anyone you trust. You don\u2019t need to ask first.',
         about: 'Your friend picks their own name and password. The link works once and expires after %s days.', about1: 'Your friend picks their own name and password. The link works once and expires after a day.',
         none: 'You get an invite back if you cancel a link or it expires.',
         second: 'Include %s titles', anime: 'Include anime', also: 'Includes %s.',
@@ -28,6 +29,7 @@
     var DE = {
         name: 'Freunde einladen', menu: 'Einladungen', mine: 'Deine Einladungen', hide: 'Ausblenden', hid: 'Ausgeblendet. Du findest es weiterhin in deinem Profilmen\u00fc.', close: 'Schlie\u00dfen',
         left: 'Noch %s Einladungen', left1: 'Noch 1 Einladung', left0: 'Keine Einladungen mehr', leftAll: 'Unbegrenzt viele Einladungen',
+        warm: 'Lad gern Leute ein, denen du vertraust', warmer: 'Freunde, Familie, alle, denen du vertraust. Du musst nicht vorher fragen.',
         about: 'Dein Kontakt w\u00e4hlt Name und Passwort selbst. Der Link gilt einmal und l\u00e4uft nach %s Tagen ab.', about1: 'Dein Kontakt w\u00e4hlt Name und Passwort selbst. Der Link gilt einmal und l\u00e4uft nach einem Tag ab.',
         none: 'Du bekommst eine Einladung zur\u00fcck, wenn du einen Link stornierst oder er abl\u00e4uft.',
         second: 'Mit Titeln auf %s', anime: 'Mit Anime', also: 'Enth\u00e4lt %s.',
@@ -220,6 +222,7 @@
         }
         function showMake() {
             var part = el('div', 'jf-invite-new');
+            if (mine.Left !== 0) part.appendChild(el('p', 'jf-invite-warm', t('warmer')));
             part.appendChild(el('p', 'jf-invite-note', mine.Left === 0 ? t('none') : mine.Days === 1 ? t('about1') : t('about', mine.Days)));
             if (mine.Left === 0) return part;
             /* (Only for what this person sees too) */
@@ -380,7 +383,7 @@
     /* The places: who is here with a letter, links that are out, then the free ones. Five at most, and one free one for administrators */
     function dress(box) {
         var here = mine.List.filter(function (i) { return i.Joined; }).map(function (i) { return i.Name; }), free = mine.Left < 0 ? 1 : mine.Left;
-        var out = sent(), links = out === 1 ? t('sent1') : t('sent', out), text = mine.Left > 0 || !out ? left() : links, state = JSON.stringify([here, out, free, text]);
+        var out = sent(), links = out === 1 ? t('sent1') : t('sent', out), text = mine.Left !== 0 ? t('warm') : links, state = JSON.stringify([here, out, free, text]);
         if (box.dataset.state === state) return;
         box.dataset.state = state;
         var seats = box.querySelector('.jf-invite-seats');
@@ -392,6 +395,8 @@
         for (var k = 0; k < free; k++) seats.appendChild(el('i')).appendChild(icon('add'));
         box.querySelector('b').textContent = t(mine.Left === 0 ? 'mine' : 'name');
         box.querySelector('small').textContent = text;
+        /* (The free places are only drawn, so they are said here) */
+        box.querySelector('.jf-invite-open').setAttribute('aria-label', t(mine.Left === 0 ? 'mine' : 'name') + '. ' + text + (mine.Left !== 0 ? '. ' + left() : ''));
     }
     /* Somebody who has just made an account is shown around, once: guide.js, which nobody else loads */
     var guided = '';
