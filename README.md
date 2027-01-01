@@ -15,6 +15,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `request.js` | A button in the bar to request films and shows, see below. Loaded by `glass/glass.js` |
 | `report.js` | "Report a problem" on the page of a film or episode: fixes damaged files and wrong languages, see below. Needs the add-on in `quick-updates`, version 1.3. Loaded by `glass/glass.js` |
 | `invite.js` | "Invite a friend" on the home page, and "Invites" in the menu behind your picture, see below. Needs the add-on in `quick-updates`, version 1.5. Loaded by `glass/glass.js` |
+| `seerr.js` | Talks to Seerr for the three files around it, and is the page of a title that is not there yet, see below. Loaded by `glass/glass.js` |
 | `on-the-way.js` | Requested titles fill up while they download, see below. Loaded by `glass/glass.js` |
 | `title-window.js` | The window of a title that is not there yet looks like its page, and becomes it, see below. Loaded by `glass/glass.js` |
 | `moonfin/coral_night.theme.json` | The same colours for the Moonfin apps (TV, phone), see below |
@@ -166,8 +167,18 @@ The window stays open after a request, for more. A bar at its bottom (on TVs bes
 poster flies in, and it says which library the title is in and how far its download is. "Show" closes the window and goes to the
 new posters, which light up for a moment: on the page that is open, or else on the home page.
 
-It needs the Jellyfin Enhanced plugin with its Seerr part switched on, and nothing shows without it. The plugin talks to
-Seerr on the server, so no address or key of Seerr's is in this repository. Users have to exist in Seerr: "Auto import
+`seerr.js` asks Seerr through the Backstage add-on below (from version 1.5.7), on the server, so no address or key of Seerr's is in
+this repository or in a browser. Address and key are the ones entered in Jellyfin Enhanced, whose Seerr part has to be switched on.
+The add-on remembers them, so the window goes on if an update of that plugin changes or removes its own. Everybody asks as
+themselves, with Seerr's rights, limits and approvals, and with Jellyfin's age and tag limits.
+
+Without the add-on, or with an older one, the window and the page of a title run on Jellyfin Enhanced's own code, as they did before. To
+compare the two in one browser, enter `localStorage.jfSeerrOld = '1'` in its console, and `delete localStorage.jfSeerrOld` to go back.
+One thing only the old way does: Jellyfin Enhanced's "Spoiler Guard" switches itself on for requested shows.
+
+Seerr's posters show first. The one the library's own provider has (such as Better Posters) fades in over each as soon as it is there.
+
+Users have to exist in Seerr: "Auto import
 Jellyfin users to Seerr" in the plugin's Seerr settings does that by itself.
 
 ### On the way
@@ -179,7 +190,7 @@ page, and in the Movies and Shows libraries where they will stand later (sorted 
   the search has ended without a result, the light stops and it says "Not found yet": both take a later release by themselves. The
   add-on reads this from Sonarr and Radarr, which also say when a film is not out yet. Without it two minutes are waited. Then the poster fills up with its colours while it downloads and says how long it still takes.
 - Once Jellyfin has the title, its own poster loads underneath and ours fades away from it.
-- The title's own window (Jellyfin Enhanced's) looks like Jellyfin's page of a title: same picture, colour, logo and places
+- The title's own window (`seerr.js`, or Jellyfin Enhanced's) looks like Jellyfin's page of a title: same picture, colour, logo and places
   (`title-window.js`). Its button fills up the same way and turns into Play. Once Jellyfin has the title with its picture and
   text, the real page loads behind and the window fades into it. Somebody who reads further down is left alone until they are
   back at the top. Back leads to where the window was opened, also to the search in the Request window. The logo comes from
@@ -203,7 +214,7 @@ In Jellyfin: Dashboard > Plugins > Repositories (or Catalog > the gear), add
 Until version 1.5.3 it was called Quick Updates. Its addresses and files still are, so nothing has to be entered again.
 For quick updates there is nothing to set: it uses every Sonarr and Radarr that is entered in Jellyfin Enhanced, and no key leaves the server.
 An update of Jellyfin Enhanced can't cut it off (from version 1.5.4): it keeps the last settings it could read there, and uses them while that plugin is
-missing, turned off or changed. The add-on's page in the dashboard says so then. The Request window in the theme does need the plugin itself.
+missing, turned off or changed. The add-on's page in the dashboard says so then. The Request window uses them as well (from version 1.5.7).
 
 - While somebody has a page open that waits for a title, it presses the "Refresh" of Sonarr's and Radarr's queue whenever a
   page asks: every 2 seconds after a request, every 3 while it downloads, slowly less often (8 at most), and more often again
