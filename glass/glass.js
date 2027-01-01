@@ -22,6 +22,7 @@
         'report.js',          // "Something's wrong" on the pages of films and episodes
         'invite.js',          // "Invite a friend"
         'picks.js',           // a few films for the week, on the home page
+        'whats-new.js',       // says once what has changed
         'extras.js',          // colour, search page, quick jump and more
         'phone-bar.js',       // the floating bar at the bottom of phones
         'player.js',          // the video player

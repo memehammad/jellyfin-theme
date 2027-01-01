@@ -18,6 +18,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `invite.js` | "Invite a friend" on the home page, and "Invites" in the menu behind your picture, see below. Needs the add-on in `quick-updates`, version 1.5. Loaded by `glass/glass.js` |
 | `seerr.js` | Talks to Seerr for the three files around it, and is the page of a title that is not there yet, see below. Loaded by `glass/glass.js` |
 | `on-the-way.js` | Requested titles fill up while they download, see below. Loaded by `glass/glass.js` |
+| `whats-new.js` | A short message about what is new, shown once to each person. Its sentences, and the day after which it stops, are at the top of the file. Loaded by `glass/glass.js` |
 | `picks.js` | "This week's picks" on the home page: a few films from a list that somebody made by hand, new every Friday, see below. Needs the add-on in `quick-updates`, version 1.5.8. Loaded by `glass/glass.js` |
 | `arrived.js` | Says once that something you asked for can be watched, with a Play button. Loaded by `glass/glass.js` |
 | `search-more.js` | The search page also finds what can be requested. Loaded by `glass/glass.js` |
