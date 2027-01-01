@@ -3,7 +3,7 @@
    A button in the bar, beside the search, opens a panel that searches Seerr, shows what is popular there, and lists your own requests.
    Everything goes through the Jellyfin Enhanced plugin, which talks to Seerr on the server: no address and no key of
    Seerr's is in here. Without that plugin, or with its Seerr part switched off, nothing shows.
-   Loaded by glass/glass.js. Works without the glass. From elsewhere: jfRequest.open('typed text')
+   Loaded by glass/glass.js. From elsewhere: jfRequest.open('typed text')
    ===================================================================================================================== */
 (function () {
     'use strict';
@@ -69,7 +69,7 @@
     /* Large, with its words, on the home page (jf-request-new). Everywhere else a small plus. On phones it also becomes the plus
        once the page is scrolled, and opens up again at the top: that is in theme.css. Visits are kept in this browser for each
        account, for the hint */
-    var visit = '', shone = false;
+    var visit = '', shone = false, times = 0;
     function visits() {
         var key = 'jfRequestKnown.' + window.ApiClient.getCurrentUserId(), n = 1;
         try { localStorage.setItem(key, n = (+localStorage.getItem(key) || 0) + 1); } catch (e) { return 0; }
@@ -142,17 +142,23 @@
         /* One visit: the home page seen since Jellyfin was opened */
         if (at && home && visit !== user) {
             visit = user;
-            if (visits() === 1 && at.kind === 'top') setTimeout(function () { hint(there); }, 1400);
+            times = visits();
+            if (times === 1 && at.kind === 'top') setTimeout(function () { hint(there); }, 1400);
         }
         if (there && at.kind === 'tab') { var tab = at.box.querySelector('.emby-tab-button'); if (tab) there.style.fontSize = getComputedStyle(tab).fontSize; }
         /* On phones it lies above the bar, and becomes the plus. On TVs, where the page starts further down, they stand
            below the first row: a remote starts on the first thing there is */
         var words = document.querySelector('.jf-request-first'), want = at && at.kind !== 'top' && home;
+        /* After three visits it is known where requests are. On phones the place then goes to what was being watched
+           (phone-bar.js says whether there is anything); with nothing to go on with, the button stays */
+        var known = want && at.kind === 'dock' && times > 3, next = root.dataset.jfNext;
+        root.classList.toggle('jf-go-on', !!known && next === 'yes');
+        if (known && next !== 'no') want = false;
         var rows = want && at.kind === 'tab' && home.querySelector('.homeSectionsContainer'), first = rows && rows.querySelector(':scope > :not(.jf-request-first):not(.hide)');
         /* (Without rows, as when the library did not answer, there is no place for it: it would lie across the tabs) */
         if (want && at.kind === 'tab' && !first) want = false;
         if (want && !words) {
-            words = el('button', 'jf-request-first jf-off jf-window-copy');
+            words = el('button', 'jf-request-first jf-off jf-still');
             if (!shone) words.classList.add('jf-shine');
             var face = words.appendChild(el('span', 'jf-request-face'));
             face.appendChild(icon('add'));
@@ -162,7 +168,7 @@
             measure(words);
             if (document.fonts) document.fonts.ready.then(function () { if (words.isConnected) measure(words); });
             /* The page comes first, then this */
-            setTimeout(function () { measure(words); words.getBoundingClientRect(); words.classList.remove('jf-off', 'jf-window-copy'); }, rows ? 50 : shone ? 250 : 700);
+            setTimeout(function () { measure(words); words.getBoundingClientRect(); words.classList.remove('jf-off', 'jf-still'); }, rows ? 50 : shone ? 250 : 700);
             shone = true;
         }
         else if (want) measure(words);
@@ -836,6 +842,7 @@
     }
     new MutationObserver(look).observe(document.body, { childList: true, subtree: true });
     document.addEventListener('viewshow', look);
+    window.addEventListener('jf-next', look);
     look();
     /* The plugin can be ready after the page has settled */
     var tries = 0, early = setInterval(function () { if (++tries > 40 || plugin()) clearInterval(early); look(); }, 500);

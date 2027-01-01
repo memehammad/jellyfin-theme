@@ -4,7 +4,7 @@
    The browser does the picture work (View Transitions). It photographs the screen just before the change, so a click
    on a link, and the way back, wait for that one frame. Browsers that can't do it change pages as before.
    It never holds the old page longer than HOLD (and for posters no longer than PICTURES): a slow server shows the new page while it still fills.
-   Looks are in theme.css ("FROM PAGE TO PAGE"). Loaded by glass/glass.js. Works without the glass.
+   Looks are in theme.css ("FROM PAGE TO PAGE"). Loaded by glass/glass.js.
    ===================================================================================================================== */
 (function () {
     'use strict';

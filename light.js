@@ -1,6 +1,6 @@
 /* =====================================================================================================================
    LIGHT for Jellyfin (off by default): one light that goes where you go, and shows when Jellyfin is busy.
-   "Light" in the user settings menu turns it on and off, for that browser only. It works with and without the glass.
+   "Light" in the user settings menu turns it on and off, for that browser only.
 
    It is always the outline of one thing, a rounded box of light, and it moves from one thing to the next:
      browsing   behind the poster under the mouse, or in focus with a remote
@@ -17,12 +17,9 @@
     if (window.__jfLight) return;
 
     var KEY = 'jfThemeLight';
-    var SRC = document.currentScript && document.currentScript.src;
     var root = document.documentElement;
     var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
     var PLAY = '.slide .btnPlay, .mainDetailButtons > .btnPlay, .card [data-action="play"], .card [data-action="resume"], .btnResume';
-    /* glass that lies on the page itself, so that it can bend the light (on the banner it only sees the banner's picture) */
-    var GLASS = '.mainDetailButtons > .jf-glass-round, .mainDetailButtons > .jf-glass-main';
     var FIELD = '.searchfields-txtSearch, .searchFields input, #searchPage input';
 
     var style = document.createElement('style');
@@ -69,7 +66,6 @@
     var canvas = document.createElement('canvas');
     canvas.className = 'jf-light';
     canvas.setAttribute('aria-hidden', 'true');
-    /* (kept, because the glass takes its picture of the page at a time of its own) */
     var gl = null;
     var U = {}, ready = false;
     function build() {
@@ -89,7 +85,7 @@
     }
     function prepare() {
         if (ready) return true;
-        gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
+        gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
         try { if (gl) { build(); ready = true; } } catch (e) { console.warn('Light:', e); }
         return ready;
     }
@@ -107,7 +103,7 @@
     AXES.forEach(function (k) { head[k] = spring(0, 210, 25); tail[k] = spring(0, 95, 19); });
     var amount = spring(0, 60, 15), outside = spring(50, 90, 19), inside = spring(1, 60, 15), grain = spring(0, 50, 14);
     var colours = [[.93, .6, .63], [.75, .45, .8], [.4, .5, .9]], target = colours;
-    var enabled = false, time = 0, last = 0, raf = 0, mode = 'off', followed = null, frameHook = null, frames = 0, still = 0;
+    var enabled = false, time = 0, last = 0, raf = 0, mode = 'off', followed = null, frameHook = null, still = 0;
 
     function boxOf(el) {
         var r = el.getBoundingClientRect(), round = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 12;
@@ -154,8 +150,6 @@
         });
         gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
         gl.scissor(Math.floor(x0 * ratio), Math.floor(H - y1 * ratio), Math.max(0, Math.ceil((x1 - x0) * ratio)), Math.max(0, Math.ceil((y1 - y0) * ratio)));
-        /* the glass looks again at what is behind it, less often once the light has arrived */
-        if (mode === 'card' && frames++ % (moves ? 2 : 8) === 0) document.querySelectorAll('.itemDetailPage:not(.hide) .mainDetailButtons > [data-glass-host]').forEach(function (g) { g.dispatchEvent(new Event('glass-measure')); });
         /* stars while it is on its way */
         var speed = Math.min(1, Math.hypot(head.x.v, head.y.v, head.w.v) / 900);
         gl.uniform2f(U.size, innerWidth, innerHeight); gl.uniform1f(U.dpr, ratio); gl.uniform1f(U.t, time);
@@ -253,15 +247,14 @@
         if (mode === 'off' || amount.x < .05) { go(boxOf(face), true); target.forEach(function (c, i) { colours[i] = c.slice(); }); }
         mode = 'card'; followed = face;
         take(card);
-        var glass = card.matches(GLASS);
-        look(glass ? { amount: .8, outside: 20, inside: 14, grain: 0 } : { amount: .78, outside: 54, inside: 40, grain: 0 });
+        look({ amount: .78, outside: 54, inside: 40, grain: 0 });
         /* it has arrived: it steps back */
-        resting = setTimeout(function () { if (mode === 'card') look(glass ? { amount: .62, outside: 16, inside: 14, grain: 0 } : { amount: .5, outside: 44, inside: 40, grain: 0 }); }, 1100);
+        resting = setTimeout(function () { if (mode === 'card') look({ amount: .5, outside: 44, inside: 40, grain: 0 }); }, 1100);
     }
     function thing(el) {
         if (!el.closest) return null;
         var card = el.closest('.card');
-        return card ? (card.querySelector('.cardScalable') ? card : null) : el.closest(GLASS);
+        return card && card.querySelector('.cardScalable') ? card : null;
     }
     function off(ms) {
         clearTimeout(leaving);
@@ -404,7 +397,6 @@
         var yes = chosen() && prepare();
         if (yes === enabled) return;
         enabled = yes;
-        /* (The experimental glass leaves Play to the light while it is on) */
         root.classList.toggle('jf-light-on', enabled);
         if (enabled) return;
         [leaving, resting, answered, stalled].forEach(clearTimeout);
@@ -446,9 +438,6 @@
     document.addEventListener('viewshow', soon);
     window.addEventListener('hashchange', soon);
     soon();
-
-    /* Browsers keep this file for 10 minutes. Ask for a newer one once the page is up, so that a change shows on the next reload. */
-    if (SRC) setTimeout(function () { fetch(SRC, { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ }); }, 5000);
 
     window.__jfLight = { state: function () { return { on: enabled, mode: mode, amount: amount.x, box: AXES.map(function (k) { return Math.round(head[k].x); }), drawing: !!raf }; } };
 })();

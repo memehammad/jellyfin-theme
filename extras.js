@@ -11,7 +11,7 @@
    9. Outlines of posters while a library loads
    10. Home page: says so when the library does not answer, and why, instead of staying empty
    11. TV apps: keep the TV layout when a plugin saves another one
-   Loaded by glass/glass.js. Works without the glass.
+   Loaded by glass/glass.js.
    ===================================================================================================================== */
 (function () {
     'use strict';
@@ -432,6 +432,7 @@
             if (outlines) {
                 var old = outlines;
                 outlines = null;
+                document.documentElement.classList.remove('jf-outlined');
                 old.classList.add('jf-gone');
                 setTimeout(function () { old.remove(); }, 200);
             }
@@ -452,6 +453,7 @@
         var bar = document.querySelector('header.MuiAppBar-root');
         outlines.style.top = (bar ? bar.getBoundingClientRect().bottom : 60) + 'px';
         document.body.appendChild(outlines);
+        document.documentElement.classList.add('jf-outlined');
         setTimeout(function () { if (outlines && !waiting()) outline(); }, 4000);
     }
 

@@ -4225,7 +4225,8 @@ html[data-jf-move]::view-transition-new(root) {
     }
 
     /* (The plugin's banner fades in from nothing each time: the whole page does that now) */
-    html[data-jf-move] #slides-container .slide.active {
+    html[data-jf-move] #slides-container .slide.active,
+    html[data-jf-move] #slides-container .slide.active :is(.logo-container, .info-container, .plot-container) {
         transition: none;
     }
 }
@@ -4245,7 +4246,10 @@ html[data-jf-move]::view-transition-new(root) {
     transition-property: opacity, transform, translate, background-color, visibility;
 }
 
-html:has(.videoPlayerContainer-onTop) :is(header.MuiAppBar-root:not(.videoOsd-appBar), .jf-dock-bar) {
+/* (The player stands first in the body. No html:has() here or anywhere: with it the browser looks at the whole page anew
+   at every small change, and phones freeze.) */
+.videoPlayerContainer-onTop ~ .jf-dock-bar,
+.videoPlayerContainer-onTop ~ #reactRoot header.MuiAppBar-root:not(.videoOsd-appBar) {
     opacity: 0;
     transition: opacity .25s;
 }
@@ -4452,13 +4456,67 @@ html:not(.jf-dock-folded) .jf-nowhere .jf-dock-tab.jf-on {
     }
 }
 
-.jf-dock-resume:active {
-    background: rgb(52, 52, 72);
+/* At the top of the home page it stands above the bar, as wide as that, and moves down into the folded bar with the first
+   scroll. (jf-go-on, from request.js: once the large request button has been there for a few visits) */
+html.jf-go-on .jf-dock-resume {
+    transition: opacity .2s, transform .46s cubic-bezier(.3, .9, .25, 1), width .46s cubic-bezier(.3, .9, .25, 1), visibility 0s .2s;
 }
 
-html.jf-glass .jf-dock-resume {
-    -webkit-backdrop-filter: blur(16px) saturate(1.6);
-    backdrop-filter: blur(16px) saturate(1.6);
+html.jf-go-on.jf-dock-more:not(.jf-dock-folded, .jf-dock-down) .jf-dock-bar:not(.jf-sheet-open) .jf-dock-resume {
+    width: 100%;
+    opacity: 1;
+    visibility: visible;
+    transform: translate(calc(-1 * var(--dock-h) - 8px), calc(-1 * var(--dock-h) - 10px));
+    transition: opacity .25s, transform .46s cubic-bezier(.3, .9, .25, 1), width .46s cubic-bezier(.3, .9, .25, 1), visibility 0s;
+    pointer-events: auto;
+}
+
+html.jf-go-on.jf-dock-folded.jf-dock-more .jf-dock-resume {
+    transition: opacity .2s, transform .46s cubic-bezier(.3, .9, .25, 1), width .46s cubic-bezier(.3, .9, .25, 1), visibility 0s;
+}
+
+/* There its arrow is a button at the end. Folded, it is back on the picture: it fades in at either place */
+html.jf-go-on.jf-dock-more:not(.jf-dock-folded, .jf-dock-down) .jf-dock-resume > .material-icons {
+    position: absolute;
+    right: 7px;
+    left: auto;
+    width: calc(var(--dock-h) - 14px);
+    height: calc(var(--dock-h) - 14px);
+    border-radius: 50%;
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+    line-height: calc(var(--dock-h) - 14px);
+    text-align: center;
+    text-shadow: none;
+    animation: jf-go-on-top .32s .1s backwards;
+}
+
+html.jf-go-on.jf-dock-folded .jf-dock-resume > .material-icons {
+    animation: jf-go-on-bar .32s .1s backwards;
+}
+
+@keyframes jf-go-on-top {
+    from { opacity: 0; transform: scale(.6); }
+}
+
+@keyframes jf-go-on-bar {
+    from { opacity: 0; transform: scale(.6); }
+}
+
+html.jf-go-on.jf-dock-more:not(.jf-dock-folded, .jf-dock-down) .jf-dock-resume > i {
+    box-shadow: none;
+}
+
+html.jf-go-on.jf-dock-more:not(.jf-dock-folded, .jf-dock-down) .jf-dock-resume > .jf-dock-what {
+    margin-right: calc(var(--dock-h) - 8px);
+}
+
+html.jf-go-on.jf-dock-more:not(.jf-dock-folded, .jf-dock-down) .jf-dock-resume > em {
+    right: calc(var(--dock-h) + 6px);
+}
+
+.jf-dock-resume:active {
+    background: rgb(52, 52, 72);
 }
 
 /* #####################################################################################################################
@@ -4511,7 +4569,7 @@ html.jf-glass .jf-dock-resume {
 }
 
 /* (The outlines say it already) */
-body:has(> .jf-waiting) > .docspinner {
+html.jf-outlined .docspinner {
     display: none !important;
 }
 
@@ -4663,7 +4721,9 @@ body:has(> .jf-waiting) > .docspinner {
 @media (prefers-reduced-motion: reduce) {
     .jf-skip > i,
     .jf-waiting *,
-    .jf-dock-resume {
+    .jf-dock-resume,
+    html[class] .jf-dock-bar .jf-dock-resume,
+    html[class] .jf-dock-bar .jf-dock-resume > .material-icons {
         animation: none !important;
         transition: none !important;
     }
@@ -4860,6 +4920,96 @@ header .MuiTypography-h2,
 .userPreferencesPage h2.MuiTypography-root {
     font-weight: 600;
     letter-spacing: -.01em;
+}
+
+/* #####################################################################################################################
+   SMALL REPAIRS, THIRD ROUND  (plugins' parts that did not fit in)
+   ##################################################################################################################### */
+/* The banner had two more fonts, and dots in a colour of its own */
+.slide :is(.misc-info, .star-rating-container, .date, .age-rating, .runTime, .genre, .play-button, .play-text) {
+    font-family: inherit !important;
+}
+
+.slide .play-text {
+    font-weight: 600;
+}
+
+.slide .separator-icon {
+    color: rgba(var(--text), .55) !important;
+}
+
+/* One title goes before the next one comes: both used to stand on top of each other for half a second */
+.slide :is(.logo-container, .info-container, .plot-container) {
+    opacity: 0;
+    transition: opacity .18s ease-in;
+}
+
+.slide.active :is(.logo-container, .info-container, .plot-container),
+.slide.jf-kept-slide:not(.jf-out) :is(.logo-container, .info-container, .plot-container) {
+    opacity: 1;
+    transition: opacity .4s ease-out .2s;
+}
+
+.slide.jf-kept-slide.jf-out :is(.logo-container, .info-container, .plot-container) {
+    opacity: 0;
+    transition: opacity .18s ease-in;
+}
+
+/* TVs: a plugin's button was half as large as the others, and channel names did not fit their tiles */
+.layout-tv .skinHeader #randomItemButton {
+    zoom: 1.45;
+}
+
+.layout-tv .channelCard .cardDefaultText,
+.layout-tv .squareCard .cardDefaultText {
+    font-size: 1.1em;
+}
+
+/* The Seerr button in the search field: in the middle, and off the rim */
+#searchPage #jellyseerr-search-icon {
+    top: 0 !important;
+    right: 16px !important;
+    bottom: 0;
+    width: 24px !important;
+    height: 24px !important;
+    margin: auto 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+}
+
+/* A person's films on phones: three in a row, as in a library */
+@media (max-width: 599px) {
+    .layout-mobile #itemDetailPage#itemDetailPage .itemsContainer.vertical-wrap {
+        --poster: calc(100% / 3);
+        padding-right: 0;
+    }
+
+    /* (Holding a poster opens the same menu) */
+    .layout-mobile #itemDetailPage .itemsContainer.vertical-wrap .cardOverlayButton-br.cardOverlayButton-br {
+        display: none;
+    }
+}
+
+/* Nobody rated it yet: says what the button does, instead of a dash */
+.cr-detail-rate-btn > .crb-null {
+    font-size: 0;
+}
+
+.cr-detail-rate-btn > .crb-null::after {
+    content: "Rate";
+    font-size: .8rem;
+}
+
+html:lang(de) .cr-detail-rate-btn > .crb-null::after {
+    content: "Bewerten";
+}
+
+/* No picture yet: as in the top bar, not a large white figure */
+#userProfilePage #image[style*="avatar.png"],
+.page .imagePlaceHolder > #image[style*="avatar.png"] {
+    background-color: rgb(var(--accent));
+    background-position: center 62% !important;
+    background-size: 62% !important;
 }
 
 /* #####################################################################################################################
@@ -6369,17 +6519,6 @@ html.jf-dock-music {
     --dock-room: calc(2 * var(--dock-h) + var(--dock-bottom) + 44px);
 }
 
-/* With the glass switched on: frosted, with a lit edge */
-html.jf-glass.jf-dock {
-    --dock-ground: rgba(24, 24, 37, .5);
-}
-
-html.jf-glass.jf-dock :is(.jf-dock-tabs, .jf-dock-search, .jf-request-nav, .appfooter > .nowPlayingBar) {
-    -webkit-backdrop-filter: blur(16px) saturate(1.6) !important;
-    backdrop-filter: blur(16px) saturate(1.6) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .12), 0 6px 24px rgba(0, 0, 0, .35) !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
     .jf-dock-bar,
     .jf-dock-bar *,
@@ -7021,8 +7160,7 @@ html.jf-title:not(.layout-mobile) .backdropImage::after {
 }
 
 /* (Two veils in the page's colour. A mask would do the same, but costs a layer of its own while the picture fades.
-   They are an element of their own, from title-page.js, because the liquid glass does not see a ::before or ::after
-   and would mirror the bare picture.) */
+   They are an element of their own, from title-page.js.) */
 .jf-veil {
     display: none;
 }
@@ -8058,7 +8196,7 @@ html.jf-title[data-jf-picture="portrait"].layout-mobile #itemDetailPage .itemBac
     color: inherit;
 }
 
-.layout-tv #itemDetailPage .mainDetailButtons > .detailButton:not(.jf-glass-round, .jf-glass-main):focus {
+.layout-tv #itemDetailPage .mainDetailButtons > .detailButton.detailButton:focus {
     background-color: rgb(var(--accent)) !important;
     box-shadow: 0 0 0 .18em rgb(var(--jf-ground)), 0 0 0 .38em rgb(var(--accent));
 }
@@ -8774,8 +8912,9 @@ html.jf-dock.jf-request-has {
     --dock-tabs: calc(var(--dock-w) - 2 * var(--dock-h) - 16px);
 }
 
-html.jf-dock.jf-request-has:not(.jf-dock-folded, .jf-dock-down, .jf-dock-music):has(.jf-request-first:not(.jf-off)):not(:has(.jf-sheet-open)) {
+html.jf-dock.jf-request-has:not(.jf-dock-folded, .jf-dock-down, .jf-dock-music) .jf-dock-bar:not(.jf-sheet-open):has(> .jf-request-first:not(.jf-off)) {
     --dock-tabs: calc(var(--dock-w) - var(--dock-h) - 8px);
+    --dock-tab: calc((var(--dock-tabs) - 8px) / 3);
 }
 
 .jf-request-nav.jf-dock {
@@ -9416,7 +9555,7 @@ html.jf-request-lock body {
 }
 
 /* Jellyfin Enhanced's messages come above it */
-html:not(.layout-tv):has(.jf-request-tray.jf-on) .jellyfin-enhanced-toast {
+html:not(.layout-tv) .jf-request-has-tray ~ .jellyfin-enhanced-toast {
     bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
