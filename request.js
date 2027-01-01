@@ -257,13 +257,13 @@
                     var theirs = r[1].filter(function (v) { return wanted.indexOf((v.Name || '').toLowerCase()) >= 0; });
                     var mine = theirs.filter(function (v) { return may.EnableAllFolders || (may.EnabledFolders || []).some(function (f) { return f.replace(/-/g, '') === (v.ItemId || '').replace(/-/g, ''); }); });
                     var address = /^https?:\/\/./i.test((r[0].SecondUrl || '').trim()), key = !!(r[0].SecondKey || '').trim();
-                    return !address && !key ? name + ' requests aren’t set up yet. Quick Updates needs the address and key of the ' + name + ' Seerr.'
-                        : !address ? name + ' requests are off: the address in Quick Updates is missing or doesn’t start with http://.'
-                        : !key ? name + ' requests are off: the key in Quick Updates is missing.'
-                        : !theirs.length ? name + ' requests are off: no ' + name + ' library is ticked in Quick Updates.'
+                    return !address && !key ? name + ' requests aren’t set up yet. Backstage needs the address and key of the ' + name + ' Seerr.'
+                        : !address ? name + ' requests are off: the address in Backstage is missing or doesn’t start with http://.'
+                        : !key ? name + ' requests are off: the key in Backstage is missing.'
+                        : !theirs.length ? name + ' requests are off: no ' + name + ' library is ticked in Backstage.'
                         : !mine.length ? name + ' requests are off for you: your account can’t see ' + theirs.map(function (v) { return v.Name; }).join(' or ') + '.'
                         : may.MaxParentalRating != null || (may.BlockedTags || []).length || (may.AllowedTags || []).length ? name + ' requests are off for you: your Jellyfin account has an age limit or blocked or allowed tags.'
-                        : name + ' requests are set up, but Quick Updates didn’t answer. Reload the page.';
+                        : name + ' requests are set up, but Backstage didn’t answer. Reload the page.';
                 });
             }).then(function (text) {
                 if (!text || panel !== me) return;

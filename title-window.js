@@ -52,8 +52,9 @@
                 return best ? IMAGES + 'w500' + best.file_path.replace(/svg$/, 'png') : '';
             }, function () { return ''; });
         }
-        var name = (two ? logo('de').then(function (l) { return l || logo('en'); }) : logo('en')).then(function (l) { return l ? load(l).then(function () { return l; }, function () { return ''; }) : ''; });
-        return (extras[k] = { known: known, logo: name });
+        var way = window.jfOnTheWay, look = way && way.look ? way.look(type, id, two) : Promise.resolve(null);
+        var name = look.then(function (l) { return (l && l.Logo) || (two ? logo('de').then(function (l) { return l || logo('en'); }) : logo('en')); }).then(function (l) { return l ? load(l).then(function () { return l; }, function () { return ''; }) : ''; });
+        return (extras[k] = { known: known, logo: name, look: look });
     }
     function fact(box, name, value) {
         value = (value || '').trim();
@@ -111,14 +112,28 @@
         }, 4000);
 
         var two = root.classList.contains('jf-request-two'), extra = more(type, id, two);
-        if (!busy) extra.known.then(function (d) {
+        /* For the other language's library: in its words, as on its page later */
+        if (two) extra.look.then(function (l) {
+            var title = modal.querySelector('.title'), p = modal.querySelector('.overview-section p'), line = modal.querySelector('.tagline');
+            if (!l || !l.Name || !meta.isConnected) return;
+            if (l.Name && title && title.firstChild && title.firstChild.nodeType === 3) title.firstChild.nodeValue = l.Name + ' ';
+            /* (Under a name of its own Jellyfin has the original one) */
+            extra.known.then(function (d) {
+                var first = d.originalTitle || d.originalName, row = modal.querySelector('.title-row');
+                if (l.Name && first && first !== l.Name && row && !row.parentNode.querySelector('.jf-original')) row.after(el('div', 'jf-original', first));
+            });
+            if (l.Overview && p) { p.textContent = l.Overview; p.classList.remove('jf-short'); if (p.nextElementSibling) p.nextElementSibling.remove(); shorten(modal); }
+            if (line) { line.textContent = l.Tagline || ''; line.hidden = !l.Tagline; }
+        });
+        if (!busy) Promise.all([extra.known, two ? extra.look : null]).then(function (r) {
+            var d = r[0], own = (r[1] && r[1].Genres) || [];
             if (!meta.isConnected || facts.firstChild) return;
             modal.querySelectorAll('.crew-item, .creators').forEach(function (c) { fact(facts, words(c.querySelector('h4')), words(c.querySelector('p'))); });
             var made = (d.productionCompanies || []).map(function (c) { return c.name; }).filter(Boolean), english = (root.lang || 'en').slice(0, 2) === 'en';
             fact(facts, english && made.length > 1 ? 'Studios' : 'Studio', made.slice(0, 3).join(', '));
-            fact(facts, english && (d.genres || []).length > 1 ? 'Genres' : 'Genre', (d.genres || []).map(function (g) { return g.name; }).join(', '));
+            fact(facts, english && (own.length || (d.genres || []).length) > 1 ? 'Genres' : 'Genre', own.length ? own.join(', ') : (d.genres || []).map(function (g) { return g.name; }).join(', '));
             asker(modal, facts);
-            alike(modal, type, d, two);
+            alike(modal, type, d, two, own);
             /* (A German copy has the German age rating on its page) */
             var fsk = two && ((d.releases && d.releases.results) || []).filter(function (r) { return r.iso_3166_1 === 'DE'; }).map(function (r) { return (r.release_dates || []).map(function (x) { return x.certification; }).filter(Boolean)[0]; })[0];
             if (fsk && /^\d+$/.test(fsk)) {
@@ -184,9 +199,9 @@
     /* "More Like This": what the library has with the most genres in common. Seerr's names for them are English or the
        server's language, the library's are those of its own language */
     var GERMAN = { Adventure: 'Abenteuer', Comedy: 'Komödie', Crime: 'Krimi', Documentary: 'Dokumentarfilm', Family: 'Familie', History: 'Historie', Music: 'Musik', Romance: 'Liebesfilm', War: 'Kriegsfilm', 'TV Movie': 'TV-Film' };
-    function alike(modal, type, d, two) {
+    function alike(modal, type, d, two, own) {
         var a = window.ApiClient, me = a.getCurrentUserId(), names = (d.genres || []).map(function (g) { return g.name; }), way = window.jfOnTheWay;
-        names = names.concat(names.map(function (n) { return GERMAN[n]; }).filter(Boolean));
+        names = names.concat(names.map(function (n) { return GERMAN[n]; }).filter(Boolean), own);
         if (!names.length || modal.querySelector('.jf-alike')) return;
         var theirs = way ? way.other().then(function (o) { return (o && o.Libraries) || []; }, function () { return []; }) : Promise.resolve([]);
         Promise.all([a.getUserViews({}, me), theirs]).then(function (r) {

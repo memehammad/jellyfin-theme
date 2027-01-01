@@ -182,8 +182,9 @@ page, and in the Movies and Shows libraries where they will stand later (sorted 
 - The title's own window (Jellyfin Enhanced's) looks like Jellyfin's page of a title: same picture, colour, logo and places
   (`title-window.js`). Its button fills up the same way and turns into Play. Once Jellyfin has the title with its picture and
   text, the real page loads behind and the window fades into it. Somebody who reads further down is left alone until they are
-  back at the top. Back leads to where the window was opened, also to the search in the Request window. The logo needs a TMDB
-  key in Jellyfin Enhanced; without one the name stands there in letters. Sizes are written in theme.css twice, in "TITLE PAGES"
+  back at the top. Back leads to where the window was opened, also to the search in the Request window. The logo comes from
+  the add-on (1.5.5) or, with a TMDB key there, from Jellyfin Enhanced; otherwise the name stands there in letters. Jellyfin's
+  bars stay above it, and what is pressed there closes it first. Sizes are written in theme.css twice, in "TITLE PAGES"
   and "A TITLE'S WINDOW": what changes in one has to change in the other.
 - A show that is partly there keeps its
   own poster with a small mark, and has the button on its page.
@@ -209,6 +210,9 @@ missing, turned off or changed. The add-on's page in the dashboard says so then.
   near the end. Many people cost no more than one. While nobody waits it only looks for new files, every 20 seconds.
 - An imported film, show or episode is put into Jellyfin at once, by reading its own folder only. A better copy or another
   version of something that is there is left to Jellyfin.
+- A requested title looks as it will in its library (from version 1.5.5): the poster of the provider that this library is set to
+  (such as Better Posters), and for the second language its name, text and logo too. Nothing of it is saved in Jellyfin; the
+  pictures lie in its cache folder until the next start.
 - Paths may differ between Sonarr/Radarr and Jellyfin (`/library/movies` and `/media/movies`) as long as the film's folder has the
   same name. Otherwise use "Path mappings" in Jellyfin Enhanced.
 
