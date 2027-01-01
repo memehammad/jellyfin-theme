@@ -10,7 +10,16 @@ namespace QuickUpdates;
 public sealed record Arr(string Kind, string Name, string Url, string Key, string Maps);
 
 /// <summary>What is taken from Jellyfin Enhanced's settings.</summary>
-public sealed record Entered(IReadOnlyList<Arr> Arrs, string Seerrs, string SeerrKey);
+public sealed record Entered(IReadOnlyList<Arr> Arrs, string Seerrs, string SeerrKey, Rules? Rules = null);
+
+/// <summary>How its settings want requests to be handled. One that is missing there is as in a new installation.</summary>
+/// <param name="On">Whether Seerr is switched on.</param>
+/// <param name="Make">Whether somebody without an account in Seerr gets one.</param>
+/// <param name="Not">Who does not.</param>
+/// <param name="Except">Allowed tags that do not count for titles in Seerr.</param>
+/// <param name="Watchlist">Whether what is requested goes on the watchlist.</param>
+/// <param name="OneSeason">Whether only one season can be asked for at a time.</param>
+public sealed record Rules(bool On = true, bool Make = false, string Not = "", string Except = "", bool Watchlist = false, bool OneSeason = false);
 
 /// <summary>
 /// The only place that looks into Jellyfin Enhanced. Its settings have no fixed form, so an update of it may move them, and
@@ -51,7 +60,9 @@ public sealed class Source(IPluginManager plugins, ILogger<Source> logger)
                 Trouble = trouble;
             }
 
-            var now = new Entered(arrs ?? _kept?.Arrs ?? [], seerrs ?? _kept?.Seerrs ?? string.Empty, key ?? _kept?.SeerrKey ?? string.Empty);
+            var now = new Entered(arrs ?? _kept?.Arrs ?? [], seerrs ?? _kept?.Seerrs ?? string.Empty, key ?? _kept?.SeerrKey ?? string.Empty,
+                config == null ? _kept?.Rules : new(Flag(config, "JellyseerrEnabled", true), Flag(config, "JellyseerrAutoImportUsers"), Text(config, "JellyseerrImportBlockedUsers") ?? string.Empty,
+                    Text(config, "JellyseerrAllowedTagExclusionPatterns") ?? string.Empty, Flag(config, "AddRequestedMediaToWatchlist"), Flag(config, "JellyseerrSingleSeasonRequestOnly")));
             if (trouble != "missing") Keep(now);
             return now;
         }
@@ -87,6 +98,8 @@ public sealed class Source(IPluginManager plugins, ILogger<Source> logger)
 
     /// <summary>Null when there is no such setting any more. One that is only empty is empty.</summary>
     private static string? Text(object of, string name) => of.GetType().GetProperty(name) is { } p && p.PropertyType == typeof(string) ? (p.GetValue(of) as string)?.Trim() ?? string.Empty : null;
+
+    private static bool Flag(object of, string name, bool missing = false) => of.GetType().GetProperty(name)?.GetValue(of) as bool? ?? missing;
 
     private Entered? Load()
     {

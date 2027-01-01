@@ -178,11 +178,7 @@ public sealed class Split(Source source, IUserManager users, IQuickConnect quick
     private bool Wants(Guid who) => who != Guid.Empty && Second.Settings.SecondFirst.Split('\n').Any(l => Guid.TryParse(l, out var id) && id == who) && SecondController.Seen(second, users, who).Count > 0;
 
     /// <summary>The address of the usual Seerr, as Jellyfin Enhanced has it now.</summary>
-    internal string? Usual()
-    {
-        var all = source.Now().Seerrs.Split(['\n', '\r', ','], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        return all.Select(u => u.TrimEnd('/')).FirstOrDefault(u => Uri.TryCreate(u, UriKind.Absolute, out var a) && a.Scheme is "http" or "https");
-    }
+    internal string? Usual() => First.Address(source.Now().Seerrs);
 
     /// <summary>Its key, for making accounts there.</summary>
     internal string UsualKey() => source.Now().SeerrKey;

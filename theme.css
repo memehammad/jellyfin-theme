@@ -10896,12 +10896,13 @@ button.card.jf-way {
 }
 
 /* #####################################################################################################################
-   A TITLE'S WINDOW (requires title-window.js): Jellyfin Enhanced's window of a film or show that is not in the library yet,
+   A TITLE'S WINDOW (requires title-window.js): the window of a film or show that is not in the library yet. Ours (.jf-page,
+   seerr.js) or Jellyfin Enhanced's,
    as if it was Jellyfin's own page of it. Sizes, places and words are those of "TITLE PAGES" above, so that one can fade
    into the other: what changes there has to change here as well.
    --bar is the height of Jellyfin's bar, below which its pages begin.
    ##################################################################################################################### */
-.je-more-info-modal.je-more-info-modal {
+:is(.je-more-info-modal, .jf-page):is(.je-more-info-modal, .jf-page) {
     --u: clamp(15px, .42vw + 8px, 26px);
     --side: 5vw;
     --hero: clamp(15em, 43vh, 40em);
@@ -10916,18 +10917,18 @@ button.card.jf-way {
     transition: opacity .3s ease, --jf-ground .4s;
 }
 
-.layout-tv .je-more-info-modal.je-more-info-modal {
+.layout-tv :is(.je-more-info-modal, .jf-page):is(.je-more-info-modal, .jf-page) {
     --u: clamp(15px, 1.25vw, 48px);
     --side: 4vw;
     --hero: 38.2vh;
 }
 
-.layout-mobile .je-more-info-modal.je-more-info-modal {
+.layout-mobile :is(.je-more-info-modal, .jf-page):is(.je-more-info-modal, .jf-page) {
     --u: 16px;
     --side: 18px;
 }
 
-.je-more-info-modal .modal-container.modal-container.modal-container {
+:is(.je-more-info-modal, .jf-page) .modal-container.modal-container.modal-container {
     display: block;
     width: 100%;
     max-width: none;
@@ -10942,7 +10943,7 @@ button.card.jf-way {
 }
 
 /* ---------- the picture ---------- */
-.je-more-info-modal .modal-backdrop.modal-backdrop {
+:is(.je-more-info-modal, .jf-page) .modal-backdrop.modal-backdrop {
     position: absolute;
     top: 0;
     right: 0;
@@ -10951,14 +10952,14 @@ button.card.jf-way {
     background-position: center 25%;
 }
 
-.je-more-info-modal .je-modal-backdrop-overlay.je-modal-backdrop-overlay {
+:is(.je-more-info-modal, .jf-page) .je-modal-backdrop-overlay.je-modal-backdrop-overlay {
     inset: 0 -1px -1px -1px;
     background:
         linear-gradient(90deg, rgb(var(--jf-ground)), rgba(var(--jf-ground), .86) 12%, rgba(var(--jf-ground), .5) 26%, rgba(var(--jf-ground), .18) 40%, rgba(var(--jf-ground), 0) 54%),
         linear-gradient(0deg, rgb(var(--jf-ground)), rgba(var(--jf-ground), .84) 14%, rgba(var(--jf-ground), .46) 30%, rgba(var(--jf-ground), .14) 46%, rgba(var(--jf-ground), 0) 60%);
 }
 
-.layout-mobile .je-more-info-modal .modal-backdrop.modal-backdrop {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .modal-backdrop.modal-backdrop {
     top: var(--bar, 0px);
     width: 100%;
     height: var(--pic);
@@ -10967,33 +10968,33 @@ button.card.jf-way {
     mask-image: linear-gradient(#000 10%, transparent 90%);
 }
 
-.layout-mobile .je-more-info-modal .je-modal-backdrop-overlay.je-modal-backdrop-overlay {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .je-modal-backdrop-overlay.je-modal-backdrop-overlay {
     display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .je-more-info-modal .modal-backdrop.jf-come {
+    :is(.je-more-info-modal, .jf-page) .modal-backdrop.jf-come {
         animation: jf-appear .9s ease-out backwards;
     }
 
-    .je-more-info-modal .jf-facts > *,
-    .je-more-info-modal :is(.jf-stars, .jf-logo) {
+    :is(.je-more-info-modal, .jf-page) .jf-facts > *,
+    :is(.je-more-info-modal, .jf-page) :is(.jf-stars, .jf-logo) {
         animation: jf-appear .5s ease-out;
     }
 
     /* It steps back while the text scrolls over it */
     @supports (timeline-scope: --a) {
-        .je-more-info-modal .modal-content {
+        :is(.je-more-info-modal, .jf-page) .modal-content {
             scroll-timeline: --jf-window;
         }
 
-        .je-more-info-modal .modal-backdrop.modal-backdrop {
+        :is(.je-more-info-modal, .jf-page) .modal-backdrop.modal-backdrop {
             animation: jf-window-back linear both;
             animation-timeline: --jf-window;
             animation-range: 0 60vh;
         }
 
-        .je-more-info-modal .modal-backdrop.jf-come {
+        :is(.je-more-info-modal, .jf-page) .modal-backdrop.jf-come {
             animation: jf-appear .9s ease-out backwards, jf-window-back linear both;
             animation-timeline: auto, --jf-window;
             animation-range: normal, 0 60vh;
@@ -11008,7 +11009,7 @@ button.card.jf-way {
 }
 
 /* ---------- the frame ---------- */
-.je-more-info-modal .modal-content.modal-content.modal-content {
+:is(.je-more-info-modal, .jf-page) .modal-content.modal-content.modal-content {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 23em);
     align-content: start;
@@ -11022,26 +11023,26 @@ button.card.jf-way {
     scrollbar-width: none;
 }
 
-.je-more-info-modal :is(.modal-main, .modal-left).modal-main,
-.je-more-info-modal :is(.modal-main, .modal-left).modal-left {
+:is(.je-more-info-modal, .jf-page) :is(.modal-main, .modal-left).modal-main,
+:is(.je-more-info-modal, .jf-page) :is(.modal-main, .modal-left).modal-left {
     display: contents;
 }
 
-.je-more-info-modal.je-more-info-modal .modal-content > * ,
-.je-more-info-modal.je-more-info-modal .modal-main > *,
-.je-more-info-modal.je-more-info-modal .modal-left > * {
+:is(.je-more-info-modal, .jf-page):is(.je-more-info-modal, .jf-page) .modal-content > * ,
+:is(.je-more-info-modal, .jf-page):is(.je-more-info-modal, .jf-page) .modal-main > *,
+:is(.je-more-info-modal, .jf-page):is(.je-more-info-modal, .jf-page) .modal-left > * {
     grid-column: 1 / -1;
     min-width: 0;
     margin: 0;
 }
 
-.je-more-info-modal :is(.header-poster, .crew-section, .creators) {
+:is(.je-more-info-modal, .jf-page) :is(.header-poster, .crew-section, .creators) {
     display: none !important;
 }
 
 /* (Jellyfin's page has an arrow in its bar for the way back) */
-.je-more-info-modal :is(.modal-refresh, .modal-close).modal-refresh,
-.je-more-info-modal :is(.modal-refresh, .modal-close).modal-close {
+:is(.je-more-info-modal, .jf-page) :is(.modal-refresh, .modal-close).modal-refresh,
+:is(.je-more-info-modal, .jf-page) :is(.modal-refresh, .modal-close).modal-close {
     top: max(12px, env(safe-area-inset-top));
     width: 44px;
     height: 44px;
@@ -11051,36 +11052,36 @@ button.card.jf-way {
     transition: background-color .2s, color .2s;
 }
 
-.je-more-info-modal :is(.modal-refresh, .modal-close):is(.modal-refresh, .modal-close):hover:not(:disabled) {
+:is(.je-more-info-modal, .jf-page) :is(.modal-refresh, .modal-close):is(.modal-refresh, .modal-close):hover:not(:disabled) {
     background: rgba(var(--jf-tint), .34);
     transform: none;
 }
 
-.je-more-info-modal .modal-close.modal-close { right: 16px; }
-.je-more-info-modal .modal-refresh.modal-refresh { right: 68px; }
+:is(.je-more-info-modal, .jf-page) .modal-close.modal-close { right: 16px; }
+:is(.je-more-info-modal, .jf-page) .modal-refresh.modal-refresh { right: 68px; }
 
-.je-more-info-modal :is(.modal-refresh, .modal-close) svg {
+:is(.je-more-info-modal, .jf-page) :is(.modal-refresh, .modal-close) svg {
     width: 21px;
     height: 21px;
 }
 
 /* ---------- name, facts, button ---------- */
-.je-more-info-modal .header-section.header-section {
+:is(.je-more-info-modal, .jf-page) .header-section.header-section {
     display: block;
 }
 
-.je-more-info-modal .header-info.header-info {
+:is(.je-more-info-modal, .jf-page) .header-info.header-info {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0;
 }
 
-.je-more-info-modal .header-info.header-info > * {
+:is(.je-more-info-modal, .jf-page) .header-info.header-info > * {
     flex: 0 0 100%;
 }
 
-.je-more-info-modal .title-row.title-row {
+:is(.je-more-info-modal, .jf-page) .title-row.title-row {
     display: flex;
     align-items: flex-end;
     gap: 0;
@@ -11089,7 +11090,7 @@ button.card.jf-way {
     padding: 5em 0 .8em;
 }
 
-.je-more-info-modal .title.title {
+:is(.je-more-info-modal, .jf-page) .title.title {
     max-width: 17em;
     color: #fff;
     font-size: clamp(2.1em, 3.2vw, 3.4em);
@@ -11099,18 +11100,18 @@ button.card.jf-way {
     text-wrap: balance;
 }
 
-.je-more-info-modal .title .year {
+:is(.je-more-info-modal, .jf-page) .title .year {
     display: none;
 }
 
-.je-more-info-modal .title.jf-logo {
+:is(.je-more-info-modal, .jf-page) .title.jf-logo {
     width: min(40vw, calc(var(--u) * 32));
     height: min(23vh, calc(var(--u) * 11));
     max-width: none;
     font-size: 0;
 }
 
-.je-more-info-modal .title > img {
+:is(.je-more-info-modal, .jf-page) .title > img {
     display: block;
     width: 100%;
     height: 100%;
@@ -11118,12 +11119,12 @@ button.card.jf-way {
     object-position: left bottom;
 }
 
-.je-more-info-modal .title-chip.title-chip {
+:is(.je-more-info-modal, .jf-page) .title-chip.title-chip {
     top: 0;
     margin: 0 0 .5em 1em;
 }
 
-.je-more-info-modal .meta-info.meta-info {
+:is(.je-more-info-modal, .jf-page) .meta-info.meta-info {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -11134,20 +11135,20 @@ button.card.jf-way {
     font-weight: 500;
 }
 
-.je-more-info-modal .meta-info.meta-info > *::before {
+:is(.je-more-info-modal, .jf-page) .meta-info.meta-info > *::before {
     content: none;
 }
 
-.je-more-info-modal .meta-info :is(.genres, .jf-none) {
+:is(.je-more-info-modal, .jf-page) .meta-info :is(.genres, .jf-none) {
     display: none;
 }
 
-.je-more-info-modal .meta-info .runtime {
+:is(.je-more-info-modal, .jf-page) .meta-info .runtime {
     order: 1;
     opacity: 1;
 }
 
-.je-more-info-modal .meta-info .rating-badge.rating-badge.rating-badge {
+:is(.je-more-info-modal, .jf-page) .meta-info .rating-badge.rating-badge.rating-badge {
     order: 2;
     padding: .12em .5em;
     border: 1px solid rgba(var(--jf-tint), .55);
@@ -11158,20 +11159,20 @@ button.card.jf-way {
     font-size: .88em;
 }
 
-.je-more-info-modal .jf-stars {
+:is(.je-more-info-modal, .jf-page) .jf-stars {
     display: inline-flex;
     align-items: center;
     order: 3;
 }
 
-.je-more-info-modal .jf-stars > .material-icons {
+:is(.je-more-info-modal, .jf-page) .jf-stars > .material-icons {
     margin-right: .15em;
     color: rgb(var(--honey-yellow));
     font-size: 1.25em;
 }
 
 /* The button: as high as Play there and in its place. Wider while it has more to say, as wide as Play once it is that */
-.je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill {
+:is(.je-more-info-modal, .jf-page) .jf-way-pill.jf-way-pill.jf-way-pill {
     flex: 0 0 auto;
     width: 21em;
     max-width: 100%;
@@ -11182,69 +11183,69 @@ button.card.jf-way {
     transition: box-shadow .2s ease, width .6s var(--jf-out) .15s;
 }
 
-.je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill[data-state="ready"] {
+:is(.je-more-info-modal, .jf-page) .jf-way-pill.jf-way-pill.jf-way-pill[data-state="ready"] {
     width: 6.2em;
 }
 
-.je-more-info-modal .jf-way-pill .jf-way-bar::after {
+:is(.je-more-info-modal, .jf-page) .jf-way-pill .jf-way-bar::after {
     background: rgb(var(--text));
 }
 
-.je-more-info-modal .jf-way-pill .jf-way-going {
+:is(.je-more-info-modal, .jf-page) .jf-way-pill .jf-way-going {
     padding: 0 1.4em;
     font-size: .94em;
 }
 
-.je-more-info-modal .jf-way-pill .jf-way-going span {
+:is(.je-more-info-modal, .jf-page) .jf-way-pill .jf-way-going span {
     font-size: .92em;
 }
 
-.je-more-info-modal .jf-way-pill .jf-way-go {
+:is(.je-more-info-modal, .jf-page) .jf-way-pill .jf-way-go {
     gap: 2px;
     padding-right: 8px;
     font-size: 1em;
     font-weight: 600;
 }
 
-.je-more-info-modal .jf-way-pill .jf-way-go .material-icons {
+:is(.je-more-info-modal, .jf-page) .jf-way-pill .jf-way-go .material-icons {
     font-size: 1.6em;
 }
 
-.layout-tv .je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill {
+.layout-tv :is(.je-more-info-modal, .jf-page) .jf-way-pill.jf-way-pill.jf-way-pill {
     width: 22em;
     height: 2.9em;
     font-size: 1.08em;
 }
 
-.layout-tv .je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill[data-state="ready"] {
+.layout-tv :is(.je-more-info-modal, .jf-page) .jf-way-pill.jf-way-pill.jf-way-pill[data-state="ready"] {
     width: 5.3em;
 }
 
-.layout-tv .je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill[data-state="ready"]:focus .jf-way-bar::after {
+.layout-tv :is(.je-more-info-modal, .jf-page) .jf-way-pill.jf-way-pill.jf-way-pill[data-state="ready"]:focus .jf-way-bar::after {
     background: rgb(var(--accent));
 }
 
-.layout-tv .je-more-info-modal .jf-way-pill.jf-way-pill:focus {
+.layout-tv :is(.je-more-info-modal, .jf-page) .jf-way-pill.jf-way-pill:focus {
     box-shadow: 0 0 0 .18em rgb(var(--jf-ground)), 0 0 0 .38em rgb(var(--accent));
 }
 
 /* (A film that is on its way is not asked for again. Of a show there may be more seasons to ask for) */
-.je-more-info-modal[data-media-type="movie"] .header-info.header-info:has(> .jf-way-pill) > .je-more-info-actions {
+:is(.je-more-info-modal, .jf-page)[data-media-type="movie"] .header-info.header-info:has(> .jf-way-pill) > .je-more-info-actions {
     display: none;
 }
 
 /* The plugin's own button for asking, where our button stands for titles on their way */
-.je-more-info-modal .je-more-info-actions.je-more-info-actions {
+:is(.je-more-info-modal, .jf-page) .je-more-info-actions.je-more-info-actions {
     flex: 0 1 auto;
     margin: 0;
     overflow: visible;
 }
 
-.je-more-info-modal .je-more-info-actions.je-more-info-actions.je-more-info-actions:has(button, a) {
+:is(.je-more-info-modal, .jf-page) .je-more-info-actions.je-more-info-actions.je-more-info-actions:has(button, a) {
     margin: 0 1.2em 1.6em 0;
 }
 
-.je-more-info-modal .je-more-info-actions.je-more-info-actions .jellyseerr-request-button {
+:is(.je-more-info-modal, .jf-page) .je-more-info-actions.je-more-info-actions .jellyseerr-request-button {
     min-height: 46px;
     padding: 0 1.4em;
     font-family: inherit;
@@ -11252,45 +11253,45 @@ button.card.jf-way {
     font-weight: 600;
 }
 
-.layout-tv .je-more-info-modal .je-more-info-actions.je-more-info-actions .jellyseerr-request-button.jellyseerr-request-button {
+.layout-tv :is(.je-more-info-modal, .jf-page) .je-more-info-actions.je-more-info-actions .jellyseerr-request-button.jellyseerr-request-button {
     min-height: 2.9em;
     font-size: 1.08em;
 }
 
-.je-more-info-modal .je-more-info-secondary-actions.je-more-info-secondary-actions {
+:is(.je-more-info-modal, .jf-page) .je-more-info-secondary-actions.je-more-info-secondary-actions {
     flex: 0 1 auto;
     margin: 0;
 }
 
-.je-more-info-modal .je-more-info-secondary-actions.je-more-info-secondary-actions.je-more-info-secondary-actions:has(button, a) {
+:is(.je-more-info-modal, .jf-page) .je-more-info-secondary-actions.je-more-info-secondary-actions.je-more-info-secondary-actions:has(button, a) {
     margin: 0 1.2em 1.6em 0;
 }
 
-.je-more-info-modal .header-info.header-info > .je-requested-by {
+:is(.je-more-info-modal, .jf-page) .header-info.header-info > .je-requested-by {
     flex: 0 1 auto;
     order: 4;
     margin: 0 0 1.6em;
 }
 
-.je-more-info-modal .je-requested-by .je-requested-by-row {
+:is(.je-more-info-modal, .jf-page) .je-requested-by .je-requested-by-row {
     margin: 0;
     color: rgba(255, 255, 255, .8);
     font-size: .94em;
     opacity: 1;
 }
 
-.je-more-info-modal .header-info.header-info > .je-downloads {
+:is(.je-more-info-modal, .jf-page) .header-info.header-info > .je-downloads {
     order: 5;
     max-width: 41em;
     margin: 0;
 }
 
-.je-more-info-modal .header-info.header-info > .je-downloads:not(:empty) {
+:is(.je-more-info-modal, .jf-page) .header-info.header-info > .je-downloads:not(:empty) {
     margin: 0 0 1.6em;
 }
 
 /* ---------- text on the left, facts on the right ---------- */
-.je-more-info-modal .tagline.tagline {
+:is(.je-more-info-modal, .jf-page) .tagline.tagline {
     order: 6;
     margin: 0 0 .4em;
     color: #fff;
@@ -11302,15 +11303,15 @@ button.card.jf-way {
     text-wrap: balance;
 }
 
-.je-more-info-modal .modal-left > .overview-section.overview-section {
+:is(.je-more-info-modal, .jf-page) .modal-left > .overview-section.overview-section {
     grid-column: 1;
 }
 
-.je-more-info-modal .overview-section h3 {
+:is(.je-more-info-modal, .jf-page) .overview-section h3 {
     display: none;
 }
 
-.je-more-info-modal .overview-section.overview-section p {
+:is(.je-more-info-modal, .jf-page) .overview-section.overview-section p {
     max-width: 41em;
     margin: 0;
     font-size: 1.06em;
@@ -11318,7 +11319,7 @@ button.card.jf-way {
     opacity: 1;
 }
 
-.je-more-info-modal .modal-left > .jf-facts.jf-facts {
+:is(.je-more-info-modal, .jf-page) .modal-left > .jf-facts.jf-facts {
     grid-column: 2;
     align-self: end;
 }
@@ -11340,19 +11341,19 @@ button.card.jf-way {
 }
 
 /* ---------- rows ---------- */
-.je-more-info-modal.je-more-info-modal :is(.cast-section, .trailers-section, .keywords-section, .modal-right, .seasons-section) {
+:is(.je-more-info-modal, .jf-page):is(.je-more-info-modal, .jf-page) :is(.cast-section, .trailers-section, .keywords-section, .modal-right, .seasons-section) {
     width: auto;
     margin: 0;
     padding-top: 2.2em;
 }
 
-.je-more-info-modal .seasons-section { order: 1; }
-.je-more-info-modal .cast-section { order: 2; }
-.je-more-info-modal .trailers-section { order: 3; }
-.je-more-info-modal .modal-right { order: 4; }
-.je-more-info-modal .keywords-section { order: 5; }
+:is(.je-more-info-modal, .jf-page) .seasons-section { order: 1; }
+:is(.je-more-info-modal, .jf-page) .cast-section { order: 2; }
+:is(.je-more-info-modal, .jf-page) .trailers-section { order: 3; }
+:is(.je-more-info-modal, .jf-page) .modal-right { order: 4; }
+:is(.je-more-info-modal, .jf-page) .keywords-section { order: 5; }
 
-.je-more-info-modal.je-more-info-modal :is(.cast-section, .trailers-section, .keywords-section, .seasons-section) > h3 {
+:is(.je-more-info-modal, .jf-page):is(.je-more-info-modal, .jf-page) :is(.cast-section, .trailers-section, .keywords-section, .seasons-section) > h3 {
     margin: 0 0 .55em;
     color: #fff;
     font-size: 1.3em;
@@ -11362,21 +11363,21 @@ button.card.jf-way {
 }
 
 /* (Rows run to the edge of the window) */
-.je-more-info-modal.je-more-info-modal :is(.cast-section, .trailers-section) {
+:is(.je-more-info-modal, .jf-page):is(.je-more-info-modal, .jf-page) :is(.cast-section, .trailers-section) {
     margin-right: calc(var(--side) * -1);
 }
 
-.je-more-info-modal.je-more-info-modal :is(.cast-scroll, .trailers-grid) {
+:is(.je-more-info-modal, .jf-page):is(.je-more-info-modal, .jf-page) :is(.cast-scroll, .trailers-grid) {
     gap: 1.3em;
     padding: .2em var(--side) .2em 0;
     box-sizing: border-box;
 }
 
-.je-more-info-modal .cast-member.cast-member {
+:is(.je-more-info-modal, .jf-page) .cast-member.cast-member {
     width: 7.3em;
 }
 
-.je-more-info-modal .person-avatar.person-avatar {
+:is(.je-more-info-modal, .jf-page) .person-avatar.person-avatar {
     width: 7.3em;
     height: 7.3em;
     margin: 0;
@@ -11384,10 +11385,10 @@ button.card.jf-way {
     background: rgba(var(--jf-tint), .12);
 }
 
-.je-more-info-modal .person-avatar rect { fill: none; }
-.je-more-info-modal .person-avatar :is(circle, path) { fill: rgba(var(--jf-tint), .55); }
+:is(.je-more-info-modal, .jf-page) .person-avatar rect { fill: none; }
+:is(.je-more-info-modal, .jf-page) .person-avatar :is(circle, path) { fill: rgba(var(--jf-tint), .55); }
 
-.je-more-info-modal .person-name.person-name {
+:is(.je-more-info-modal, .jf-page) .person-name.person-name {
     margin: .7em 0 0;
     color: rgba(255, 255, 255, .92);
     font-size: .86em;
@@ -11395,7 +11396,7 @@ button.card.jf-way {
     line-height: 1.3;
 }
 
-.je-more-info-modal .person-character.person-character {
+:is(.je-more-info-modal, .jf-page) .person-character.person-character {
     margin: 0;
     color: rgba(255, 255, 255, .62);
     font-size: .86em;
@@ -11403,7 +11404,7 @@ button.card.jf-way {
     opacity: 1;
 }
 
-.je-more-info-modal .trailer-item.trailer-item {
+:is(.je-more-info-modal, .jf-page) .trailer-item.trailer-item {
     width: calc(var(--u) * 18.5);
     border: 0;
     border-radius: 0;
@@ -11411,32 +11412,32 @@ button.card.jf-way {
     background: none;
 }
 
-.je-more-info-modal .trailer-item:hover {
+:is(.je-more-info-modal, .jf-page) .trailer-item:hover {
     transform: none;
 }
 
-.je-more-info-modal .trailer-thumbnail {
+:is(.je-more-info-modal, .jf-page) .trailer-thumbnail {
     border-radius: var(--rounding);
     overflow: hidden;
     background: rgba(var(--jf-tint), .12);
 }
 
-.je-more-info-modal .je-modal-play-button.je-modal-play-button {
+:is(.je-more-info-modal, .jf-page) .je-modal-play-button.je-modal-play-button {
     background: rgba(0, 0, 0, .5);
     color: #fff;
 }
 
-.je-more-info-modal .trailer-info.trailer-info {
+:is(.je-more-info-modal, .jf-page) .trailer-info.trailer-info {
     padding: .55em .1em 0;
     text-align: start;
 }
 
-.je-more-info-modal .trailer-name {
+:is(.je-more-info-modal, .jf-page) .trailer-name {
     font-size: .94em;
     font-weight: 550;
 }
 
-.je-more-info-modal .trailer-type {
+:is(.je-more-info-modal, .jf-page) .trailer-type {
     color: rgba(255, 255, 255, .62);
     font-size: .86em;
 }
@@ -11448,13 +11449,13 @@ button.card.jf-way {
     overflow: visible;
 }
 
-.je-more-info-modal .je-more-info-media-ratings.je-more-info-media-ratings,
-.je-more-info-modal .je-more-info-media-facts-row.je-more-info-media-facts-row,
-.je-more-info-modal .je-more-info-ratings-skeleton {
+:is(.je-more-info-modal, .jf-page) .je-more-info-media-ratings.je-more-info-media-ratings,
+:is(.je-more-info-modal, .jf-page) .je-more-info-media-facts-row.je-more-info-media-facts-row,
+:is(.je-more-info-modal, .jf-page) .je-more-info-ratings-skeleton {
     justify-content: flex-start;
 }
 
-.je-more-info-modal .je-more-info-stats-panel.je-more-info-stats-panel {
+:is(.je-more-info-modal, .jf-page) .je-more-info-stats-panel.je-more-info-stats-panel {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(15em, 100%), 1fr));
     gap: 1.1em 2.5em;
@@ -11464,13 +11465,13 @@ button.card.jf-way {
     background: none;
 }
 
-.je-more-info-modal .je-more-info-stat-row.je-more-info-stat-row.je-more-info-stat-row {
+:is(.je-more-info-modal, .jf-page) .je-more-info-stat-row.je-more-info-stat-row.je-more-info-stat-row {
     display: block;
     padding: 0;
     border: 0;
 }
 
-.je-more-info-modal .je-more-info-stat-label.je-more-info-stat-label {
+:is(.je-more-info-modal, .jf-page) .je-more-info-stat-label.je-more-info-stat-label {
     margin: 0 0 .15em;
     color: rgba(255, 255, 255, .6);
     font-size: .88em;
@@ -11479,34 +11480,34 @@ button.card.jf-way {
     text-transform: none;
 }
 
-.je-more-info-modal .je-more-info-stat-value.je-more-info-stat-value {
+:is(.je-more-info-modal, .jf-page) .je-more-info-stat-value.je-more-info-stat-value {
     font-size: .94em;
     font-weight: 600;
     text-align: start;
 }
 
-.je-more-info-modal .je-more-info-providers-list {
+:is(.je-more-info-modal, .jf-page) .je-more-info-providers-list {
     justify-content: flex-start;
 }
 
-.je-more-info-modal .je-more-info-media-facts.je-more-info-media-facts {
+:is(.je-more-info-modal, .jf-page) .je-more-info-media-facts.je-more-info-media-facts {
     margin-top: 1.8em;
 }
 
-.je-more-info-modal .je-more-info-media-facts-row > * {
+:is(.je-more-info-modal, .jf-page) .je-more-info-media-facts-row > * {
     width: 2.6em;
     height: 2.6em;
     flex: none;
     overflow: hidden;
 }
 
-.layout-tv .je-more-info-modal .je-more-info-media-facts-row > * {
+.layout-tv :is(.je-more-info-modal, .jf-page) .je-more-info-media-facts-row > * {
     width: 2.6em !important;
     height: 2.6em !important;
     padding: 0 !important;
 }
 
-.je-more-info-modal .je-collection-card.je-collection-card {
+:is(.je-more-info-modal, .jf-page) .je-collection-card.je-collection-card {
     max-width: 30em;
     margin: 0 0 1em;
     border: 0;
@@ -11514,13 +11515,13 @@ button.card.jf-way {
     background: rgba(var(--jf-tint), .12);
 }
 
-.je-more-info-modal .je-collection-card-button.je-collection-card-button {
+:is(.je-more-info-modal, .jf-page) .je-collection-card-button.je-collection-card-button {
     border: 0;
     border-radius: 99px;
     background: rgba(var(--jf-tint), .3);
 }
 
-.je-more-info-modal .keyword.keyword {
+:is(.je-more-info-modal, .jf-page) .keyword.keyword {
     padding: .35em .9em;
     border: 0;
     background: rgba(var(--jf-tint), .13);
@@ -11529,14 +11530,14 @@ button.card.jf-way {
 }
 
 /* ---------- seasons ---------- */
-.je-more-info-modal .seasons-grid.seasons-grid {
+:is(.je-more-info-modal, .jf-page) .seasons-grid.seasons-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(22em, 100%), 1fr));
     gap: .8em;
     margin: 0;
 }
 
-.je-more-info-modal .season-card.season-card {
+:is(.je-more-info-modal, .jf-page) .season-card.season-card {
     border: 0;
     border-radius: var(--rounding);
     background: rgba(var(--jf-tint), .1);
@@ -11544,50 +11545,50 @@ button.card.jf-way {
 
 /* ---------- narrow windows: one column ---------- */
 @media (max-width: 1099px) {
-    .je-more-info-modal .modal-content.modal-content.modal-content {
+    :is(.je-more-info-modal, .jf-page) .modal-content.modal-content.modal-content {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .je-more-info-modal .modal-left > .jf-facts.jf-facts {
+    :is(.je-more-info-modal, .jf-page) .modal-left > .jf-facts.jf-facts {
         grid-column: 1;
         margin-top: 1.4em;
     }
 }
 
 /* ---------- phones and tablets ---------- */
-.layout-mobile .je-more-info-modal .modal-content.modal-content.modal-content {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .modal-content.modal-content.modal-content {
     grid-template-columns: minmax(0, 1fr);
     padding-bottom: calc(3em + env(safe-area-inset-bottom));
 }
 
-.layout-mobile .je-more-info-modal .modal-left > .jf-facts.jf-facts {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .modal-left > .jf-facts.jf-facts {
     grid-column: 1;
     margin-top: 1.4em;
 }
 
-.layout-mobile .je-more-info-modal .title-row.title-row {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .title-row.title-row {
     justify-content: center;
     min-height: 0;
     padding: calc(var(--pic) - 4.5em - 5px) 0 .5em;
 }
 
-.layout-mobile .je-more-info-modal .title.title {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .title.title {
     font-size: 1.6em;
     text-align: center;
 }
 
-.layout-mobile .je-more-info-modal .title.title.jf-logo {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .title.title.jf-logo {
     width: min(400px, 88vw);
     height: 11rem;
     margin: max(133px - var(--pic), 77px - 17rem) 0 15px;
     font-size: 0;
 }
 
-.layout-mobile .je-more-info-modal .title > img {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .title > img {
     object-position: center bottom;
 }
 
-.je-more-info-modal .jf-original {
+:is(.je-more-info-modal, .jf-page) .jf-original {
     margin: 0 0 .5em;
     color: #fff;
     font-size: 1.35em;
@@ -11595,47 +11596,47 @@ button.card.jf-way {
     line-height: 1.3;
 }
 
-.layout-mobile .je-more-info-modal .jf-original {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .jf-original {
     margin: 0 0 .6em;
     text-align: center;
 }
 
-.layout-mobile .je-more-info-modal .meta-info.meta-info {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .meta-info.meta-info {
     justify-content: center;
     margin-bottom: 1.6em;
 }
 
-.layout-mobile .je-more-info-modal .header-info.header-info {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .header-info.header-info {
     justify-content: center;
 }
 
-.layout-mobile .je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill,
-.layout-mobile .je-more-info-modal .jf-way-pill.jf-way-pill.jf-way-pill[data-state="ready"] {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .jf-way-pill.jf-way-pill.jf-way-pill,
+.layout-mobile :is(.je-more-info-modal, .jf-page) .jf-way-pill.jf-way-pill.jf-way-pill[data-state="ready"] {
     flex: 0 1 min(30em, 100% + 4px);
     max-width: none;
     height: 3em;
     margin: 0 -2px;
 }
 
-.layout-mobile .je-more-info-modal .jf-way-pill .jf-way-bar::after {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .jf-way-pill .jf-way-bar::after {
     background: #fff;
 }
 
-.layout-mobile .je-more-info-modal .header-info.header-info.header-info > :is(.je-more-info-actions, .je-more-info-secondary-actions):has(button, a) {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .header-info.header-info.header-info > :is(.je-more-info-actions, .je-more-info-secondary-actions):has(button, a) {
     margin: 0;
 }
 
-.layout-mobile .je-more-info-modal .je-more-info-actions.je-more-info-actions:has(button, a) {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .je-more-info-actions.je-more-info-actions:has(button, a) {
     flex: 0 1 30em;
 }
 
-.layout-mobile .je-more-info-modal .je-more-info-actions-row > * {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .je-more-info-actions-row > * {
     flex: 1 1 auto;
     justify-content: center;
 }
 
 /* (As high as the round buttons below Play there) */
-.layout-mobile .je-more-info-modal .header-info.header-info > .je-requested-by {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .header-info.header-info > .je-requested-by {
     display: flex;
     flex: 0 0 100%;
     align-items: center;
@@ -11644,39 +11645,39 @@ button.card.jf-way {
     margin: 0;
 }
 
-.layout-mobile .je-more-info-modal .tagline.tagline {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .tagline.tagline {
     margin-top: 1.35rem;
 }
 
-.layout-mobile .je-more-info-modal.je-more-info-modal :is(.cast-section, .trailers-section, .keywords-section, .modal-right, .seasons-section) {
+.layout-mobile :is(.je-more-info-modal, .jf-page):is(.je-more-info-modal, .jf-page) :is(.cast-section, .trailers-section, .keywords-section, .modal-right, .seasons-section) {
     padding-top: 1.6em;
 }
 
-.layout-mobile .je-more-info-modal :is(.cast-member.cast-member, .person-avatar.person-avatar) {
+.layout-mobile :is(.je-more-info-modal, .jf-page) :is(.cast-member.cast-member, .person-avatar.person-avatar) {
     width: 5.6em;
 }
 
-.layout-mobile .je-more-info-modal .person-avatar.person-avatar {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .person-avatar.person-avatar {
     height: 5.6em;
 }
 
-.layout-mobile .je-more-info-modal.je-more-info-modal .cast-scroll {
+.layout-mobile :is(.je-more-info-modal, .jf-page):is(.je-more-info-modal, .jf-page) .cast-scroll {
     gap: .8em;
 }
 
-.layout-mobile .je-more-info-modal .trailer-item.trailer-item {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .trailer-item.trailer-item {
     width: calc(var(--u) * 15);
 }
 
-.layout-mobile .je-more-info-modal :is(.modal-refresh, .modal-close).modal-refresh,
-.layout-mobile .je-more-info-modal :is(.modal-refresh, .modal-close).modal-close {
+.layout-mobile :is(.je-more-info-modal, .jf-page) :is(.modal-refresh, .modal-close).modal-refresh,
+.layout-mobile :is(.je-more-info-modal, .jf-page) :is(.modal-refresh, .modal-close).modal-close {
     top: max(6px, env(safe-area-inset-top));
     width: 38px;
     height: 38px;
 }
 
-.layout-mobile .je-more-info-modal .modal-close.modal-close { right: 10px; }
-.layout-mobile .je-more-info-modal .modal-refresh.modal-refresh { right: 54px; }
+.layout-mobile :is(.je-more-info-modal, .jf-page) .modal-close.modal-close { right: 10px; }
+.layout-mobile :is(.je-more-info-modal, .jf-page) .modal-refresh.modal-refresh { right: 54px; }
 
 /* ---------- as Jellyfin's page: its bars stay, and what only Seerr has is left out ---------- */
 html.jf-window-on div#reactRoot header.MuiAppBar-root.MuiAppBar-root { z-index: 10001; }
@@ -11686,39 +11687,39 @@ html.jf-window-on:not(.jf-window-down) div#reactRoot header.MuiAppBar-root::befo
     opacity: .55 !important;
 }
 
-html.jf-window-on .je-more-info-modal .modal-close.modal-close:not(:focus-visible),
-.layout-tv .je-more-info-modal .modal-close.modal-close,
-.je-more-info-modal .modal-refresh.modal-refresh,
-.je-more-info-modal .modal-left > .trailers-section.trailers-section,
-.je-more-info-modal .modal-left > .keywords-section.keywords-section,
-.je-more-info-modal .modal-right:not(:has(.je-collection-card)),
-.je-more-info-modal .je-more-info-right-panel > :not(:has(.je-collection-card), .je-collection-card),
-.je-more-info-modal .header-info.header-info.header-info > .je-requested-by {
+html.jf-window-on :is(.je-more-info-modal, .jf-page) .modal-close.modal-close:not(:focus-visible),
+.layout-tv :is(.je-more-info-modal, .jf-page) .modal-close.modal-close,
+:is(.je-more-info-modal, .jf-page) .modal-refresh.modal-refresh,
+:is(.je-more-info-modal, .jf-page) .modal-left > .trailers-section.trailers-section,
+:is(.je-more-info-modal, .jf-page) .modal-left > .keywords-section.keywords-section,
+:is(.je-more-info-modal, .jf-page) .modal-right:not(:has(.je-collection-card)),
+:is(.je-more-info-modal, .jf-page) .je-more-info-right-panel > :not(:has(.je-collection-card), .je-collection-card),
+:is(.je-more-info-modal, .jf-page) .header-info.header-info.header-info > .je-requested-by {
     display: none;
 }
 
 /* (Hidden, but the keyboard still gets there) */
-html.jf-window-on .je-more-info-modal .modal-close.modal-close:not(:focus-visible) {
+html.jf-window-on :is(.je-more-info-modal, .jf-page) .modal-close.modal-close:not(:focus-visible) {
     display: flex;
     opacity: 0;
     pointer-events: none;
 }
 
 /* The way back, where the plugin has its cross */
-.je-more-info-modal .modal-close.modal-close {
+:is(.je-more-info-modal, .jf-page) .modal-close.modal-close {
     right: auto;
     left: 12px;
 }
 
-.je-more-info-modal .modal-close.modal-close > svg { display: none; }
+:is(.je-more-info-modal, .jf-page) .modal-close.modal-close > svg { display: none; }
 
-.je-more-info-modal .modal-close.modal-close::before {
+:is(.je-more-info-modal, .jf-page) .modal-close.modal-close::before {
     content: "arrow_back";
     font: 24px/1 "Material Icons";
     font-feature-settings: "liga";
 }
 
-.je-more-info-modal .jf-trailer {
+:is(.je-more-info-modal, .jf-page) .jf-trailer {
     display: grid;
     place-items: center;
     order: 3;
@@ -11735,37 +11736,37 @@ html.jf-window-on .je-more-info-modal .modal-close.modal-close:not(:focus-visibl
     transition: background-color .2s;
 }
 
-.je-more-info-modal .header-info.header-info > .jf-trailer { flex: none; }
-.je-more-info-modal .jf-trailer:hover { background: rgba(var(--jf-tint), .34); }
-.je-more-info-modal .jf-trailer > .material-icons { font-size: 1.5em; }
+:is(.je-more-info-modal, .jf-page) .header-info.header-info > .jf-trailer { flex: none; }
+:is(.je-more-info-modal, .jf-page) .jf-trailer:hover { background: rgba(var(--jf-tint), .34); }
+:is(.je-more-info-modal, .jf-page) .jf-trailer > .material-icons { font-size: 1.5em; }
 
-.je-more-info-modal :is(.jf-trailer, .jf-show-more, .jf-alike-card):focus-visible {
+:is(.je-more-info-modal, .jf-page) :is(.jf-trailer, .jf-show-more, .jf-alike-card):focus-visible {
     outline: 2px solid rgb(var(--accent));
     outline-offset: 3px;
 }
 
-.layout-tv .je-more-info-modal .jf-trailer {
+.layout-tv :is(.je-more-info-modal, .jf-page) .jf-trailer {
     width: 3.1em;
     height: 3.1em;
 }
 
-.layout-mobile .je-more-info-modal .jf-trailer {
+.layout-mobile :is(.je-more-info-modal, .jf-page) .jf-trailer {
     width: 3em;
     height: 3em;
     margin: 1em calc(50% - 1.5em) 0;
     background: rgba(var(--jf-tint), .17);
 }
 
-.layout-mobile .je-more-info-modal .jf-trailer > .material-icons { font-size: 1.6em; }
+.layout-mobile :is(.je-more-info-modal, .jf-page) .jf-trailer > .material-icons { font-size: 1.6em; }
 
-.je-more-info-modal .overview-section p.jf-short {
+:is(.je-more-info-modal, .jf-page) .overview-section p.jf-short {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 4;
     overflow: hidden;
 }
 
-.je-more-info-modal .jf-show-more {
+:is(.je-more-info-modal, .jf-page) .jf-show-more {
     margin: .4em 0 0;
     padding: 0;
     border: 0;
@@ -11778,14 +11779,14 @@ html.jf-window-on .je-more-info-modal .modal-close.modal-close:not(:focus-visibl
 }
 
 /* Of the library, with the posters that it has there */
-.je-more-info-modal .modal-left > .jf-alike {
+:is(.je-more-info-modal, .jf-page) .modal-left > .jf-alike {
     order: 3;
     margin-right: calc(var(--side) * -1);
     padding-top: 2.2em;
     animation: jf-appear .5s ease-out;
 }
 
-.je-more-info-modal.je-more-info-modal .modal-left > .jf-alike > h3 {
+:is(.je-more-info-modal, .jf-page):is(.je-more-info-modal, .jf-page) .modal-left > .jf-alike > h3 {
     margin: 0 0 .55em;
     color: #fff;
     font-size: 1.3em;
@@ -11856,29 +11857,29 @@ html.jf-window-on .je-more-info-modal .modal-close.modal-close:not(:focus-visibl
     font-weight: 400;
 }
 
-html.jf-dock .je-more-info-modal .modal-content.modal-content.modal-content {
+html.jf-dock :is(.je-more-info-modal, .jf-page) .modal-content.modal-content.modal-content {
     padding-bottom: calc(2em + var(--dock-h) + var(--dock-bottom));
 }
 
 /* Without a picture no room is kept free for one */
-.je-more-info-modal.jf-plain.jf-plain.jf-plain {
+:is(.je-more-info-modal, .jf-page).jf-plain.jf-plain.jf-plain {
     --hero: 11em;
     --pic: 6.5em;
 }
 
 /* ---------- TV ---------- */
-.layout-tv .je-more-info-modal :is(button, a):focus {
+.layout-tv :is(.je-more-info-modal, .jf-page) :is(button, a):focus {
     outline: 0;
     box-shadow: 0 0 0 .18em rgb(var(--jf-ground)), 0 0 0 .38em rgb(var(--accent));
 }
 
 /* ---------- over to Jellyfin's page: a still of the window fades away from it ---------- */
-.je-more-info-modal.jf-window-copy.jf-window-copy {
+:is(.je-more-info-modal, .jf-page).jf-window-copy.jf-window-copy {
     opacity: 1;
     transition: opacity .7s ease-in-out;
 }
 
-.je-more-info-modal.jf-window-copy.jf-window-copy.jf-leave {
+:is(.je-more-info-modal, .jf-page).jf-window-copy.jf-window-copy.jf-leave {
     opacity: 0;
     pointer-events: none;
 }
@@ -11893,6 +11894,230 @@ html.jf-dock .je-more-info-modal .modal-content.modal-content.modal-content {
 .jf-window-copy *::before,
 .jf-window-copy *::after {
     transition: none !important;
+}
+
+/* ---------- SEERR (requires seerr.js): what only our own window has ---------- */
+.jf-page {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    overflow: hidden;
+    opacity: 0;
+    outline: 0;
+}
+
+.jf-page.active { opacity: 1; }
+
+.jf-page .modal-container { position: relative; }
+
+.jf-page .modal-backdrop {
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+.jf-page .je-modal-backdrop-overlay { position: absolute; }
+
+.jf-page .modal-close {
+    position: absolute;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.jf-page .modal-content {
+    position: relative;
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+
+.jf-page .title { margin: 0; }
+
+.jf-page :is(.runtime, .rating-badge) { white-space: nowrap; }
+
+.jf-page .je-more-info-actions:empty { display: none; }
+
+/* Ask for it: as high as Play on Jellyfin's page, and in its place */
+.jf-page-do {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35em;
+    min-width: 9em;
+    height: 46px;
+    padding: 0 1.5em 0 1.1em;
+    border: 0;
+    border-radius: 99px;
+    background: rgba(var(--jf-tint), .18);
+    color: rgba(255, 255, 255, .88);
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color .2s ease, transform .2s ease;
+}
+
+.jf-page-do .material-icons { font-size: 1.45em; }
+
+.jf-page-do:not([aria-disabled="true"]) {
+    background: rgb(var(--text));
+    color: #10141f;
+    cursor: pointer;
+}
+
+.jf-page-do.jf-ask:not([aria-disabled="true"]) {
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+}
+
+.jf-page-do:not([aria-disabled="true"]):active { transform: scale(.97); }
+
+@media (hover: hover) {
+    .jf-page-do:not([aria-disabled="true"], .jf-ask):hover { background: #fff; }
+    .jf-page-do.jf-ask:hover { background: rgba(var(--accent), .86); }
+}
+
+.jf-page-do.jf-busy .material-icons { animation: jf-row-refresh-spin .8s linear infinite; }
+
+.layout-tv .jf-page-do {
+    height: 2.9em;
+    font-size: 1.08em;
+}
+
+.layout-mobile .jf-page-do {
+    width: 100%;
+    height: 3em;
+}
+
+.layout-mobile .jf-page .header-info.header-info > .je-more-info-actions { flex: 0 1 30em; }
+
+/* People */
+.jf-page .cast-scroll {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.jf-page .cast-member {
+    flex: none;
+    text-align: center;
+}
+
+.jf-page .person-avatar {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+.jf-page .person-avatar > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.jf-page .person-avatar > .material-icons {
+    color: rgba(var(--jf-tint), .55);
+    font-size: 3.4em;
+}
+
+/* Seasons: posters, as on a show's page. A mark on those that are here or on their way */
+.jf-page .modal-left > .seasons-section.seasons-section { margin-right: calc(var(--side) * -1); }
+
+.jf-season > .jf-alike-picture { position: relative; }
+
+.jf-season-mark {
+    position: absolute;
+    top: .5em;
+    right: .5em;
+    display: grid;
+    place-items: center;
+    width: 1.7em;
+    height: 1.7em;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .68);
+    color: #fff;
+}
+
+.jf-season-mark > .material-icons { font-size: 1.15em; }
+
+/* The trailer, over everything */
+.jf-clip {
+    position: absolute;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, .88);
+    opacity: 0;
+    transition: opacity .25s ease;
+}
+
+.jf-clip.jf-on { opacity: 1; }
+
+.jf-clip > iframe {
+    width: min(100vw, 160vh, 1600px);
+    aspect-ratio: 16 / 9;
+    border: 0;
+    background: #000;
+}
+
+.jf-clip-close {
+    position: absolute;
+    top: max(14px, env(safe-area-inset-top));
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+    cursor: pointer;
+}
+
+.jf-page .jf-request-sheet { z-index: 150; }
+
+.jf-page :is(.jf-page-do, .jf-clip-close):focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 3px;
+}
+
+/* One line that says what happened */
+.jf-say {
+    position: fixed;
+    bottom: calc(28px + env(safe-area-inset-bottom));
+    left: 50%;
+    z-index: 10010;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(440px, 100vw - 32px);
+    padding: 13px 20px;
+    border-radius: 18px;
+    background: rgb(var(--dark));
+    box-shadow: 0 12px 44px rgba(0, 0, 0, .5);
+    color: rgb(var(--text));
+    font-size: 15px;
+    line-height: 1.4;
+    opacity: 0;
+    transform: translate(-50%, 16px);
+    transition: opacity .25s ease, transform .3s cubic-bezier(.3, 1.2, .4, 1);
+}
+
+.jf-say.jf-on {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+html.jf-dock .jf-say { bottom: calc(var(--dock-h) + var(--dock-bottom) + 14px); }
+
+.layout-tv .jf-say {
+    bottom: 60px;
+    max-width: 800px;
+    font-size: 26px;
 }
 
 /* =====================================================================================================================

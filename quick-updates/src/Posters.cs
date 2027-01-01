@@ -1,11 +1,13 @@
 using System.Collections.Concurrent;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Net;
+using MediaBrowser.Controller.Drawing;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
+using MediaBrowser.Model.Drawing;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Providers;
 using Microsoft.AspNetCore.Authorization;
@@ -18,12 +20,13 @@ namespace QuickUpdates;
 /// What a requested title will look like in the library: its poster, logo and text as the library's own settings would
 /// bring them (which providers, in which order, in which language). Nothing of it is saved in Jellyfin.
 /// </summary>
-public sealed class Posters(IProviderManager providers, ILibraryManager library, Second second, IHttpClientFactory http, IApplicationPaths paths, ILogger<Posters> logger) : IDisposable
+public sealed class Posters(IProviderManager providers, ILibraryManager library, Second second, IHttpClientFactory http, IApplicationPaths paths, IImageEncoder encoder, ILogger<Posters> logger) : IDisposable
 {
-    private const int Most = 400, Largest = 12 * 1024 * 1024;
+    private const int Most = 1000, Largest = 12 * 1024 * 1024;
     private readonly ConcurrentDictionary<string, Lazy<Task<Look?>>> _looks = new();
     private readonly ConcurrentDictionary<string, string> _types = new();
-    private readonly SemaphoreSlim _few = new(3, 3);
+    private readonly Lock _small = new();
+    private readonly SemaphoreSlim _few = new(6, 6);
     private readonly Lazy<string> _folder = new(() =>
     {
         /* Pictures of the last run have names that nobody knows any more */
@@ -49,15 +52,40 @@ public sealed class Posters(IProviderManager providers, ILibraryManager library,
     }
 
     /// <summary>A picture's file, by the name that only <see cref="AskAsync"/> gives away.</summary>
-    internal (string Path, string Type)? Picture(string name) => _types.TryGetValue(name, out var type) ? (Path.Combine(_folder.Value, name), type) : null;
+    internal (string Path, string Type)? Picture(string name) => _types.TryGetValue(name, out var type) ? (Where(name, type), type) : null;
+
+    /// <summary>(Jellyfin goes by the ending when it makes one smaller.)</summary>
+    private string Where(string name, string type) => Path.Combine(_folder.Value, name + "." + type[6..].Replace("jpeg", "jpg", StringComparison.Ordinal));
+
+    /// <summary>The same picture as wide as a poster in a list. Providers send them several times as large.</summary>
+    internal (string Path, string Type)? Small(string name)
+    {
+        if (Picture(name) is not { } full) return null;
+        var to = Path.Combine(_folder.Value, name + "-small.webp");
+        lock (_small)
+        {
+            if (File.Exists(to)) return (to, "image/webp");
+            try
+            {
+                encoder.EncodeImage(full.Path, DateTime.UtcNow, to, false, null, 86, new ImageProcessingOptions { MaxWidth = 440, Quality = 86, SupportedOutputFormats = [ImageFormat.Webp] }, ImageFormat.Webp);
+                return File.Exists(to) ? (to, "image/webp") : full;
+            }
+            catch (Exception e)
+            {
+                logger.LogWarning("Backstage: a picture could not be made smaller: {Reason}", e.Message);
+                return full;
+            }
+        }
+    }
 
     private void Empty()
     {
         _looks.Clear();
         foreach (var name in _types.Keys.ToArray())
         {
-            _types.TryRemove(name, out _);
-            File.Delete(Path.Combine(_folder.Value, name));
+            if (!_types.TryRemove(name, out var type)) continue;
+            File.Delete(Where(name, type));
+            File.Delete(Path.Combine(_folder.Value, name + "-small.webp"));
         }
     }
 
@@ -139,7 +167,7 @@ public sealed class Posters(IProviderManager providers, ILibraryManager library,
                 var bytes = await answer.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
                 if (bytes.Length is 0 or > Largest) continue;
                 var name = Guid.NewGuid().ToString("N");
-                await File.WriteAllBytesAsync(Path.Combine(_folder.Value, name), bytes, ct).ConfigureAwait(false);
+                await File.WriteAllBytesAsync(Where(name, kind), bytes, ct).ConfigureAwait(false);
                 _types[name] = kind;
                 return name;
             }
@@ -178,9 +206,9 @@ public sealed class PostersController(Posters posters, Second second, IUserManag
     /// <summary>Pictures can't send who asks, as elsewhere in Jellyfin. Their names can't be guessed.</summary>
     [HttpGet("Picture/{name}")]
     [AllowAnonymous]
-    public ActionResult Picture(string name)
+    public ActionResult Picture(string name, [FromQuery] bool small)
     {
-        if (posters.Picture(name) is not { } file || !System.IO.File.Exists(file.Path)) return NotFound();
+        if ((small ? posters.Small(name) : posters.Picture(name)) is not { } file || !System.IO.File.Exists(file.Path)) return NotFound();
         Response.Headers.CacheControl = "private, max-age=43200";
         Response.Headers.XContentTypeOptions = "nosniff";
         return PhysicalFile(file.Path, file.Type);
