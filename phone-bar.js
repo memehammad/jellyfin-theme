@@ -18,7 +18,7 @@
     /* The player has its own controls, the server's pages their own menu */
     var WITHOUT = /^#\/(video|dashboard|metadata|configurationpage|wizard|login|selectserver|addserver|forgotpassword)/;
     var NAMES = ['home', 'favorites', 'libraries'], ICONS = ['home', 'favorite', 'video_library'];
-    var bar = null, tabs = [], search = null, title = null, current = 0, folded = false;
+    var bar = null, tabs = [], search = null, title = null, back = null, current = 0, folded = false;
 
     function signedIn() { var a = window.ApiClient; return !!(a && a.getCurrentUserId && a.getCurrentUserId()); }
     function top() { return document.querySelector('header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"])'); }
@@ -58,6 +58,9 @@
             if (field) { window.scrollTo({ top: 0, behavior: 'smooth' }); field.focus(); } else location.hash = '#/search';
         });
         title = el('span', 'jf-dock-title');
+        back = el('button', 'jf-dock-back');
+        back.setAttribute('aria-label', 'Back');
+        back.appendChild(el('span', 'material-icons arrow_back')).setAttribute('aria-hidden', 'true');
         tabs[2].setAttribute('aria-controls', 'jf-sheet-panel');
         tabs[2].setAttribute('aria-expanded', 'false');
         buildSheet();
@@ -251,6 +254,11 @@
         var second = row.nextElementSibling, hash = location.hash;
         var text = covered() || second && second.querySelector('.MuiTypography-root') || /^#\/details/.test(hash) ? '' : tabOf(hash) === 0 || tabOf(hash) === 1 ? word(tabOf(hash)) : document.title;
         if (title.textContent !== text) title.textContent = text;
+        /* Back, wherever the bar at the bottom does not lead: titles, lists, settings */
+        var from = covered() || !(second && second.querySelector('.MuiTypography-root')) && tabOf(hash) === undefined;
+        if (back.parentNode !== row) row.appendChild(back);
+        back.classList.toggle('jf-on', from);
+        back.tabIndex = from ? 0 : -1;
         /* A library's name moves up into this row: as far as the first button */
         var first = [].find.call(row.querySelectorAll('.MuiBox-root > *'), function (b) { return b.offsetWidth; });
         if (first) root.style.setProperty('--jf-dock-room', Math.max(90, Math.round(first.getBoundingClientRect().left - 20)) + 'px');
@@ -289,6 +297,17 @@
         if (y < 40 || went < -20) fold(false);
         else if (went > 28 && byHand && !opened && root.classList.contains('jf-dock')) fold(true);
     }
+    /* (On the window, so that it comes before title-window.js, which closes a window for anything else pressed up here) */
+    window.addEventListener('click', function (e) {
+        if (!back || !e.target.closest || !e.target.closest('.jf-dock-back')) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        var close = covered() && document.querySelector('.je-more-info-modal.active:not(.jf-window-copy) .modal-close');
+        if (close) close.click();
+        /* (Opened from a link: nothing to go back to) */
+        else if (window.navigation ? navigation.canGoBack : history.length > 1) history.back();
+        else location.hash = '#/home';
+    }, true);
     /* The bar takes the colours of a title's page by itself (theme.css). What lies over a page gives its own here:
        { ground: '24, 24, 37', tint: '170, 178, 210' } as from window.jfColours, and null when it goes */
     window.jfDockColours = function (c) {

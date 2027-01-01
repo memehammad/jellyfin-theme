@@ -463,7 +463,9 @@
             if (spot && before) {
                 var copy = before.cloneNode(true);
                 before.replaceWith(copy);
+                var melted = copy.nextElementSibling;
                 spot.replaceWith(before);
+                if (melted && melted.classList.contains('jf-melt')) { melted.classList.add('jf-still'); before.after(melted); }
             }
             ['.nameContainer', '.itemMiscInfo-primary'].forEach(function (part) {
                 var a = last.querySelector(part), b = page.querySelector(part);
