@@ -73,6 +73,8 @@
             if (urlOf(modal.querySelector('.modal-backdrop')) !== url) return;
             modal.style.setProperty('--jf-ground', c.ground);
             modal.style.setProperty('--jf-tint', c.tint);
+            modal.jfOwn = c;
+            dock();
         }, function () { /* the theme's own dark blue then */ });
     }
 
@@ -252,6 +254,12 @@
         root.classList.toggle('jf-window-on', on);
         root.classList.remove('jf-window-down');
         tell();
+        dock();
+    }
+    /* The phone's bar stands on the window, so it has the window's colours */
+    function dock() {
+        var modal = root.classList.contains('jf-window-on') && document.querySelector('body > .je-more-info-modal:not(.jf-window-copy)');
+        if (window.jfDockColours) window.jfDockColours((modal && modal.jfOwn) || null);
     }
     document.addEventListener('scroll', function (e) {
         var c = e.target;
