@@ -11949,19 +11949,26 @@ dialog.jf-report.jf-on::backdrop {
    INVITE (requires invite.js): "Invite a friend". The window is REPORT's, with these parts in it.
    ===================================================================================================================== */
 .jf-invite-nav {
-    display: grid;
+    display: inline-flex;
     flex: none;
-    place-items: center;
-    width: 40px;
+    align-items: center;
+    align-self: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 40px;
     height: 40px;
+    margin: 0 2px;
     padding: 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: 99px;
     background: none;
-    color: inherit;
+    color: rgb(var(--accent));
+    font: 600 14px/1 Inter, sans-serif;
+    white-space: nowrap;
     cursor: pointer;
     transition: background-color .2s;
     animation: jf-report-come .5s ease-out;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .jf-invite-nav > .material-icons,
@@ -11969,13 +11976,54 @@ dialog.jf-report.jf-on::backdrop {
     font-size: 24px;
 }
 
+.jf-invite-word {
+    display: none;
+    margin-inline-start: 7px;
+}
+
 .jf-invite-nav:hover {
-    background: rgba(var(--text), .1);
+    background: rgba(var(--accent), .16);
 }
 
 .jf-invite-nav:focus-visible {
     outline: 2px solid rgb(var(--accent));
     outline-offset: -2px;
+}
+
+@media (min-width: 1200px) {
+    .jf-invite-nav.jf-home {
+        height: 36px;
+        margin: 0 8px;
+        padding: 0 14px 0 11px;
+        background: rgba(var(--accent), .16);
+    }
+
+    .jf-invite-nav.jf-home:hover {
+        background: rgba(var(--accent), .28);
+    }
+
+    .jf-invite-nav.jf-home > .material-icons {
+        font-size: 20px;
+    }
+
+    .jf-invite-nav.jf-home > .jf-invite-word {
+        display: inline;
+    }
+}
+
+@media (max-width: 599.98px) {
+    .jf-invite-nav {
+        min-width: 36px;
+        height: 36px;
+        margin: 0;
+    }
+}
+
+/* (No room beside the plugins' buttons: the menu behind the picture has it too) */
+@media (max-width: 359.98px) {
+    .jf-invite-nav {
+        display: none;
+    }
 }
 
 .jf-invite-note {

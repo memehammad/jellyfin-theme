@@ -1,6 +1,6 @@
 /* =====================================================================================================================
-   INVITE: "Invite a friend" in the menu behind your picture, and as a small button in the bar on wide screens while there are
-   invites left. Looks are in theme.css, under the same name; the window is the one of REPORT.
+   INVITE: "Invite a friend" in the menu behind your picture, and as a button in the top bar while there are invites left: with
+   its name on the home page of wide screens, else only the symbol. Looks are in theme.css, under the same name; the window is the one of REPORT.
    It makes a link that works once. The friend opens it, picks a name and a password, and has an account that sees what yours
    sees. Everybody has a few (three, unless the add-on's settings say otherwise), administrators as many as they like.
    The links, the limits and the page behind a link are in the add-on in quick-updates, from version 1.5 on. Without it nothing
@@ -12,7 +12,7 @@
     window.jfInvite = true;
 
     var EN = {
-        name: 'Invite a friend', close: 'Close',
+        name: 'Invite a friend', word: 'Invite', close: 'Close',
         left: '%s invites left', left1: '1 invite left', left0: 'No invites left', leftAll: 'Invite as many as you like',
         about: 'They pick their own name and password. The link works once, for %s days.', about1: 'They pick their own name and password. The link works once, for one day.',
         none: 'You get an invite back when you cancel a link, or when one runs out.',
@@ -23,7 +23,7 @@
         failed: 'That didn\u2019t work. Try again in a moment.'
     };
     var DE = {
-        name: 'Freunde einladen', close: 'Schlie\u00dfen',
+        name: 'Freunde einladen', word: 'Einladen', close: 'Schlie\u00dfen',
         left: 'Noch %s Einladungen', left1: 'Noch 1 Einladung', left0: 'Keine Einladungen mehr', leftAll: 'Lade so viele ein, wie du willst',
         about: 'Name und Passwort w\u00e4hlen sie selbst. Der Link gilt einmal, %s Tage lang.', about1: 'Name und Passwort w\u00e4hlen sie selbst. Der Link gilt einmal, einen Tag lang.',
         none: 'Du bekommst eine zur\u00fcck, wenn du einen Link zur\u00fccknimmst oder einer abl\u00e4uft.',
@@ -34,7 +34,7 @@
         failed: 'Das hat nicht geklappt. Versuch es gleich noch einmal.'
     };
 
-    var root = document.documentElement, still = window.matchMedia('(prefers-reduced-motion: reduce)'), wide = window.matchMedia('(min-width: 1200px)');
+    var root = document.documentElement, still = window.matchMedia('(prefers-reduced-motion: reduce)');
     var box = null, whose = '', mine = null, asking = false;              // mine: what the add-on says about this person's invites
 
     function lang() { return (root.lang || 'en').slice(0, 2) === 'de' ? 'de' : 'en'; }
@@ -278,14 +278,18 @@
     /* In the bar, beside the search's neighbours */
     function button() {
         var at = document.querySelector('div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a[href^="#/search"]');
-        var want = at && wide.matches && mine && mine.Left !== 0 && !root.classList.contains('jf-dock') && !root.classList.contains('layout-tv');
+        var want = at && mine && mine.Left !== 0 && !root.classList.contains('layout-tv');
         var old = document.querySelector('.jf-invite-nav');
         if (old && (!want || old.parentNode !== at.parentNode)) { old.remove(); old = null; }
+        /* (Favorites are the home page's second tab) */
+        var home = !/[?&]tab=[1-9]/.test(location.hash) && !!document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)');
+        if (old) old.classList.toggle('jf-home', home);
         if (!want || old) return;
-        var b = el('button', 'jf-invite-nav');
+        var b = el('button', 'jf-invite-nav' + (home ? ' jf-home' : ''));
         b.title = t('name');
         b.setAttribute('aria-label', t('name'));
         b.appendChild(icon('person_add'));
+        b.appendChild(el('span', 'jf-invite-word', t('word')));
         b.addEventListener('click', function () { open(b); });
         at.parentNode.insertBefore(b, at);
     }
@@ -311,6 +315,7 @@
         if (all.some(function (m) { return m.target === document.body && m.addedNodes.length; })) entry();
         soon();
     }).observe(document.body, { childList: true, subtree: true });
-    wide.addEventListener('change', soon);
+    window.addEventListener('hashchange', soon);
+    document.addEventListener('viewshow', soon);
     soon();
 }());
