@@ -224,6 +224,10 @@ page is scrolled, and opens up again at the top. On computers a small hint point
 there, and lists the user's own requests. A film is requested with one press, a show asks which seasons. What the library
 already has shows "Watch" instead. `glass.js` loads it, so there is nothing to add in Jellyfin.
 
+The window stays open after a request, for more. A bar at its bottom (on TVs beside the search) collects what was requested: the
+poster flies in, and it says which library the title is in and how far its download is. "Show" closes the window and goes to the
+new posters, which light up for a moment: on the page that is open, or else on the home page.
+
 It needs the Jellyfin Enhanced plugin with its Seerr part switched on, and nothing shows without it. The plugin talks to
 Seerr on the server, so no address or key of Seerr's is in this repository. Users have to exist in Seerr: "Auto import
 Jellyfin users to Seerr" in the plugin's Seerr settings does that by itself.
