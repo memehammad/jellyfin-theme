@@ -869,7 +869,80 @@
         if (!d.is4k && !titles[keyOf(d.mediaType, d.tmdbId)]) listed = Date.now() - AGAIN + 1500;
     });
 
+    /* ---------- "Show" in the Request window: to the posters of what was requested there ---------- */
+    /* The libraries that a title can be in */
+    function homes(type, two) {
+        read();
+        return other().then(function () { return window.ApiClient.getUserViews({}, user()); }).then(function (r) {
+            return r.Items.filter(function (v) { return v.CollectionType === (type === 'tv' ? 'tvshows' : 'movies') && isTheirs(v.Id) === !!two; });
+        });
+    }
+    /* Its poster on this page: ours, or Jellyfin's own of a show that gets more */
+    function posterOf(t) {
+        var page = home() || library(), id = t && (t.jf || t.lib);
+        if (!page || !t) return null;
+        return page.querySelector('.jf-way[data-key="' + key(t) + '"]') || (id ? [].filter.call(page.querySelectorAll('.card[data-id="' + id + '"]'), function (c) { return spots().some(function (s) { return s.box === c.parentNode && !!t.two === s.two; }); })[0] : null) || null;
+    }
+    function light(list) {
+        list.map(posterOf).filter(Boolean).forEach(function (c, i) {
+            setTimeout(function () { c.classList.add('jf-way-lit'); setTimeout(function () { c.classList.remove('jf-way-lit'); }, 2300); }, 260 + i * 140);
+        });
+    }
+    /* keys: the newest first */
+    function reveal(keys) {
+        read();
+        draw();
+        var list = keys.map(function (k) { return titles[k]; }).filter(Boolean), t = list[0];
+        if (!t) return;
+        function aim(c) {
+            var r = (home() && c.closest('.verticalSection') || c).getBoundingClientRect();
+            if (isTv()) { c.focus(); return; }
+            window.scrollTo({ top: Math.max(0, window.scrollY + r.top - Math.max(90, (innerHeight - r.height) * .32)), behavior: 'instant' });
+        }
+        var c = list.map(posterOf).filter(Boolean)[0];
+        if (c) {
+            /* Still behind the window, which fades away from it. (Going back in the history can move the page once more) */
+            aim(c);
+            requestAnimationFrame(function () { if (c.isConnected) aim(c); });
+            light(list);
+            return;
+        }
+        /* A page that has just opened still moves, and on TVs puts the focus on its first thing a moment later: again until
+           it has settled, or somebody does something */
+        function hold() {
+            var until = Date.now() + 1800, lit = false, mine = true;
+            function stop() { mine = false; }
+            ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { window.addEventListener(n, stop, { capture: true, passive: true, once: true }); });
+            (function again() {
+                var c = mine && posterOf(t), r = c && c.getBoundingClientRect();
+                if (c && (isTv() ? document.activeElement !== c : !lit || r.top < 60 || r.bottom > innerHeight)) aim(c);
+                if (!lit && (!isTv() || Date.now() > until - 1000)) { lit = true; light(list); }
+                if (mine && Date.now() < until) { setTimeout(again, 150); return; }
+                ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { window.removeEventListener(n, stop, true); });
+            }());
+        }
+        /* Not on this page: to the home page, where new ones always stand, or else (without such a row) to its library */
+        function go(to, next) {
+            var from = location.hash, until = Date.now() + 6000;
+            if (from !== to) location.hash = to;
+            (function wait() {
+                /* (The way there can take a moment. Somebody who goes elsewhere meanwhile is left alone) */
+                if (location.hash !== to && location.hash !== from) return;
+                var c = location.hash === to && posterOf(t);
+                if (c) hold(); else if (Date.now() < until) setTimeout(wait, 120); else if (next) next();
+            }());
+        }
+        function shelf() {
+            homes(t.type, t.two).then(function (l) {
+                if (l.length) go('#/' + (t.type === 'tv' ? 'tv' : 'movies') + '?topParentId=' + l[0].Id + '&collectionType=' + (t.type === 'tv' ? 'tvshows' : 'movies'));
+            }, function () { /* it stays on this page */ });
+        }
+        if (home()) shelf(); else go('#/home', shelf);
+    }
+
     window.jfOnTheWay = {
+        homes: homes,
+        reveal: reveal,
         add: add,
         attach: attach,
         draw: function () { if (user()) draw(); },
