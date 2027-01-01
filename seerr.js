@@ -534,6 +534,77 @@
         else best.scrollIntoView({ block: scroll ? 'center' : 'nearest', inline: 'nearest', behavior: still() ? 'auto' : 'smooth' });
     }
 
+    /* ---------- posters ---------- */
+    function load(src) {
+        return new Promise(function (yes, no) {
+            var img = new Image();
+            img.onload = function () { yes(src); };
+            img.onerror = no;
+            img.src = src;
+        });
+    }
+    /* Which picture a title gets: the one that the library's own provider has, as in the library later. Seerr's is fetched
+       beside it, and is taken if the other has none or takes too long. Whoever asks gets one answer, and keeps it.
+       hurry(): somebody is looking at the empty place. From then on it is WAIT at most */
+    var WAIT = 1200;
+    function pick(type, id, two, url) {
+        var S = now(), done, clock = 0, usual = url ? load(url) : Promise.reject(), late = new Promise(function (r) { done = r; });
+        usual.catch(function () { /* the other one may still come */ });
+        var its = S && S.ours && window.jfOnTheWay ? window.jfOnTheWay.look(type, id, two).then(function (l) { return l && l.Poster ? load(l.Poster + '?small=true') : ''; }).catch(function () { return ''; }) : Promise.resolve('');
+        var answer = new Promise(function (r) {
+            its.then(function (src) { if (src) r(src); else usual.then(r, function () { r(''); }); });
+            late.then(function () { usual.then(r, function () { /* nothing else to show */ }); });
+        });
+        answer.hurry = function () { clock = clock || setTimeout(done, WAIT); };
+        return answer;
+    }
+    /* Cards in a place that scrolls: fetched a little before they come into sight, a few at a time */
+    function posters(root) {
+        var line = [], busy = 0, off = false;
+        function next() {
+            while (busy < 6 && line.length && !off) {
+                busy++;
+                line.shift().near().then(free, free);
+            }
+        }
+        function free() { busy--; next(); }
+        function eye(margin, then) {
+            return new IntersectionObserver(function (seen, me) {
+                seen.forEach(function (e) { if (e.isIntersecting) { me.unobserve(e.target); then(e.target.jfCard); } });
+                next();
+            }, { root: root || null, rootMargin: margin });
+        }
+        var soon = eye('700px', function (c) { line.push(c); }), here = eye('0px', function (c) { c.near(true); });
+        return {
+            add: function (c) { c.poster.jfCard = c; soon.observe(c.poster); here.observe(c.poster); },
+            /* Others take their place */
+            clear: function () { line = []; },
+            stop: function () { off = true; soon.disconnect(); here.disconnect(); }
+        };
+    }
+    /* What is popular is what the Request window opens with. Its posters are fetched once while the home page is idle: the
+       provider can take seconds for one that nobody has asked for yet, and then it is quick for everybody */
+    function warm() {
+        var S = now(), k = 'jfSeerrWarm.' + user(), last = 0;
+        if (!S || !S.ours || !window.jfOnTheWay || document.hidden || !/^#\/home/.test(location.hash) || (navigator.connection || {}).saveData) return;
+        try { last = +localStorage.getItem(k); } catch (e) { return; }
+        if (Date.now() - last < 6 * 3600e3) return;
+        try { localStorage.setItem(k, Date.now()); } catch (e) { return; }
+        window.jfOnTheWay.other().catch(function () { return null; }).then(function (o) {
+            var two = !!(o && o.Account && (o.Start || localStorage.getItem('jfRequestTwo.' + user())));
+            return S.popular('all', 1, two).then(function (r) {
+                var list = ((r && r.results) || []).filter(function (i) { return !i.mediaInfo || i.mediaInfo.status !== 5; }).slice(0, 18);
+                function next() {
+                    var i = list.shift();
+                    if (i && !document.querySelector('.videoPlayerContainer:not(.hide)')) window.jfOnTheWay.look(i.mediaType, i.id, two).then(function (l) { return l && l.Poster ? load(l.Poster + '?small=true') : null; }).then(next, next);
+                }
+                next();
+                next();
+            });
+        }).catch(function () { /* they come when the window opens */ });
+    }
+    setInterval(warm, 6000);
+
     /* ---------- a title to ask for, as the Request window and the search page show it ---------- */
     /* ask(card), watch(Jellyfin's id): what its button does */
     function card(item, two, ask, watch) {
@@ -541,15 +612,6 @@
         var me = { item: item, two: two, box: box, poster: poster, button: el('button') };
         poster.setAttribute('aria-label', name);
         poster.appendChild(icon(item.mediaType === 'tv' ? 'tv' : 'movie'));
-        if (/^\/[\w.-]+$/.test(item.posterPath || '')) {
-            var img = el('img');
-            img.loading = 'lazy';
-            img.alt = '';
-            img.onload = function () { img.classList.add('jf-on'); };
-            img.onerror = function () { img.remove(); };
-            img.src = 'https://image.tmdb.org/t/p/w342' + item.posterPath;
-            poster.appendChild(img);
-        }
         box.appendChild(el('div', 'jf-request-name', name)).title = name;
         box.appendChild(el('div', 'jf-request-about', [(item.releaseDate || item.firstAirDate || '').slice(0, 4), item.mediaType === 'tv' ? 'Show' : 'Film'].filter(Boolean).join(' · ')));
         /* Under the words, not on the poster: most posters have their title down there */
@@ -565,28 +627,24 @@
             b.appendChild(el('span', '', s.text));
             b.setAttribute('aria-label', s.text + ': ' + name);
             me.state = s;
-            if (window.jfOnTheWay) window.jfOnTheWay.attach(poster, item.mediaType, item.id, function () { if (!item.asking) me.dress(); }, two);
+            /* (What fills up while it loads is this picture, so not before it is there) */
+            if (window.jfOnTheWay && me.face !== undefined) window.jfOnTheWay.attach(poster, item.mediaType, item.id, function () { if (!item.asking) me.dress(); }, two);
         };
-        /* The library's own poster instead of Seerr's */
-        me.better = function () {
-            if (!window.jfOnTheWay) return Promise.resolve();
-            return window.jfOnTheWay.look(item.mediaType, item.id, two).then(function (l) {
-                if (!l || !l.Poster || !poster.isConnected) return;
-                return new Promise(function (done) {
-                    var img = el('img');
-                    img.alt = '';
-                    img.onload = function () {
-                        me.face = img.src;
-                        poster.appendChild(img);
-                        img.getBoundingClientRect();
-                        img.classList.add('jf-on');
-                        /* (The one below would show at its rounded corners) */
-                        setTimeout(function () { [].slice.call(poster.children).forEach(function (i) { if (i.tagName === 'IMG' && i !== img) i.remove(); }); }, 600);
-                        done();
-                    };
-                    img.onerror = done;
-                    img.src = l.Poster + '?small=true';
-                });
+        /* Its picture, once: what stands there is never changed for another */
+        me.near = function (soon) {
+            me.picked = me.picked || pick(item.mediaType, item.id, two, /^\/[\w.-]+$/.test(item.posterPath || '') ? 'https://image.tmdb.org/t/p/w342' + item.posterPath : '');
+            if (soon) me.picked.hurry();
+            return me.picked.then(function (src) {
+                if (me.face !== undefined) return;
+                me.face = poster.jfFace = src;
+                if (!src) { me.dress(); return; }
+                var img = el('img');
+                img.alt = '';
+                img.src = src;
+                poster.appendChild(img);
+                img.getBoundingClientRect();
+                img.classList.add('jf-on');
+                me.dress();
             });
         };
         me.button.addEventListener('click', function () {
@@ -626,7 +684,7 @@
     }
 
     window.jfSeerr = {
-        now: now, wish: wish, stateOf: stateOf, say: say, trailerOf: trailerOf, clip: clip, card: card,
+        now: now, wish: wish, stateOf: stateOf, say: say, trailerOf: trailerOf, clip: clip, card: card, posters: posters, pick: pick,
         open: function (type, id, item, two) { var S = now(); return S ? S.open(type, id, item, two) : Promise.resolve(); },
         /* Away at once, without a step back in the browser's history: another page takes its place */
         drop: function () { if (last) last.gone(); var JE = window.JellyfinEnhanced, its = JE && JE.jellyseerrMoreInfo; if (its && its.close) its.close(); /* (not there until its code has loaded) */ }
