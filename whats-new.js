@@ -11,11 +11,11 @@
     var ID = '2027-01', UNTIL = Date.UTC(2027, 0, 16);   // (after that it is no news, also not in a browser that never showed it)
     /* A message to friends, not a list of changes: short and loose, as one would text them */
     var HELLO = { en: 'Happy new year %s! :)', de: 'Frohes neues Jahr %s! :)' }, DONE = { en: 'Nice', de: 'Cool' };
-    /* (%flag: the button's own symbol) */
+    /* (%flag: the button's own symbol. \n: a new paragraph) */
     var NEWS = [
         { when: function () { return see('.jf-request-first, .jf-request-nav'); },
-            en: 'I’ve been working on this a lot lately. You can request films and shows right here now, no need to go to Seerr anymore. They’re usually there within seconds or a few minutes, and you’ll see a little note when they’re ready.',
-            de: 'Ich habe in letzter Zeit viel hieran gearbeitet. Filme und Serien kannst du dir jetzt direkt hier wünschen, Seerr brauchst du dafür nicht mehr. Meistens sind sie in Sekunden oder ein paar Minuten da, und du siehst dann einen kleinen Hinweis.' },
+            en: 'I’ve been working on this a lot lately.\nYou can request films and shows right here now, no need to go to Seerr anymore.\nThey’re usually there within seconds or a few minutes, and you’ll see a little note when they’re ready.',
+            de: 'Ich habe in letzter Zeit viel hieran gearbeitet.\nFilme und Serien kannst du dir jetzt direkt hier wünschen, Seerr brauchst du dafür nicht mehr.\nMeistens sind sie in Sekunden oder ein paar Minuten da, und du siehst dann einen kleinen Hinweis.' },
         /* (Both come with the add-on, as the button does) */
         { when: function () { return see('.jf-picks, .jf-invite-strip'); },
             en: 'If a video won’t play or is in the wrong language, press %flag on its page. That usually fixes it.',
@@ -55,8 +55,8 @@
     function show(list, name) {
         var me = el('dialog', 'jf-news'), l = lang(), token = 'n' + Date.now();
         var title = me.appendChild(el('h2', '', HELLO[l].replace('%s', function () { return name; })));
-        list.forEach(function (n) {
-            var p = me.appendChild(el('p')), parts = n[l].split('%flag');
+        list.map(function (n) { return n[l]; }).join('\n').split('\n').forEach(function (text) {
+            var p = me.appendChild(el('p')), parts = text.split('%flag');
             p.append(parts[0]);
             if (parts.length < 2) return;
             var sign = p.appendChild(el('span', 'material-icons flag'));
