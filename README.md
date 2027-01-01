@@ -14,7 +14,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `poster-warm.js` | Makes posters ready on the server ahead of time, see below. Loaded by `glass/glass.js` |
 | `request.js` | A button in the bar to request films and shows, see below. Loaded by `glass/glass.js` |
 | `report.js` | "Report a problem" on the page of a film or episode: fixes damaged files and wrong languages, see below. Needs the add-on in `quick-updates`, version 1.3. Loaded by `glass/glass.js` |
-| `invite.js` | "Invite a friend" in the menu behind your picture, see below. Needs the add-on in `quick-updates`, version 1.5. Loaded by `glass/glass.js` |
+| `invite.js` | "Invite a friend" on the home page, and "Invites" in the menu behind your picture, see below. Needs the add-on in `quick-updates`, version 1.5. Loaded by `glass/glass.js` |
 | `on-the-way.js` | Requested titles fill up while they download, see below. Loaded by `glass/glass.js` |
 | `title-window.js` | The window of a title that is not there yet looks like its page, and becomes it, see below. Loaded by `glass/glass.js` |
 | `moonfin/coral_night.theme.json` | The same colours for the Moonfin apps (TV, phone), see below |
@@ -317,8 +317,10 @@ and mostly fixes it without you.
 
 ##### "Invite a friend" (from version 1.5)
 
-A slim strip below the second row of the home page while there are invites left, and an entry in the menu behind everybody's picture.
-The strip has a circle for each friend, taken or free. Its X puts it away for good in that browser. It makes a
+A slim strip below the second row of the home page while there are invites left or links nobody has used, and "Invites" in the menu behind everybody's
+picture, which always stays.
+The strip has a circle for each friend, taken or free. Its X puts it away for good in that browser. The window lists the invites you sent: open one to
+see its link again, copy or share it, note who it is for (version 1.5.2), or cancel it. It makes a
 link that works once, for seven days. The friend opens it, picks a name and a password, and is signed in. TVs don't have it.
 
 - Everybody has three places, administrators as many as they like. An open link takes a place, and so does a friend whose account
@@ -327,6 +329,8 @@ link that works once, for seven days. The friend opens it, picks a name and a pa
   can't change or delete anything. If that person sees the second language's libraries ("Filme", "Serien"), a switch decides whether
   the friend does too. It is off, except for people who get that language first. What counts is what the person may see
   when the friend joins.
+- Anime works the same way (version 1.5.2): "Show anime too" is always off at first, and only people who see an anime library themselves get it.
+  Every library with "anime" in its name counts, until you tick others in Dashboard > Quick Updates.
 - People with a limit on age, tags or times can't invite, because the friend's account would be a way around it. Invited friends can't
   either, unless you allow it. A link stops working when the person who made it loses the right to invite.
 - The friend gets an account at the usual Seerr (the one in Jellyfin Enhanced), and at the second one if they see its libraries. While a

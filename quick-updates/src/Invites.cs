@@ -22,12 +22,18 @@ public sealed class Invite
 
     public Guid By { get; set; }
 
+    /// <summary>Who it is meant for, in the words of the person who sent it.</summary>
+    public string For { get; set; } = string.Empty;
+
     public DateTime At { get; set; } = DateTime.UtcNow;
 
     public DateTime Ends { get; set; }
 
     /// <summary>Whether the friend sees the second language's libraries too.</summary>
     public bool Second { get; set; }
+
+    /// <summary>Whether the friend sees the libraries with anime.</summary>
+    public bool Anime { get; set; }
 
     /// <summary>The friend's account, once there is one.</summary>
     public Guid User { get; set; }
@@ -91,17 +97,35 @@ public sealed class Invites(IUserManager users, ILibraryManager library, Second 
     }
 
     /// <summary>The second language's libraries that somebody sees, whether there is a second Seerr or not.</summary>
-    internal IReadOnlyList<Guid> Theirs(Guid who) => Policy(who) is { } p ? second.Libraries().Where(l => p.EnableAllFolders || (p.EnabledFolders ?? []).Contains(l)).ToList() : [];
+    internal IReadOnlyList<Guid> Theirs(Guid who) => Seen(who, second.Libraries());
+
+    /// <summary>The libraries with anime that somebody sees.</summary>
+    internal IReadOnlyList<Guid> Anime(Guid who) => Seen(who, second.Anime());
+
+    private List<Guid> Seen(Guid who, IReadOnlyList<Guid> of) => Policy(who) is { } p ? of.Where(l => p.EnableAllFolders || (p.EnabledFolders ?? []).Contains(l)).ToList() : [];
 
     /// <summary>A new link, or null when there is no place left.</summary>
-    internal Invite? Make(Guid by, bool both)
+    internal Invite? Make(Guid by, bool both, bool anime)
     {
         lock (_lock)
         {
             var (places, taken) = (Places(by), Of(by));
             if (places >= 0 ? taken.Count >= places : taken.Count(i => i.Open) >= MostOpen) return null;
-            var invite = new Invite { Code = RandomNumberGenerator.GetString(Letters, Length), By = by, Ends = DateTime.UtcNow.AddDays(Math.Clamp(Second.Settings.InviteDays, 1, 90)), Second = both && Theirs(by).Count > 0 };
+            var invite = new Invite { Code = RandomNumberGenerator.GetString(Letters, Length), By = by, Ends = DateTime.UtcNow.AddDays(Math.Clamp(Second.Settings.InviteDays, 1, 90)), Second = both && Theirs(by).Count > 0, Anime = anime && Anime(by).Count > 0 };
             Load().Add(invite);
+            Save();
+            return invite;
+        }
+    }
+
+    /// <summary>Notes who a link is for. Only the person who sent it can.</summary>
+    internal Invite? Note(Guid id, Guid who, string name)
+    {
+        name = name.Trim();
+        lock (_lock)
+        {
+            if (Load().Find(i => i.Id == id && i.By == who) is not { } invite) return null;
+            invite.For = name.Length > 40 ? name[..40] : name;
             Save();
             return invite;
         }
@@ -160,7 +184,7 @@ public sealed class Invites(IUserManager users, ILibraryManager library, Second 
             {
                 /* (The password first: there is no moment in which the account is open and can do more) */
                 await users.ChangePassword(id, password).ConfigureAwait(false);
-                await users.UpdatePolicyAsync(id, Friend(policy, Policy(id)!, invite.Second)).ConfigureAwait(false);
+                await users.UpdatePolicyAsync(id, Friend(policy, Policy(id)!, invite.Second, invite.Anime)).ConfigureAwait(false);
             }
             catch (Exception e)
             {
@@ -189,13 +213,13 @@ public sealed class Invites(IUserManager users, ILibraryManager library, Second 
     }
 
     /// <summary>What a friend may do: watch what the other person sees. Nothing that changes the server, its files or other people's playback.</summary>
-    private UserPolicy Friend(UserPolicy of, UserPolicy fresh, bool both)
+    private UserPolicy Friend(UserPolicy of, UserPolicy fresh, bool both, bool anime)
     {
-        var theirs = second.Libraries();
-        if (!both && theirs.Count > 0)
+        var not = (both ? [] : second.Libraries()).Concat(anime ? [] : second.Anime()).ToHashSet();
+        if (not.Count > 0)
         {
             var seen = of.EnableAllFolders ? library.GetVirtualFolders().Select(v => Guid.TryParse(v.ItemId, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty) : of.EnabledFolders ?? [];
-            (of.EnableAllFolders, of.EnabledFolders) = (false, seen.Except(theirs).ToArray());
+            (of.EnableAllFolders, of.EnabledFolders) = (false, seen.Except(not).ToArray());
         }
 
         of.IsAdministrator = of.IsDisabled = false;
@@ -325,6 +349,7 @@ public sealed class InvitesController(Invites invites, IUserManager users) : Con
             Days = Math.Clamp(s.InviteDays, 1, 90),
             Address = s.InviteAddress.Trim().TrimEnd('/'),
             Second = invites.Theirs(Me).Count > 0 ? s.SecondName : null,
+            Anime = invites.Anime(Me).Count > 0,
             SecondFirst = s.SecondFirst.Split('\n').Any(l => Guid.TryParse(l, out var id) && id == Me),
             List = taken.Select(Row),
         });
@@ -332,7 +357,12 @@ public sealed class InvitesController(Invites invites, IUserManager users) : Con
 
     /// <summary>A new link.</summary>
     [HttpPost]
-    public ActionResult Make([FromBody] NewInvite wish) => invites.Make(Me, wish.Second) is { } i ? Ok(Row(i)) : StatusCode(409);
+    public ActionResult Make([FromBody] NewInvite wish) => invites.Make(Me, wish.Second, wish.Anime) is { } i ? Ok(Row(i)) : StatusCode(409);
+
+    /// <summary>Who a link is for.</summary>
+    [HttpPut("{id:guid}")]
+    [RequestSizeLimit(4096)]
+    public ActionResult Note(Guid id, [FromBody] NewNote note) => invites.Note(id, Me, note.For ?? string.Empty) is { } i ? Ok(Row(i)) : NotFound();
 
     /// <summary>Takes back a link that nobody has used.</summary>
     [HttpDelete("{id:guid}")]
@@ -347,11 +377,14 @@ public sealed class InvitesController(Invites invites, IUserManager users) : Con
         return Ok(invites.All().Where(i => i.Open || (i.Joined != null && users.GetUserById(i.User) != null)).Select(i => new { i.Id, By = users.GetUserById(i.By)?.Username, User = i.User.ToString("N"), Name = users.GetUserById(i.User == Guid.Empty ? i.By : i.User)?.Username, i.Joined, i.Ends, i.Seerr }));
     }
 
-    private static object Row(Invite i) => new { i.Id, i.Code, i.Ends, i.Name, i.Joined, i.Second };
+    private static object Row(Invite i) => new { i.Id, i.Code, i.Ends, i.Name, i.Joined, i.Second, i.Anime, i.For };
 }
 
 /// <summary>What the link is for.</summary>
-public sealed record NewInvite(bool Second);
+public sealed record NewInvite(bool Second, bool Anime = false);
+
+/// <summary>Who a link is for.</summary>
+public sealed record NewNote(string? For);
 
 /// <summary>The page behind a link. Nobody is signed in here: the code in the address is the key.</summary>
 [ApiController]

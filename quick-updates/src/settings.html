@@ -13,6 +13,9 @@
       <div class="inputContainer"><input is="emby-input" type="number" id="quDays" label="Days a link works" min="1" max="90" step="1"></div>
       <div class="inputContainer"><input is="emby-input" type="url" id="quLink" label="Address in the links" placeholder="https://jellyfin.example.com" autocomplete="off"><div class="fieldDescription">Leave it empty to use the address that the person who invites has open. Enter one if some people use an address that only works at home.</div></div>
       <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="quChain"><span>Invited friends can invite others too</span></label>
+      <h3>Libraries with anime</h3>
+      <div id="quAnime" class="checkboxList"></div>
+      <div class="fieldDescription">Friends see these only if the person who invites them turns on "Show anime too". Only people who see them themselves get that switch.</div>
       <h2>A second Seerr, for another language</h2>
       <p class="fieldDescription">The Request window then gets a switch between the two. Leave the address empty for no switch.</p>
       <div class="inputContainer"><input is="emby-input" type="url" id="quUrl" label="Address" placeholder="http://192.168.1.10:5056" autocomplete="off"><div class="fieldDescription">As the Jellyfin server reaches it.</div></div>
@@ -130,6 +133,8 @@
           $('Days').value = r[0].InviteDays;
           $('Chain').checked = r[0].InvitedInvite;
           list('Libraries', r[0].SecondLibraries, r[1].filter(function (v) { return /^(movies|tvshows)$/.test(v.CollectionType || ''); }).map(function (v) { return [v.Name, v.Name]; }));
+          var shows = r[1].filter(function (v) { return !/^(music|books|photos|homevideos|boxsets|playlists|livetv)$/.test(v.CollectionType || ''); }).map(function (v) { return [v.Name, v.Name]; });
+          list('Anime', typeof r[0].AnimeLibraries === 'string' ? r[0].AnimeLibraries : shows.map(function (v) { return v[0]; }).filter(function (n) { return /anime/i.test(n); }).join('\n'), shows);
           list('People', r[0].SecondFirst, r[2].map(function (u) { return [u.Id, u.Name]; }));
         }).then(null, function () { $('Said').textContent = 'The settings could not be read. Reload the page.'; }).then(function () { Dashboard.hideLoadingMsg(); });
       });
@@ -148,6 +153,7 @@
           c.InviteDays = Math.max(1, parseInt($('Days').value, 10) || 7);
           c.InvitedInvite = $('Chain').checked;
           c.SecondLibraries = ticked('Libraries');
+          c.AnimeLibraries = ticked('Anime');
           c.SecondFirst = ticked('People');
           return ApiClient.updatePluginConfiguration(id, c);
         }).then(Dashboard.processPluginConfigurationUpdateResult);
