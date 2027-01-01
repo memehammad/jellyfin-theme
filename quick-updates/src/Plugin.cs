@@ -39,7 +39,9 @@ public sealed class Registrator : IPluginServiceRegistrator
     {
         services.AddSingleton<Source>();
         services.AddSingleton<Library>();
+        services.AddSingleton<First>();
         services.AddSingleton<Second>();
+        services.AddSingleton<Limits>();
         services.AddSingleton<Split>();
         services.AddSingleton<Posters>();
         services.AddSingleton<Watcher>();

@@ -30,10 +30,7 @@
         return e;
     }
     function user() { var a = window.ApiClient; return (a && a.getCurrentUserId && a.getCurrentUserId()) || ''; }
-    function plugin() {
-        var JE = window.JellyfinEnhanced;
-        return JE && JE.pluginConfig && JE.pluginConfig.JellyseerrEnabled && JE.core && JE.core.api && user() ? JE : null;
-    }
+    function seerr() { return window.jfSeerr ? window.jfSeerr.now() : null; }
     function isTv() { return document.documentElement.classList.contains('layout-tv'); }
     function home() { return document.querySelector('.page:not(.hide) .homeSectionsContainer'); }
     /* A library's first tab: the list of its films or shows */
@@ -42,7 +39,9 @@
         /* (On TVs the shows have a page of their own) */
         return tab && tab[1] !== '0' ? null : document.querySelector('#moviesPage:not(.hide), #tvshowsPage:not(.hide), #tvRecommendedPage:not(.hide)');
     }
-    function details() { return document.querySelector('.je-more-info-modal.active:not(.jf-window-copy)'); }
+    function details() { return document.querySelector(':is(.je-more-info-modal, .jf-page).active:not(.jf-window-copy)'); }
+    /* Which language it is about */
+    function inOther(box) { return box.dataset.two ? box.dataset.two === 'yes' : document.documentElement.classList.contains('jf-request-two'); }
     function keyOf(type, id, two) { return type + id + (two ? '-two' : ''); }
     function key(t) { return keyOf(t.type, t.id, t.two); }
     function fromAddOn(path, more) {
@@ -192,10 +191,10 @@
     }
     /* A film's first day in cinemas, and the first one at home, in whichever country. Seerr knows both */
     function dates(t) {
-        var JE = plugin();
-        if (t.type !== 'movie' || t.had || t.dated > Date.now() - DAY / 2 || !JE || !JE.loader) return;
+        var S = seerr();
+        if (t.type !== 'movie' || t.had || t.dated > Date.now() - DAY / 2 || !S) return;
         t.dated = Date.now();
-        JE.loader.ensure(['seerr']).then(function () { return JE.jellyseerrAPI.fetchMovieDetails(t.id); }).then(function (d) {
+        S.details('movie', t.id, S.ours && t.two).then(function (d) {
             if (!d || !d.id) return;
             var home = [].concat.apply([], ((d.releases && d.releases.results) || []).map(function (r) { return r.release_dates || []; }))
                 .filter(function (r) { return r.type >= 4; }).map(function (r) { return Date.parse(r.release_date); }).filter(Boolean);
@@ -252,9 +251,9 @@
     }
     /* The add-on in quick-updates has Sonarr and Radarr look every few seconds while this asks, instead of every minute,
        and says when a file has arrived. Without it Jellyfin Enhanced is asked, which knows what was up to a minute and a half ago */
-    function ask(JE) {
+    function ask() {
         var a = window.ApiClient;
-        function slow() { return JE.core.api.plugin('/arr/queue'); }
+        function slow() { var JE = window.JellyfinEnhanced; return JE && JE.core && JE.core.api ? JE.core.api.plugin('/arr/queue') : Promise.reject(); }
         if (quick === false) return slow();
         return a.ajax({ type: 'GET', dataType: 'json', url: a.getUrl('QuickUpdates/News', { titles: all().filter(function (t) { return t.state !== 'ready'; }).slice(0, 100).map(function (t) { return t.type + ':' + t.id; }).filter(function (k, i, l) { return l.indexOf(k) === i; }).join(',') }) }).then(function (r) {
             /* A new file: what was asked for a moment ago can be there without ever having been seen in the queue */
@@ -271,8 +270,8 @@
         });
     }
     /* Seconds until the queue is asked again: often at first and near the end, less often in between */
-    function pace(JE) {
-        if (!quick) return Math.max(5, Math.min(60, JE.pluginConfig.DownloadsPollIntervalSeconds || 30));
+    function pace() {
+        if (!quick) return Math.max(5, Math.min(60, ((window.JellyfinEnhanced || {}).pluginConfig || {}).DownloadsPollIntervalSeconds || 30));
         return Math.min.apply(null, all().filter(function (t) { return t.state !== 'ready' && !t.opened; }).map(function (t) {
             var min = (Date.now() - (t.state === 'loading' && t.began || t.at || 0)) / 60e3;
             if (t.state === 'landing') return min < 60 ? 2 : 10;
@@ -281,11 +280,11 @@
             return t.state === 'requested' && min < 5 ? 2 : 10;
         }).concat(30));
     }
-    function poll(JE) {
+    function poll() {
         polling = true;
         polled = Date.now();
         var mine = owner;
-        ask(JE).then(function (r) {
+        ask().then(function (r) {
             polling = false;
             if (mine !== owner) return;
             misses = 0;
@@ -378,7 +377,11 @@
             found = found.filter(Boolean).filter(function (f) { return f.t.state !== 'loading'; });
             var some = all().filter(function (t) { var l = t.landed; delete t.landed; return l; });
             if (!found.length && !some.length) return;
-            found.forEach(function (f) { arrive(f.t, f.id, true); f.t.pic = f.pic; });
+            found.forEach(function (f) {
+                arrive(f.t, f.id, true);
+                f.t.pic = f.pic;
+                if (window.jfArrived) window.jfArrived.here(key(f.t), f.id, f.t.opened, f.t.name);
+            });
             keep();
             draw();
             refresh(some.concat(found.map(function (f) { return f.t; })));
@@ -467,13 +470,21 @@
     function sameFile(a, b) { return !!a && a.split('/').pop() === b.split('/').pop(); }
 
     /* ---------- which titles: Seerr's list, once per visit ---------- */
-    function list(JE) {
+    /* arrived.js says it once when something has come, also long after it was asked for */
+    function tidings(k, q, t, s, at) {
+        var A = window.jfArrived;
+        if (!A) return;
+        if (q.requestStatus === 3 || /blocklisted|deleted/.test(s)) A.gone(k);
+        else if (s === 'available') A.here(k, q.jellyfinMediaId, t && t.opened, q.title);
+        else A.wait(k, at, !!t);
+    }
+    function list(S) {
         listing = true;
         listed = Date.now();
         var mine = owner;
         /* The other language's list is as good as this one, but nothing waits for it */
-        Promise.all([JE.core.api.plugin('/arr/requests?take=30&skip=0&filter=all&userOnly=true').then(null, function () { return null; }), other().then(function (o) {
-            return o && o.Account ? fromAddOn('Second/Requests').then(null, function () { return null; }) : { requests: [] };
+        Promise.all([S.requests(1).then(null, function () { return null; }), other().then(function (o) {
+            return o && o.Account ? S.requests(1, true).then(null, function () { return null; }) : { requests: [] };
         })]).then(function (both) {
             listing = false;
             if (mine !== owner) return;
@@ -484,6 +495,7 @@
                 /* (A show asked for twice: the newest comes first) */
                 if (!/^(movie|tv)$/.test(q.type) || !q.tmdbId || q.is4k || there[k]) return;
                 there[k] = true;
+                tidings(k, q, t, s, at);
                 if (q.requestStatus === 3 || /blocklisted|deleted/.test(s) || (early(q) && !(t && t.queue))) { if (!t || !t.queue) delete titles[k]; return; }
                 if (s === 'available') {
                     if (!q.jellyfinMediaId || (t && t.opened) || (!t && !young) || (t && t.quiet)) { if (!t || !t.opened) delete titles[k]; return; }
@@ -504,7 +516,7 @@
             all().forEach(function (t) { if (both[t.two ? 1 : 0] && !there[key(t)] && Date.now() - (t.at || 0) > 2 * 60e3) delete titles[key(t)]; });
             keep();
             draw();
-            if (Object.keys(titles).length && !polling) poll(JE);
+            if (Object.keys(titles).length && !polling) poll();
         }, function () { listing = false; });
     }
 
@@ -588,10 +600,16 @@
             location.hash = '#/details?id=' + id + '&serverId=' + window.ApiClient.serverId();
             return;
         }
-        var JE = plugin();
         /* (The window takes a moment to come. Until then nobody else may say that it isn't the other language's) */
         opening = Date.now();
-        if (JE && JE.loader) JE.loader.ensure(['seerr']).then(function () { document.documentElement.classList.toggle('jf-request-two', !!t.two); return JE.jellyseerrMoreInfo.open(t.id, t.type); });
+        if (window.jfSeerr) window.jfSeerr.open(t.type, t.id, known(t), t.two);
+    }
+    /* What the page can show before Seerr has answered */
+    function known(t) {
+        if (!t.name) return null;
+        var o = { id: t.id, posterPath: /\/t\/p\/\w+(\/[\w.-]+)$/.test(t.poster || '') ? RegExp.$1 : null, mediaInfo: { status: t.state === 'waiting' ? 2 : t.had ? 4 : 3 } };
+        o[t.type === 'tv' ? 'name' : 'title'] = t.name;
+        return o;
     }
     /* Built like Jellyfin's cards, so that it is as large as those beside it */
     function card(t, shape) {
@@ -835,7 +853,7 @@
             v.state = b.dataset.state = stage(t);
             b.setAttribute('aria-disabled', String(t.state !== 'ready'));
             /* A remote starts on the button for closing, far from Play */
-            var on = document.activeElement, win = b.closest('.je-more-info-modal');
+            var on = document.activeElement, win = b.closest('.je-more-info-modal, .jf-page');
             if (t.state === 'ready' && win && isTv() && (on === document.body || win.contains(on))) b.focus({ preventScroll: true });
         }
         if (v.at !== p) { v.at = p; v.bar.style.transform = 'translateX(' + (p - 100) + '%)'; }
@@ -849,10 +867,10 @@
     /* To its page, and Play there is pressed: like this Back leads to the page, and a show starts where Jellyfin would */
     function play(t) {
         if (window.jfTitleWindow && window.jfTitleWindow.pass(t.jf, true)) { t.opened = true; keep(); return; }
-        var JE = plugin(), until = Date.now() + 8000, at = '#/details?id=' + t.jf;
+        var until = Date.now() + 8000, at = '#/details?id=' + t.jf;
         t.opened = true;
         keep();
-        if (JE && JE.jellyseerrMoreInfo) JE.jellyseerrMoreInfo.close();
+        if (window.jfSeerr) window.jfSeerr.drop();
         location.hash = at + '&serverId=' + window.ApiClient.serverId();
         var wait = setInterval(function () {
             var b = document.querySelector('.itemDetailPage:not(.hide) .mainDetailButtons .btnPlay:not(.hide)');
@@ -870,7 +888,7 @@
     function inWindow() {
         var box = details(), info = box && box.querySelector('.header-info'), there = box && box.querySelector('.jf-way-pill');
         if (!info) return;
-        var t = titles[keyOf(box.dataset.mediaType, box.dataset.tmdbId, document.documentElement.classList.contains('jf-request-two'))];
+        var t = titles[keyOf(box.dataset.mediaType, box.dataset.tmdbId, inOther(box))];
         /* What was there all along has the plugin's own button */
         if (!t || !shown(t) || (there && there.dataset.key !== key(t))) { if (there) there.remove(); if (!t || !shown(t)) return; there = null; }
         if (!there) {
@@ -942,6 +960,7 @@
     function add(item, type, status, two) {
         read();
         var out = item.releaseDate || item.firstAirDate, k = keyOf(type, item.id, two), t = titles[k], info = item.mediaInfo || {};
+        if (window.jfArrived) window.jfArrived.wait(k, Date.now(), true);
         /* Not out yet: it stays in the list of requests, and comes here when its download begins */
         if (out && Date.parse(out) > Date.now()) return;
         if (!t || t.state === 'ready') t = titles[k] = { type: type, id: item.id, two: !!two, lib: info.jellyfinMediaId, had: info.status === 4 || info.status === 5 || !!info.jellyfinMediaId };
@@ -961,6 +980,11 @@
         listed = Date.now() - AGAIN + 4e3;
     }
 
+    /* Requested in the Request window or on a title's page */
+    document.addEventListener('jf-requested', function (e) {
+        var d = e.detail;
+        add(d.item, d.type, d.status, d.two);
+    });
     /* Requested in one of the plugin's own places: Seerr's list says what it was */
     document.addEventListener('jellyseerr-media-requested', function (e) {
         var d = e.detail || {};
@@ -1040,7 +1064,8 @@
 
     window.jfOnTheWay = {
         homes: homes,
-        reveal: reveal,
+        reveal: function (keys) { read(); if (keys.some(function (k) { return titles[k]; })) reveal(keys); else location.hash = '#/home'; },
+        play: function (k, id) { read(); play(titles[k] && titles[k].jf === id ? titles[k] : { jf: id }); },
         add: add,
         attach: attach,
         draw: function () { if (user()) draw(); },
@@ -1074,21 +1099,23 @@
 
     /* ---------- the clock ---------- */
     setInterval(function () {
-        var JE = plugin();
-        /* The plugin was taken away: so are the posters it cannot answer for */
-        if (!JE && performance.now() > 3e4) Object.keys(own).forEach(function (k) { own[k].remove(); delete own[k]; });
-        if (!JE || document.hidden) return;
+        var S = seerr();
+        /* Seerr was taken away: so are the posters that it cannot answer for */
+        if (!S && performance.now() > 3e4) Object.keys(own).forEach(function (k) { own[k].remove(); delete own[k]; });
+        if (!S || document.hidden) return;
         read();
         /* (Which language the plugin's window is about) */
         if (!details() && !document.querySelector('.jf-request') && Date.now() - opening > 6e3) document.documentElement.classList.remove('jf-request-two');
-        var here = home() || library() || details() || document.querySelector('.jf-request, .itemDetailPage:not(.hide), .page:not(.hide) .jellyseerr-card');
+        var here = home() || library() || details() || document.querySelector('.jf-request, .itemDetailPage:not(.hide), .page:not(.hide) .jellyseerr-card')
+            /* (Elsewhere only for the news that it has come) */
+            || (window.jfArrived && !document.querySelector('.videoPlayerContainer:not(.hide)') && all().some(function (t) { return t.state !== 'ready' && !t.quiet; }));
         if (!here) return;
         var now = Date.now();
-        if (!listing && now - listed > AGAIN) list(JE);
+        if (!listing && now - listed > AGAIN) list(S);
         if (!Object.keys(titles).length) return;
         var busy = all().some(function (t) { return t.state !== 'ready' && !t.opened; });
         /* Jellyfin Enhanced keeps an answer for as long as its setting says: asking it more often brings nothing new */
-        if (busy && !polling && now - polled > pace(JE) * 1000 * Math.min(1 + misses, 6) - 300) poll(JE);
+        if (busy && !polling && now - polled > pace() * 1000 * Math.min(1 + misses, 6) - 300) poll();
         look();
         draw();
     }, 1000);

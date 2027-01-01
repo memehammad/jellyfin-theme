@@ -1,8 +1,8 @@
 /* =====================================================================================================================
    REQUEST: ask for films and shows without leaving Jellyfin. Looks are in theme.css, under the same name.
    A button in the bar, beside the search, opens a panel that searches Seerr, shows what is popular there, and lists your own requests.
-   Everything goes through the Jellyfin Enhanced plugin, which talks to Seerr on the server: no address and no key of
-   Seerr's is in here. Without that plugin, or with its Seerr part switched off, nothing shows.
+   Everything goes through seerr.js, which asks the server: no address and no key of Seerr's is in here. Without a Seerr
+   nothing shows.
    Loaded by glass/glass.js. From elsewhere: jfRequest.open('typed text')
    ===================================================================================================================== */
 (function () {
@@ -14,11 +14,6 @@
     var panel = null;
     /* The second Seerr, for another language: {First, Name, Mark, Account}, from the add-on in quick-updates. Null without one */
     var other = null;
-    function addOn(path, more) {
-        var a = window.ApiClient, o = { type: 'GET', dataType: 'json', url: a.getUrl('QuickUpdates/Second/' + path) };
-        for (var k in more) o[k] = more[k];
-        return a.ajax(o);
-    }
 
     /* ---------- helpers ---------- */
     function el(tag, className, text) {
@@ -34,36 +29,8 @@
         return i;
     }
     function isTv() { return root.classList.contains('layout-tv'); }
-    /* The plugin, once somebody is signed in and Seerr is switched on in it */
-    function plugin() {
-        var JE = window.JellyfinEnhanced, a = window.ApiClient;
-        return JE && JE.pluginConfig && JE.pluginConfig.JellyseerrEnabled && JE.jellyseerrAPI && JE.core && JE.core.api
-            && a && a.getCurrentUserId && a.getCurrentUserId() ? JE : null;
-    }
-    /* Its windows (seasons, options, details) load when they are first needed */
-    function windows(JE) { return JE.loader && JE.loader.ensure ? JE.loader.ensure(['seerr']) : Promise.resolve(); }
-    function say(JE, text) { if (JE.toast) JE.toast(text.replace(/&/g, '&amp;').replace(/</g, '&lt;'), 5000); }
+    function seerr() { return window.jfSeerr ? window.jfSeerr.now() : null; }
     function nameOf(item) { return item.title || item.name || ''; }
-
-    /* ---------- what can be done with a title ---------- */
-    /* Seerr's numbers: 2 waiting for a yes, 3 on its way, 4 partly there, 5 there, 6 blocked, 7 deleted */
-    function stateOf(JE, item, two) {
-        var info = item.mediaInfo || {}, status = info.status || 1, id = info.jellyfinMediaId, show = item.mediaType === 'tv';
-        var may = two || !JE.jellyseerrAPI.mayRequest || JE.jellyseerrAPI.mayRequest(item.mediaType);
-        var ask = may ? { act: 'ask', icon: 'add', text: 'Request' } : { text: '' };
-        var way = window.jfOnTheWay && window.jfOnTheWay.get(item.mediaType, item.id, two);
-        if (item.asking) return { icon: 'refresh', text: 'Requesting', busy: true };
-        /* On its way: live, from Sonarr and Radarr */
-        if (way && way.state === 'ready' && way.id) return { act: 'watch', id: way.id, icon: 'play_arrow', text: 'Watch', has: true };
-        if (way && (/^(searching|loading|landing|queued|paused|stuck)$/.test(way.state) || (way.state === 'none' && status !== 4))) return { icon: { searching: 'search', loading: 'arrow_downward', landing: 'check', paused: 'pause', stuck: 'error_outline' }[way.state] || 'schedule', text: way.text };
-        if (status === 5 && id) return { act: 'watch', id: id, icon: 'play_arrow', text: 'Watch', has: true };
-        if (status === 5 && info.jellyfinMediaIdHidden) return { icon: 'check', text: 'Available', has: true };
-        if (status === 4) return show && may ? { act: 'ask', id: id, icon: 'add', text: 'More seasons' } : { id: id, act: id && 'watch', icon: 'play_arrow', text: id ? 'Watch' : 'Partly here' };
-        if (status === 2) return { icon: 'schedule', text: 'Waiting' };
-        if (status === 3 || (status === 7 && (info.downloadStatus || []).length)) return { icon: 'check', text: (info.downloadStatus || []).length ? 'Downloading' : 'Requested' };
-        if (status === 6) return { icon: 'block', text: 'Blocked' };
-        return ask;
-    }
 
     /* ---------- the button in the bar ---------- */
     /* Large, with its words, on the home page (jf-request-new). Everywhere else a small plus. On phones it also becomes the plus
@@ -133,11 +100,11 @@
     if (window.navigation) navigation.addEventListener('currententrychange', leaving);
     document.addEventListener('viewbeforeshow', leaving, true);
     function addButton() {
-        var JE = plugin(), at = JE && place(), all = document.querySelectorAll('.jf-request-nav'), there = null;
+        var S = seerr(), at = S && place(), all = document.querySelectorAll('.jf-request-nav'), there = null;
         [].forEach.call(all, function (b) { if (at && !there && b.parentNode === at.box) there = b; else b.remove(); });
         root.classList.toggle('jf-request-has', !!at);
         /* (Favorites are the home page's second tab) */
-        var home = !elsewhere() && !/[?&]tab=[1-9]/.test(location.hash) && document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)'), user = JE && window.ApiClient.getCurrentUserId();
+        var home = !elsewhere() && !/[?&]tab=[1-9]/.test(location.hash) && document.querySelector('.homePage:not(.hide), #indexPage:not(.hide)'), user = S && window.ApiClient.getCurrentUserId();
         if (at && !there) {
             there = button(at.kind);
             at.box.insertBefore(there, at.before || (at.after ? at.after.nextSibling : null));
@@ -191,8 +158,8 @@
     /* again: the window was left for a title's page, and Back has come to where it was open */
     var left = null;
     function open(term, again) {
-        var JE = plugin();
-        if (!JE) return false;
+        var S = seerr();
+        if (!S) return false;
         if (panel) { panel.search(term || ''); return true; }
 
         var box = el('div', 'jf-request'), inner = box.appendChild(el('div', 'jf-request-inner'));
@@ -304,7 +271,7 @@
 
         /* ----- cards ----- */
         function dress(card) {
-            var s = stateOf(JE, card.item, card.two), b = card.button;
+            var s = window.jfSeerr.stateOf(card.item, card.two), b = card.button;
             b.textContent = '';
             b.hidden = !s.text;
             b.className = 'jf-request-do' + (s.act === 'ask' ? ' jf-ask' : '') + (s.busy ? ' jf-busy' : '');
@@ -315,6 +282,39 @@
             b.setAttribute('aria-label', s.text + ': ' + nameOf(card.item));
             card.state = s;
             if (window.jfOnTheWay) window.jfOnTheWay.attach(card.poster, card.item.mediaType, card.item.id, function () { if (!card.item.asking) dress(card); }, card.two);
+        }
+        /* The library's own poster provider has the last word, as in the library later. It is slower than Seerr, so Seerr's
+           poster stands there first. Only for what is in sight, a few at a time */
+        var line = [], busy = 0, sight = window.IntersectionObserver ? new IntersectionObserver(function (seen) {
+            seen.forEach(function (e) { if (e.isIntersecting) { sight.unobserve(e.target); line.push(e.target.jfCard); } });
+            fetchPosters();
+        }, { root: box, rootMargin: '200px' }) : null;
+        function fetchPosters() {
+            while (busy < 6 && line.length) {
+                var card = line.shift();
+                if (card.at === round && panel === me) { busy++; better(card).then(next, next); }
+            }
+        }
+        function next() { busy--; fetchPosters(); }
+        function better(card) {
+            return window.jfOnTheWay.look(card.item.mediaType, card.item.id, card.two).then(function (l) {
+                if (!l || !l.Poster || !card.poster.isConnected) return;
+                return new Promise(function (done) {
+                    var img = el('img');
+                    img.alt = '';
+                    img.onload = function () {
+                        card.face = img.src;
+                        card.poster.appendChild(img);
+                        img.getBoundingClientRect();
+                        img.classList.add('jf-on');
+                        /* (The one below would show at its rounded corners) */
+                        setTimeout(function () { [].slice.call(card.poster.querySelectorAll('img')).forEach(function (i) { if (i !== img) i.remove(); }); }, 600);
+                        done();
+                    };
+                    img.onerror = done;
+                    img.src = l.Poster + '?small=true';
+                });
+            });
         }
         function addCard(item) {
             var box = el('div', 'jf-request-card'), art = box.appendChild(el('div', 'jf-request-art'));
@@ -330,7 +330,8 @@
                 img.src = IMAGES + item.posterPath;
                 poster.appendChild(img);
             }
-            var card = { item: item, two: two, poster: poster, button: el('button') };
+            var card = { item: item, two: two, poster: poster, button: el('button'), at: round };
+            if (S.ours && sight) { poster.jfCard = card; sight.observe(poster); }
             var name = box.appendChild(el('div', 'jf-request-name', nameOf(item)));
             name.title = nameOf(item);
             box.appendChild(el('div', 'jf-request-about', [(item.releaseDate || item.firstAirDate || '').slice(0, 4), item.mediaType === 'tv' ? 'Show' : 'Film'].filter(Boolean).join(' · ')));
@@ -343,120 +344,15 @@
             });
             poster.addEventListener('click', function () {
                 if (card.state.has && card.state.id) { watch(card.state.id); return; }
-                windows(JE).then(function () { return JE.jellyseerrMoreInfo.open(item.id, item.mediaType, item); });
+                window.jfSeerr.open(item.mediaType, item.id, item, card.two);
             });
             box.style.setProperty('--n', cards.length % 20);
             cards.push(card);
             grid.appendChild(box);
         }
         function ask(card) {
-            var item = card.item, api = JE.jellyseerrAPI, name = nameOf(item);
-            if (card.two) { if (item.mediaType === 'tv') seasons(card); else askOther(card); return; }
-            if (item.mediaType === 'tv') {
-                windows(JE).then(function () { return JE.jellyseerrUI.showSeasonSelectionModal(item.id, 'tv', name, item); });
-                return;
-            }
-            if (api.shouldShowAdvanced()) {
-                windows(JE).then(function () { return JE.jellyseerrUI.showMovieRequestModal(item.id, name, item); });
-                return;
-            }
-            item.asking = true;
-            dress(card);
-            api.requestMedia(item.id, 'movie', {}, false, item).then(function (answer) {
-                item.asking = false;
-                /* 1: somebody has to say yes first */
-                taken('movie', item.id, answer && answer.status === 1 ? 2 : 3);
-            }, function (error) {
-                item.asking = false;
-                dress(card);
-                windows(JE).then(function () {
-                    var ui = JE.jellyseerrUI || {};
-                    if (ui.isQuotaError && ui.isQuotaError(error)) return ui.showQuotaErrorDialog(error, 'movie');
-                    say(JE, name + ' could not be requested. Try again in a moment.');
-                });
-            });
+            window.jfSeerr.wish({ item: card.item, two: card.two, second: other && other.Name, box: box, busy: function (on) { card.item.asking = on; dress(card); } });
         }
-        /* In the other language: through the add-on */
-        function askOther(card, list) {
-            var item = card.item, name = nameOf(item);
-            item.asking = true;
-            dress(card);
-            addOn('Request', { type: 'POST', contentType: 'application/json', data: JSON.stringify({ Type: item.mediaType, Id: item.id, Seasons: list }) }).then(function (r) {
-                item.asking = false;
-                taken(item.mediaType, item.id, r && r.Status === 1 ? 2 : 3, true);
-            }, function (e) {
-                item.asking = false;
-                dress(card);
-                Promise.resolve(e && e.json ? e.json() : null).then(null, function () { return null; }).then(function (r) {
-                    say(JE, { quota: 'You have reached your limit for now.', there: name + ' was requested already.', rights: 'Your account can’t request this in ' + other.Name + '.', account: 'Your account can’t request in ' + other.Name + ' yet.' }[r && r.Reason] || name + ' could not be requested. Try again in a moment.');
-                });
-            });
-        }
-        function seasons(card) {
-            var item = card.item, sheet = el('div', 'jf-request-sheet'), one = sheet.appendChild(el('div', 'jf-request-seasons')), from = document.activeElement;
-            one.setAttribute('role', 'dialog');
-            one.setAttribute('aria-modal', 'true');
-            one.setAttribute('aria-label', 'Seasons of ' + nameOf(item));
-            one.appendChild(el('h3', '', nameOf(item)));
-            one.appendChild(el('p', '', 'Which seasons in ' + other.Name + '?'));
-            var list = one.appendChild(el('div', 'jf-request-list')), row = one.appendChild(el('div', 'jf-request-feet'));
-            var no = row.appendChild(el('button', '', 'Cancel')), yes = row.appendChild(el('button', 'jf-request-yes', 'Request'));
-            var every = null, open = [];
-            function off() {
-                if (!sheet.isConnected) return;
-                sheet.classList.remove('jf-on');
-                sheet.inert = true;
-                sheet.dataset.gone = 'yes';
-                setTimeout(function () { sheet.remove(); }, 250);
-                if (from && from.isConnected) from.focus({ preventScroll: true });
-            }
-            sheet.shut = off;
-            function chosen() { return [].slice.call(list.querySelectorAll('[data-n][aria-pressed="true"]:not([aria-disabled="true"])')).map(function (b) { return +b.dataset.n; }); }
-            function count() { var n = chosen().length; if (every) every.setAttribute('aria-pressed', String(n === open.length)); yes.setAttribute('aria-disabled', String(!n)); yes.textContent = n > 1 ? 'Request ' + n + ' seasons' : 'Request'; }
-            no.addEventListener('click', off);
-            sheet.addEventListener('click', function (e) { if (e.target === sheet) off(); });
-            yes.addEventListener('click', function () { var n = chosen(); if (!n.length) return; off(); askOther(card, n); });
-            count();
-            list.appendChild(el('span', 'jf-request-hush', 'Looking up the seasons…'));
-            box.appendChild(sheet);
-            no.focus({ preventScroll: true });
-            requestAnimationFrame(function () { sheet.classList.add('jf-on'); });
-            addOn('Show/' + item.id).then(function (d) {
-                if (!sheet.isConnected) return;
-                var info = d.mediaInfo || {}, have = {};
-                (info.seasons || []).forEach(function (s) { if (s.status > 1 && s.status < 7) have[s.seasonNumber] = s.status; });
-                (info.requests || []).forEach(function (r) { if (!r.is4k && (r.status === 1 || r.status === 2)) (r.seasons || []).forEach(function (s) { have[s.seasonNumber] = have[s.seasonNumber] || 3; }); });
-                list.textContent = '';
-                var all = (d.seasons || []).filter(function (s) { return s.seasonNumber > 0 && s.episodeCount; }), free = all.filter(function (s) { return !have[s.seasonNumber]; });
-                if (free.length > 1) {
-                    every = list.appendChild(el('button'));
-                    every.appendChild(el('span')).appendChild(el('b', '', free.length === all.length ? 'All seasons' : 'All that are missing'));
-                    every.appendChild(icon('check'));
-                    every.addEventListener('click', function () {
-                        var on = String(every.getAttribute('aria-pressed') !== 'true');
-                        open.forEach(function (b) { b.setAttribute('aria-pressed', on); });
-                        count();
-                    });
-                }
-                all.forEach(function (s) {
-                    var h = have[s.seasonNumber], b = list.appendChild(el('button')), words = b.appendChild(el('span'));
-                    b.dataset.n = s.seasonNumber;
-                    if (!h) open.push(b);
-                    words.appendChild(el('b', '', s.name || 'Season ' + s.seasonNumber));
-                    words.appendChild(el('small', '', h ? { 2: 'Waiting', 4: 'Partly here', 5: 'Here' }[h] || 'Requested' : s.episodeCount + (s.episodeCount === 1 ? ' episode' : ' episodes')));
-                    b.appendChild(icon('check'));
-                    b.setAttribute('aria-disabled', String(!!h));
-                    /* One season: nothing to choose */
-                    b.setAttribute('aria-pressed', String(!h && free.length === 1));
-                    b.addEventListener('click', function () { if (h) return; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); count(); });
-                });
-                if (!all.length) list.appendChild(el('span', 'jf-request-hush', 'There are no seasons yet.'));
-                count();
-                var first = list.querySelector('button:not([aria-disabled="true"])');
-                if (first && sheet.contains(document.activeElement)) first.focus({ preventScroll: true });
-            }, function () { if (sheet.isConnected) list.firstChild.textContent = 'The seasons are not reachable right now.'; });
-        }
-        /* Also called for what was requested in the plugin's own windows */
         function taken(type, id, status, second) {
             kept = {};
             var one = cards.filter(function (c) { return c.two === !!second && c.item.mediaType === type && String(c.item.id) === String(id); })[0];
@@ -486,7 +382,7 @@
                 if (covered() && Date.now() < until) { setTimeout(wait, 100); return; }
                 if (!tray) raise();
                 var thumb = pile.appendChild(el('span', 'jf-request-thumb jf-off')), all = pile.children, n = all.length, first = n === 1;
-                if (/^\/[\w.-]+$/.test(item.posterPath || '')) thumb.style.backgroundImage = 'url("' + IMAGES + item.posterPath + '")';
+                if (card.face || /^\/[\w.-]+$/.test(item.posterPath || '')) thumb.style.backgroundImage = 'url("' + (card.face || IMAGES + item.posterPath) + '")';
                 [].forEach.call(all, function (x, i) { x.style.setProperty('--at', Math.max(0, i - Math.max(0, n - 3))); });
                 pile.style.setProperty('--many', Math.min(2, n - 1));
                 count();
@@ -548,12 +444,15 @@
                 { transform: 'translate(' + x + 'px, ' + y + 'px) scale(' + thumb.offsetWidth / r.width + ', ' + thumb.offsetHeight / r.height + ')' }], { duration: 780, easing: 'ease-out', fill: 'both' });
             setTimeout(function () { there(); f.remove(); }, 780);
         }
+        /* (Also from a title's page over this window) */
+        function wished(e) { taken(e.detail.type, e.detail.id, e.detail.status, e.detail.two); }
+        /* In one of the plugin's own windows */
         function requested(e) {
-            var d = e.detail || {}, api = JE.jellyseerrAPI;
+            var d = e.detail || {}, JE = window.JellyfinEnhanced, api = JE && JE.jellyseerrAPI;
             if (d.is4k) return;
             var asked = cards.some(function (c) { return !c.two && c.item.mediaType === d.mediaType && String(c.item.id) === String(d.tmdbId) && c.item.asking; });
             /* (This panel's own request says so itself, with Seerr's answer) */
-            if (!asked) taken(d.mediaType, d.tmdbId, api.willAutoApprove && api.willAutoApprove(d.mediaType) ? 3 : 2);
+            if (!asked) taken(d.mediaType, d.tmdbId, api && api.willAutoApprove && api.willAutoApprove(d.mediaType) ? 3 : 2);
         }
 
         /* ----- own requests ----- */
@@ -564,6 +463,12 @@
             var row = grid.appendChild(el('button', 'jf-request-row'));
             var art = row.appendChild(el('span', 'jf-request-thumb'));
             if (/^https:\/\/image\.tmdb\.org\//.test(r.posterUrl || '')) art.style.backgroundImage = 'url("' + encodeURI(r.posterUrl) + '")';
+            if (S.ours && window.jfOnTheWay) window.jfOnTheWay.look(r.type, r.tmdbId, r.two).then(function (l) {
+                if (!l || !l.Poster) return;
+                var img = new Image();
+                img.onload = function () { if (row.isConnected) art.style.backgroundImage = 'url("' + img.src + '")'; };
+                img.src = l.Poster + '?small=true';
+            });
             var text = row.appendChild(el('span', 'jf-request-words'));
             text.appendChild(el('b', '', r.title || 'Unknown title'));
             text.appendChild(el('small', '', [other && (r.two ? other.Name : other.First), r.year, r.type === 'tv' ? 'Show' : 'Film'].filter(Boolean).join(' · ')));
@@ -581,8 +486,7 @@
             if (window.jfOnTheWay && !ready && !declined) { window.jfOnTheWay.attach(art, r.type, r.tmdbId, live, r.two); live(); }
             row.addEventListener('click', function () {
                 if (ready) { watch(id); return; }
-                root.classList.toggle('jf-request-two', !!r.two);
-                windows(JE).then(function () { return JE.jellyseerrMoreInfo.open(r.tmdbId, r.type); });
+                window.jfSeerr.open(r.type, r.tmdbId, null, r.two);
             });
         }
 
@@ -627,29 +531,26 @@
             box.scrollTop = 0;
             more();
         }
-        function get(path) {
-            var key = path;
+        function popular(n) {
+            var key = tab + n + two;
             if (!kept[key]) {
-                kept[key] = two ? addOn(path) : JE.core.api.plugin(path, stop ? { signal: stop.signal } : {});
+                kept[key] = S.popular(tab, n, two, stop && stop.signal);
                 kept[key].catch(function () { delete kept[key]; });
             }
             return kept[key];
         }
         function fetchPage(q, n) {
             if (tab === 'mine') {
-                var first = JE.core.api.plugin('/arr/requests?take=30&skip=' + (n - 1) * 30 + '&filter=all&userOnly=true', stop ? { signal: stop.signal } : {});
+                var first = S.requests(n, false, stop && stop.signal);
                 if (!other || !other.Account) return first;
                 /* Both languages in one list, the newest first. If one does not answer, the other still shows */
-                return Promise.all([first, addOn('Requests?page=' + n)].map(function (p) { return p.then(null, function (e) { return { failed: e }; }); })).then(function (r) {
+                return Promise.all([first, S.requests(n, true)].map(function (p) { return p.then(null, function (e) { return { failed: e }; }); })).then(function (r) {
                     if (r[0].failed && r[1].failed) throw r[0].failed;
                     (r[1].requests || []).forEach(function (q) { q.two = true; });
                     return { totalPages: Math.max(r[0].totalPages || 1, r[1].totalPages || 1), requests: (r[0].requests || []).concat(r[1].requests || []).sort(function (a, b) { return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0); }) };
                 });
             }
-            if (two && q) return addOn('Search?query=' + encodeURIComponent(q) + '&page=' + n);
-            if (two) return get('Popular?type=' + tab + '&page=' + n);
-            if (q) return JE.jellyseerrAPI.search(q, n, { signal: stop && stop.signal, throwOnError: true });
-            return get('/jellyseerr/discover/' + { all: 'trending', movie: 'movies', tv: 'tv' }[tab] + '?page=' + n);
+            return q ? S.search(q, n, two, stop && stop.signal) : popular(n);
         }
         function more() {
             if (loading || page >= pages) return;
@@ -690,9 +591,9 @@
         /* Says why there is nothing: the account, or Seerr itself */
         function problem(mine) {
             if (two && tab !== 'mine') { tell('Requests in ' + other.Name + ' are not reachable right now.', true); return; }
-            JE.jellyseerrAPI.checkUserStatus({ again: true }).then(function (s) {
+            S.again().then(function (s) {
                 if (mine !== round || panel !== me) return;
-                if (s && s.active && !s.userFound) unknown();
+                if (s && !s.Account) unknown();
                 else tell('Requests are not reachable right now.', true);
             }, function () { if (mine === round && panel === me) tell('Requests are not reachable right now.', true); });
         }
@@ -705,9 +606,10 @@
             wait(false);
             grid.textContent = '';
             title.textContent = '';
-            var admin = JE.helpers && JE.helpers.isAdmin && JE.helpers.isAdmin();
-            tell(admin ? 'Your account is not linked to Seerr yet. In the dashboard, open Plugins, Jellyfin Enhanced, Seerr, and import your users.'
-                : 'Your account can’t request yet. Ask whoever runs this server to switch it on for you.');
+            tell('Your account can’t request yet. Ask whoever runs this server to switch it on for you.');
+            window.ApiClient.getCurrentUser().then(function (u) {
+                if (panel === me && !two && u && u.Policy && u.Policy.IsAdministrator && note.firstChild) note.firstChild.textContent = 'Your account is not linked to Seerr yet. In Seerr, open Users and import your Jellyfin users.';
+            }, function () { /* the other words will do */ });
         }
 
         function inside() { return box.querySelector('.jf-request-sheet:not([data-gone])') || box; }
@@ -732,7 +634,7 @@
             if (best !== go) best.scrollIntoView({ block: best.closest('.jf-request-grid') ? 'center' : 'nearest', behavior: 'smooth' });
         }
         /* One of the plugin's windows is on top: its keys, even while the focus is still in here */
-        function covered() { return document.querySelector('.jellyseerr-season-modal:not([aria-hidden="true"]), .je-more-info-modal.active:not(.jf-window-copy)'); }
+        function covered() { return document.querySelector('.jellyseerr-season-modal:not([aria-hidden="true"]), :is(.je-more-info-modal, .jf-page).active:not(.jf-window-copy)'); }
         /* In the field left and right move the cursor first, and then on to what is beside it */
         function edge(k) { return input.selectionStart === input.selectionEnd && input.selectionEnd === (k === 'ArrowLeft' ? 0 : input.value.length); }
         function key(e) {
@@ -774,9 +676,11 @@
             clearTimeout(timer);
             clearInterval(ticking);
             if (stop) stop.abort();
+            if (sight) sight.disconnect();
             window.removeEventListener('popstate', step);
             window.removeEventListener('hashchange', gone);
             document.removeEventListener('jellyseerr-media-requested', requested);
+            document.removeEventListener('jf-requested', wished);
             root.classList.remove('jf-request-on', 'jf-request-lock');
             clearTimeout(lock);
             box.classList.remove('jf-on');
@@ -807,6 +711,7 @@
         /* A press on nothing takes the focus off the field, and the keys with it */
         box.addEventListener('mousedown', function (e) { if (!e.target.closest('button, input, label')) { e.preventDefault(); box.focus({ preventScroll: true }); } });
         window.addEventListener('popstate', step);
+        document.addEventListener('jf-requested', wished);
         document.addEventListener('jellyseerr-media-requested', requested);
 
         document.body.appendChild(box);
@@ -826,11 +731,10 @@
         load();
         if (window.jfOnTheWay && window.jfOnTheWay.other) window.jfOnTheWay.other().then(languages);
         /* The account's rights say which buttons there are; an account Seerr does not know gets told at once */
-        JE.jellyseerrAPI.checkUserStatus().then(function (s) {
+        S.rights().then(function (s) {
             if (panel !== me || !s) return;
-            if (s.active && !s.userFound) unknown(); else cards.forEach(function (c) { if (!c.item.asking) dress(c); });
+            if (!s.Account) unknown(); else cards.forEach(function (c) { if (!c.item.asking) dress(c); });
         }, function () { /* the lists say it */ });
-        windows(JE);
         return true;
     }
 
@@ -850,6 +754,6 @@
     document.addEventListener('viewshow', look);
     window.addEventListener('jf-next', look);
     look();
-    /* The plugin can be ready after the page has settled */
-    var tries = 0, early = setInterval(function () { if (++tries > 40 || plugin()) clearInterval(early); look(); }, 500);
+    /* Seerr's answer can come after the page has settled */
+    var tries = 0, early = setInterval(function () { if (++tries > 40 || seerr()) clearInterval(early); look(); }, 500);
 }());
