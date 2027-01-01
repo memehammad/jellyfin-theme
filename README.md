@@ -18,6 +18,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `moonfin/coral_night.theme.json` | The same colours for the Moonfin apps (TV, phone), see below |
 | `extras.js` | Colour choice, search page, quick jump, music colours, see below. Loaded by `glass/glass.js` |
 | `phone-bar.js` | The floating bar at the bottom of phones, see below. Loaded by `glass/glass.js` |
+| `player.js` | Video player: floating controls, title and logo, double tap to skip on touch screens, see below. Loaded by `glass/glass.js` |
 | `glass/` | Glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
@@ -178,10 +179,17 @@ On a test server with two processor cores, a screen full of posters took 1.3 sec
 - Quick jump: Ctrl+K, on a Mac Cmd+K, opens a small search from any page except the video player. It finds titles, libraries
   and settings. Arrow keys and Enter open one. Empty, it shows what you were watching.
 - Top bar on computers: the libraries are icons, with their names under the mouse. The page you are on shows its name, and so do
-  libraries that share an icon. Search is a field in the middle, in windows from 1100 pixels wide. On TVs the
+  libraries that share an icon. Search is a field in the middle, in windows from 600 pixels wide. Below 1200 pixels the request button is only a plus and the server's name is left out. On TVs the
   tabs are words with a line under the one you are on.
 - Phones: a floating bar at the bottom with Home, Favorites, Libraries and search (`phone-bar.js`). It folds up while you scroll
-  down. Libraries opens a sheet above it, with entries of plugins under "More". Tablets, TVs, the player and the dashboard keep Jellyfin's bar.
+  down. Libraries opens a sheet above it, with entries of plugins under "More". Tablets held upright have it too. TVs, the player and the dashboard keep Jellyfin's bar.
+- Phones, while the bar is folded: what you were watching last (or else the next episode), one tap plays it.
+- Video player on touch screens: back, play and ahead in the middle of the picture (`player.js`). Tapping twice on the left or
+  right skips, every further tap skips again. The lengths are those of Jellyfin's playback settings.
+- Video player on phones, tablets and computers: the controls lie in one floating pane, frosted, and the title (or its logo)
+  stands above it, with season and episode. On phones held sideways the pane is a single line. Held upright, the light of the
+  picture fills the space around it. TVs keep their own player.
+- Libraries show outlines of posters while they load. With only a few titles there are no letters on the right.
 - Search page: your last searches (kept in the browser, "Clear" removes them), and Jellyfin's suggestions as posters.
 - Titles you started show how much is left, in front of the year or the episode.
 - What is playing, and the lyrics: the colours of the cover fill the page. It is five by five dots enlarged, so it costs nothing while it stands.

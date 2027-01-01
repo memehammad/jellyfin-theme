@@ -588,6 +588,18 @@ div#reactRoot .MuiToolbar-root:has([aria-controls="app-user-menu"]) {
     padding-inline-end: max(8px, env(safe-area-inset-right)) !important;
 }
 
+/* KefinTweaks' menu button on computers: off the logo */
+div#reactRoot .MuiToolbar-root > .MuiIconButton-root:first-child:has(+ .MuiStack-root) {
+    top: 4px;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+}
+
+div#reactRoot .MuiToolbar-root > .MuiIconButton-root:first-child + .MuiStack-root {
+    margin-inline-start: 16px;
+}
+
 /* The Moonfin plugin's button. Moonfin itself stays reachable at /Moonfin/Web/ */
 .headerMoonfinButton {
     display: none !important;
@@ -679,7 +691,7 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
 
 /* 6. The menu is icons, and only the page you are on has its name beside it. The names come up under the mouse, and stay
       visible where two libraries have the same icon (both from extras.js; without it the browser shows nothing extra). */
-.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) {
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) {
     width: 44px;
     min-width: 44px;
     height: 40px;
@@ -687,15 +699,15 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
     font-size: 0 !important;
 }
 
-.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) .MuiButton-startIcon {
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) .MuiButton-startIcon {
     margin: 0 !important;
 }
 
-.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"]) .MuiButton-startIcon > .MuiSvgIcon-root {
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"]) .MuiButton-startIcon > .MuiSvgIcon-root {
     font-size: 22px !important;
 }
 
-.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-name]:not(.MuiButton-textPrimary, [data-jf-twin])::after {
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-name]:not(.MuiButton-textPrimary, [data-jf-twin])::after {
     content: attr(data-jf-name);
     position: absolute;
     z-index: 2;
@@ -714,15 +726,33 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
     pointer-events: none;
 }
 
-.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-name]:is(:hover, :focus-visible)::after {
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-name]:is(:hover, :focus-visible)::after {
     opacity: 1;
     translate: -50% 0;
 }
 
+/* (The name opens and closes, and the search field beside it moves along, instead of jumping) */
+@supports (interpolate-size: allow-keywords) {
+    @media (prefers-reduced-motion: no-preference) {
+        html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"]) {
+            interpolate-size: allow-keywords;
+            white-space: nowrap;
+            transition: width .35s cubic-bezier(.3, .9, .3, 1), font-size .35s cubic-bezier(.3, .9, .3, 1), padding .35s cubic-bezier(.3, .9, .3, 1), background-color .2s, color .2s !important;
+        }
+
+        html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root.MuiButton-textPrimary:not([href="#/"]) {
+            justify-content: flex-start;
+            width: auto;
+            min-width: 38px;
+            overflow: clip;
+        }
+    }
+}
+
 /* 7. Search is a field in the middle. It gives way to the menu on its left and to the buttons on its right.
       The key comes from extras.js, which opens the quick jump with it. */
-@media (min-width: 1100px) {
-    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+@media (min-width: 600px) {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
         position: absolute;
         left: calc(50% - min(220px, 13vw));
         right: calc(50% - min(220px, 13vw));
@@ -740,16 +770,16 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
         box-shadow: inset 0 0 0 1px rgba(var(--text), 0.08);
     }
 
-    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]:hover {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]:hover {
         background-color: rgba(var(--text), 0.12) !important;
     }
 
-    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] > .MuiSvgIcon-root {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] > .MuiSvgIcon-root {
         flex: none;
         font-size: 20px;
     }
 
-    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::before {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::before {
         content: attr(aria-label);
         order: 1;
         flex: 1;
@@ -757,7 +787,7 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
         opacity: .7;
     }
 
-    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::after {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::after {
         content: var(--jf-jump-key, "");
         order: 2;
         font-size: 12px;
@@ -765,19 +795,79 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
     }
 
     @supports (anchor-name: --a) and (left: anchor(left)) {
-        .layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root:has(> a[href="#/"]) {
+        html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root:has(> a[href="#/"]) {
             anchor-name: --jf-menu;
         }
 
-        .layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root + .MuiBox-root > :first-child:not([href^="#/search"]) {
+        html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root:has(> a[href^="#/search"]) > :first-child:not([href^="#/search"]) {
             anchor-name: --jf-buttons;
         }
 
-        .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+        html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
             left: max(50% - min(220px, 13vw), anchor(--jf-menu right, 0px) + 16px);
             right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 16px);
         }
     }
+}
+
+/* (Without the menu there is more room on the left) */
+@media (min-width: 600px) and (max-width: 899.98px) {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+        left: max(64px, 50% - 220px) !important;
+    }
+}
+
+/* Narrower (small windows, tablets, a phone that asks for the computer version): only the logo, without the server's name,
+   and no key, so that the field keeps its place */
+@media (min-width: 600px) and (max-width: 1199.98px) {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[href="#/"] {
+        min-width: 44px;
+        padding-inline: 8px !important;
+        font-size: 0 !important;
+    }
+
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[href="#/"] .MuiButton-startIcon {
+        margin: 0 !important;
+        font-size: 24px;
+    }
+
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+        gap: 8px;
+        padding: 0 10px !important;
+    }
+
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::after {
+        content: none;
+    }
+}
+
+/* (As many buttons as plugins bring: closer together before they touch) */
+@media (min-width: 900px) and (max-width: 999.98px) {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) {
+        width: 38px;
+        min-width: 38px;
+    }
+
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-twin] {
+        padding-inline: 8px !important;
+    }
+
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiBox-root :is(.MuiIconButton-root, .headerButton):not([aria-controls="app-user-menu"], [href^="#/search"]) {
+        width: 36px !important;
+        min-width: 36px !important;
+        margin-inline: 0 !important;
+    }
+}
+
+/* A watchlist that came without an icon (extras.js marks it) */
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a[data-jf-kind="watchlist"]::before {
+    content: "bookmark";
+    font: 400 22px/1 "Material Icons Round";
+    font-feature-settings: "liga";
+}
+
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-textPrimary[data-jf-kind="watchlist"]::before {
+    margin-inline-end: 8px;
 }
 
 /* 8. Touch Ripple Accent Tinting */
@@ -3240,6 +3330,13 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
     }
 }
 
+/* (A name in plain letters stands lower than a logo: on phones Play would be behind the bar) */
+@media (orientation: landscape) and (max-height: 500px) {
+    .layout-mobile #itemDetailPage:not(:has(> .detailLogo:not(.hide))) {
+        --pic: 44vh;
+    }
+}
+
 .layout-mobile .itemBackdrop {
     position: relative !important;
     background-size: cover !important;
@@ -3468,6 +3565,999 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
 
 .overview p + p {
     margin-top: 0.6em;
+}
+
+/* #####################################################################################################################
+   PLAYER  (player.js adds the double tap)
+   ##################################################################################################################### */
+/* Without player.js, and on TVs, only the line of time is different: thin, thicker while it is used */
+.videoOsdBottom .osdPositionSlider ~ .mdl-slider-background-flex-container > .mdl-slider-background-flex {
+    height: 5px;
+    margin-top: -2.5px;
+    border-radius: 99px;
+    transition: height .16s, margin-top .16s;
+}
+
+.videoOsdBottom .osdPositionSlider:is(:hover, :active, :focus-visible) ~ .mdl-slider-background-flex-container > .mdl-slider-background-flex {
+    height: 9px;
+    margin-top: -4.5px;
+}
+
+.videoOsdBottom .osdVolumeSlider ~ .mdl-slider-background-flex-container > .mdl-slider-background-flex {
+    height: 4px;
+    margin-top: -2px;
+    border-radius: 99px;
+}
+
+.videoOsdBottom .osdPositionSlider.mdl-slider::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+    border: 0 !important;
+}
+
+.videoOsdBottom .osdPositionSlider.mdl-slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 0 !important;
+}
+
+/* ---------- phones, tablets and computers ---------- */
+html.jf-player {
+    --pl-side: max(28px, 2.6vw);
+    --pl-key: 44px;
+    --pl-half: 470px;
+    --pl-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4.500A8.500 8.500 0 1 1 3.500 13M12 1.500 8.800 4.500 12 7.500'/%3E%3C/svg%3E");
+}
+
+html.jf-player.layout-mobile {
+    --pl-side: max(18px, env(safe-area-inset-left, 0px));
+}
+
+/* Shades that end softly instead of a grey band */
+html.jf-player .videoOsdBottom {
+    padding: 160px var(--pl-side) max(22px, env(safe-area-inset-bottom, 0px));
+    z-index: 1200;
+    background: linear-gradient(to top, rgba(0, 0, 0, .82), rgba(0, 0, 0, .62) 28%, rgba(0, 0, 0, .28) 60%, transparent);
+}
+
+html.jf-player .osdHeader.osdHeader {
+    background: linear-gradient(to bottom, rgba(0, 0, 0, .6), rgba(0, 0, 0, .25) 55%, transparent) !important;
+}
+
+html.jf-player .osdControls {
+    padding: 0;
+}
+
+html.jf-player .osdControls > .osdMainTextContainer:not(:has(.osdMediaStatus:not(.hide))) {
+    display: none;
+}
+
+/* What is on: the film's own lettering or its name, large, above the line of time */
+html.jf-player .videoOsd-appBar > :is(p, h1, h2, h3) {
+    visibility: hidden;
+}
+
+.jf-title-now {
+    display: grid;
+    justify-items: start;
+    gap: 5px;
+    margin: 0 0 14px;
+    color: #fff;
+    font-family: Inter, sans-serif;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, .5);
+}
+
+.jf-title-now > img {
+    max-width: min(320px, 40vw);
+    max-height: 84px;
+    margin-bottom: 4px;
+    object-fit: contain;
+    object-position: left bottom;
+    filter: drop-shadow(0 2px 10px rgba(0, 0, 0, .5));
+}
+
+.jf-title-now > b {
+    font-size: clamp(24px, 2.3vw, 38px);
+    font-weight: 700;
+    letter-spacing: -.025em;
+    line-height: 1.15;
+}
+
+.jf-title-now > span {
+    font-size: 15px;
+    font-weight: 500;
+    opacity: .8;
+}
+
+html.jf-player:not(.layout-mobile) .jf-title-now.jf-logo > b {
+    display: none;
+}
+
+/* The line of time over the whole width */
+html.jf-player .videoOsdBottom .osdControls > .flex:has(.osdPositionSlider) {
+    gap: 14px;
+}
+
+html.jf-player .videoOsdBottom .osdTextContainer:is(.osdPositionText, .osdDurationText) {
+    flex: none;
+    min-width: 44px;
+    margin: 0;
+    padding: 0;
+    font: 500 13px/1 Inter, sans-serif;
+    opacity: .9;
+}
+
+html.jf-player .videoOsdBottom .osdDurationText {
+    justify-content: flex-end;
+}
+
+html.jf-player .videoOsdBottom .osdPositionSlider:not(:hover, :active, :focus-visible)::-webkit-slider-thumb {
+    transform: scale(.75);
+}
+
+html.jf-player .videoOsdBottom .osdPositionSlider.mdl-slider:is(:hover, :active, :focus)::-webkit-slider-thumb {
+    border-radius: 50%;
+    transform: scale(1.15);
+}
+
+html.jf-player .sliderBubble {
+    overflow: hidden;
+    border-radius: 12px;
+    background: rgba(24, 24, 37, .92);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 10px 30px rgba(0, 0, 0, .5);
+    font: 600 13px/1.2 Inter, sans-serif;
+}
+
+/* (The buttons lie right above the line here, so the time and its picture stand above the pane) */
+html.jf-player.layout-desktop .sliderBubble {
+    margin-top: -52px;
+    pointer-events: none;
+}
+
+/* All buttons: one size, no boxes */
+html.jf-player .videoOsdBottom .buttons {
+    position: relative;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0 0;
+    font-size: 100%;
+}
+
+html.jf-player .videoOsdBottom .buttons .paper-icon-button-light {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--pl-key);
+    height: var(--pl-key);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #fff;
+    transition: background-color .15s, scale .15s;
+}
+
+html.jf-player .videoOsdBottom .buttons .paper-icon-button-light.hide {
+    display: none !important;
+}
+
+html.jf-player .videoOsdBottom .buttons .paper-icon-button-light .material-icons {
+    width: auto;
+    height: auto;
+    font-size: 25px !important;
+    line-height: 1;
+}
+
+html.jf-player .videoOsdBottom .buttons .paper-icon-button-light:active {
+    scale: .9;
+}
+
+@media (hover: hover) {
+    html.jf-player .videoOsdBottom .buttons .paper-icon-button-light:hover {
+        background: rgba(255, 255, 255, .16);
+    }
+}
+
+html.jf-player .videoOsdBottom .buttons .paper-icon-button-light:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+}
+
+html.jf-player .videoOsdBottom .btnUserRating[data-isfavorite="true"] {
+    color: rgb(var(--accent));
+}
+
+/* Back and ahead: an arrow around the number of seconds */
+html.jf-player .videoOsdBottom .buttons :is(.btnRewind, .btnFastForward)[data-s] > .material-icons {
+    display: grid;
+    place-items: center;
+    width: 1em;
+    height: 1em;
+    font-size: 30px !important;
+}
+
+html.jf-player .videoOsdBottom .buttons :is(.btnRewind, .btnFastForward)[data-s] > .material-icons::before {
+    content: "";
+    grid-area: 1 / 1;
+    width: 1em;
+    height: 1em;
+    background: currentColor;
+    -webkit-mask: var(--pl-ring) center / contain no-repeat;
+    mask: var(--pl-ring) center / contain no-repeat;
+}
+
+html.jf-player .videoOsdBottom .buttons .btnFastForward[data-s] > .material-icons::before {
+    transform: scaleX(-1);
+}
+
+html.jf-player .videoOsdBottom .buttons :is(.btnRewind, .btnFastForward)[data-s] > .material-icons::after {
+    content: attr(data-s);
+    grid-area: 1 / 1;
+    padding-top: .28em;
+    font: 700 .33em/1 Inter, sans-serif;
+    letter-spacing: -.02em;
+}
+
+/* ---------- computers: sound on the left, play in the middle, everything else on the right ---------- */
+html.jf-player.layout-desktop .videoOsdBottom .buttons {
+    min-height: 60px;
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .buttons > div:first-child {
+    display: flex;
+    position: absolute;
+    left: 50%;
+    align-items: center;
+    gap: 10px;
+    transform: translateX(-50%);
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .buttons :is(.btnRewind, .btnFastForward):not(.hide) {
+    display: inline-flex !important;
+}
+
+@media (max-width: 900px) {
+    html.jf-player.layout-desktop .videoOsdBottom .osdVolumeSliderContainer {
+        display: none;
+    }
+
+    /* (No room to centre them beside the others) */
+    html.jf-player.layout-desktop .videoOsdBottom .buttons > div:first-child {
+        position: static;
+        gap: 0;
+        margin-right: auto;
+        transform: none;
+    }
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .buttons .btnPause {
+    width: 58px;
+    height: 58px;
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .buttons .btnPause .material-icons {
+    font-size: 44px !important;
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .volumeButtons {
+    order: -2;
+    margin: 0 10px 0 -8px;
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .osdVolumeSliderContainer {
+    flex: none;
+    width: 96px;
+}
+
+html.jf-player.layout-desktop .videoOsdBottom .osdTimeText {
+    order: -1;
+    margin: 0 auto 0 0;
+    font: 500 13px/1 Inter, sans-serif;
+    opacity: .7;
+}
+
+/* So many buttons (plugins) that they would reach the middle: play stands on the left, the pane is wider */
+html.jf-player.layout-desktop.jf-crowd {
+    --pl-half: 570px;
+}
+
+html.jf-player.layout-desktop.jf-crowd .videoOsdBottom .buttons {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+html.jf-player.layout-desktop.jf-crowd .videoOsdBottom .buttons > div:first-child {
+    position: static;
+    order: -3;
+    gap: 2px;
+    margin: 0 8px 0 -8px;
+    transform: none;
+}
+
+html.jf-player.layout-desktop.jf-crowd .videoOsdBottom .volumeButtons {
+    margin-left: 0;
+}
+
+@media (max-width: 1180px) {
+    html.jf-player.layout-desktop.jf-crowd .videoOsdBottom :is(.osdVolumeSliderContainer, .osdTimeText) {
+        display: none;
+    }
+
+    html.jf-player.layout-desktop.jf-crowd .videoOsdBottom .volumeButtons {
+        margin-right: auto;
+    }
+}
+
+@media (max-width: 860px) {
+    html.jf-player.layout-desktop.jf-crowd .jf-title-now {
+        bottom: 222px;
+    }
+}
+
+/* ---------- touch screens: back, play and ahead in the middle of the picture, where the thumbs are ---------- */
+.layout-mobile .videoOsdBottom .buttons.buttons :is(.btnRewind, .btnPause, .btnFastForward).paper-icon-button-light {
+    display: flex !important;
+    position: fixed;
+    z-index: 1;
+    top: 50%;
+    left: 50%;
+    align-items: center;
+    justify-content: center;
+    width: 62px;
+    height: 62px;
+    margin: -31px 0 0 -31px !important;
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(20, 20, 30, .32);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    backdrop-filter: blur(14px) saturate(1.4);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+    color: #fff;
+    pointer-events: auto;
+    touch-action: manipulation;
+}
+
+.layout-mobile .videoOsdBottom .buttons.buttons .btnPause.paper-icon-button-light {
+    width: 84px;
+    height: 84px;
+    margin: -42px 0 0 -42px !important;
+}
+
+.layout-mobile .videoOsdBottom .buttons.buttons .btnRewind.paper-icon-button-light {
+    translate: calc(-1 * min(28vw, 140px)) 0;
+}
+
+.layout-mobile .videoOsdBottom .buttons.buttons .btnFastForward.paper-icon-button-light {
+    translate: min(28vw, 140px) 0;
+}
+
+.layout-mobile .videoOsdBottom .buttons.buttons .btnPause > .material-icons {
+    font-size: 54px !important;
+}
+
+.layout-mobile .videoOsdBottom .buttons.buttons :is(.btnRewind, .btnFastForward) > .material-icons {
+    font-size: 34px !important;
+}
+
+/* The name at the top, beside the arrow back */
+html.jf-player.layout-mobile .jf-title-now {
+    position: fixed;
+    top: max(9px, env(safe-area-inset-top, 0px));
+    right: 130px;
+    left: calc(env(safe-area-inset-left, 0px) + 58px);
+    gap: 2px;
+    margin: 0;
+    pointer-events: none;
+}
+
+html.jf-player.layout-mobile .jf-title-now > img {
+    display: none;
+}
+
+html.jf-player.layout-mobile .jf-title-now > b {
+    display: block;
+    font-size: 16px;
+    letter-spacing: -.01em;
+}
+
+html.jf-player.layout-mobile .jf-title-now > * {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html.jf-player.layout-mobile .jf-title-now > span {
+    font-size: 12.5px;
+}
+
+/* The rest spread evenly, room for a thumb each. Plugins can add many: then equal rows (player.js counts them) */
+html.jf-player.layout-mobile .videoOsdBottom .buttons {
+    display: grid;
+    position: static;
+    grid-template-columns: repeat(var(--pl-columns, auto-fit), minmax(var(--pl-key), 1fr));
+    justify-items: center;
+    margin: 0 -10px;
+}
+
+html.jf-player.layout-mobile .videoOsdBottom .buttons > div:first-child {
+    display: contents;
+}
+
+html.jf-player.layout-mobile .videoOsdBottom :is(.osdTimeText, .volumeButtons) {
+    display: none !important;
+}
+
+/* A plugin's rating stands between the two times */
+html.jf-player .videoOsdBottom #je-osd-rating-container {
+    flex: none;
+    margin: 0;
+}
+
+html.jf-player.layout-mobile .videoOsdBottom #je-osd-rating-container {
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+/* The time stands above the ends of its line */
+html.jf-player.layout-mobile .videoOsdBottom .osdControls > .flex:has(.osdPositionSlider) {
+    flex-wrap: wrap;
+    gap: 6px 0;
+    justify-content: space-between;
+}
+
+html.jf-player.layout-mobile .videoOsdBottom .sliderContainer:has(.osdPositionSlider) {
+    order: 1;
+    flex: 1 0 100%;
+    margin: 0 -8px;
+}
+
+/* ---------- everything lies in one floating pane, like the bar of the phone pages ---------- */
+html.jf-player .videoOsdBottom.videoOsdBottom {
+    background: linear-gradient(to top, rgba(0, 0, 0, .45), transparent 85%);
+}
+
+html.jf-player .osdControls {
+    display: grid;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 0 1 calc(2 * var(--pl-half));
+    min-width: 0;
+    padding: 14px 22px 10px;
+    border-radius: 30px;
+}
+
+html.jf-player.layout-desktop .osdControls > .buttons {
+    order: 1;
+    padding: 0;
+}
+
+html.jf-player.layout-desktop .osdControls > .flex:has(.osdPositionSlider) {
+    order: 2;
+    padding-bottom: 6px;
+}
+
+html.jf-player.layout-desktop .jf-title-now {
+    position: fixed;
+    bottom: 176px;
+    left: calc(50% - min(var(--pl-half), 50vw - var(--pl-side)) + 8px);
+    margin: 0;
+}
+
+html.jf-player.layout-mobile .videoOsdBottom {
+    padding-inline: 12px;
+}
+
+html.jf-player.layout-mobile .osdControls {
+    flex: 0 1 560px;
+    padding: 14px 18px 6px;
+}
+
+/* (On a layer of its own: a filter on the pane would tie what is fixed inside it to the pane) */
+html.jf-player .osdControls::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: rgba(24, 24, 37, .5);
+    -webkit-backdrop-filter: blur(28px) saturate(1.6);
+    backdrop-filter: blur(28px) saturate(1.6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .09), 0 18px 50px rgba(0, 0, 0, .4);
+}
+
+/* Phones held sideways: all in one line, so that little of the film is covered */
+@media (max-height: 500px) and (min-width: 560px) {
+    html.jf-player.layout-mobile .videoOsdBottom {
+        padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    }
+
+    html.jf-player.layout-mobile .osdControls {
+        display: flex;
+        flex: 0 1 780px;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 14px;
+        padding: 6px 14px 6px 22px;
+    }
+
+    html.jf-player.layout-mobile .videoOsdBottom .osdControls > .flex:has(.osdPositionSlider) {
+        flex: 1 1 300px;
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    html.jf-player.layout-mobile .videoOsdBottom .sliderContainer:has(.osdPositionSlider) {
+        order: 0;
+        flex: 1;
+        margin: 0;
+    }
+
+    html.jf-player.layout-mobile .videoOsdBottom .osdTextContainer:is(.osdPositionText, .osdDurationText) {
+        min-width: 38px;
+    }
+
+    /* (Those that do not fit beside the line of time go below it) */
+    html.jf-player.layout-mobile .videoOsdBottom .buttons {
+        display: flex;
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0;
+        margin: 0 auto;
+        padding: 0;
+    }
+
+    html.jf-player.layout-mobile .videoOsdBottom #je-osd-rating-container {
+        position: static;
+        margin: 0 6px;
+        transform: none;
+    }
+}
+
+@media (max-height: 500px) and (max-width: 720px) {
+    html.jf-player.layout-mobile {
+        --pl-key: 40px;
+    }
+}
+
+/* ---------- phones held upright: the picture's light on the empty space above and below ---------- */
+.jf-around {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 100%;
+    opacity: .42;
+    transform: translate(-50%, -50%) scale(1.3, 1.1);
+    filter: blur(46px) saturate(1.3);
+    pointer-events: none;
+}
+
+.videoPlayerContainer:has(> .jf-around) > video {
+    position: relative;
+    z-index: 1;
+    background: none !important;
+}
+
+/* Tapped twice: the side of the picture lights up and counts the seconds */
+.jf-skip {
+    display: flex;
+    position: fixed;
+    z-index: 1300;
+    top: calc(50% - min(50vh, 60vw));
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 40vw;
+    height: min(100vh, 120vw);
+    overflow: hidden;
+    color: #fff;
+    font: 600 15px/1.2 Inter, sans-serif;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+    background: rgba(255, 255, 255, .1);
+    pointer-events: none;
+    animation: jf-skip-in .16s;
+    transition: opacity .2s;
+}
+
+.jf-skip.jf-back {
+    left: 0;
+    border-radius: 0 50vh 50vh 0 / 0 50% 50% 0;
+}
+
+.jf-skip.jf-ahead {
+    right: 0;
+    border-radius: 50vh 0 0 50vh / 50% 0 0 50%;
+}
+
+.jf-skip.jf-gone {
+    opacity: 0;
+}
+
+.jf-skip > .material-icons {
+    font-size: 40px;
+}
+
+.jf-skip > i {
+    position: absolute;
+    width: 80vw;
+    height: 80vw;
+    margin: -40vw 0 0 -40vw;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .16);
+    animation: jf-skip-wave .5s ease-out both;
+}
+
+@keyframes jf-skip-in {
+    from { opacity: 0; }
+}
+
+@keyframes jf-skip-wave {
+    from { opacity: 1; transform: scale(.1); }
+    to { opacity: 0; transform: none; }
+}
+
+/* #####################################################################################################################
+   THE FOLDED PHONE BAR: what to go on with  (phone-bar.js)
+   ##################################################################################################################### */
+.jf-dock-resume {
+    display: flex;
+    position: absolute;
+    top: 0;
+    left: calc(var(--dock-h) + 8px);
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    width: calc(var(--dock-w) - 2 * var(--dock-h) - 16px);
+    height: var(--dock-h);
+    padding: 0 14px 0 7px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 99px;
+    background: var(--dock-ground);
+    box-shadow: inset 0 0 0 1px rgba(var(--text), .08), 0 6px 22px rgba(0, 0, 0, .35);
+    color: rgb(var(--text));
+    font: 600 13.5px/1.25 Inter, sans-serif;
+    text-align: left;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px) scale(.9);
+    transition: opacity .14s, transform .2s ease-in, visibility 0s .2s;
+    pointer-events: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* (The request button stands beside the search) */
+html.jf-request-has .jf-dock-resume {
+    width: calc(var(--dock-w) - 3 * var(--dock-h) - 24px);
+}
+
+.jf-dock-resume[hidden] {
+    display: none;
+}
+
+html.jf-dock-folded.jf-dock-more .jf-dock-resume {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity .2s .1s, transform .42s var(--dock-spring) .06s;
+    pointer-events: auto;
+}
+
+.jf-dock-resume > i {
+    flex: none;
+    width: calc(var(--dock-h) - 14px);
+    height: calc(var(--dock-h) - 14px);
+    border-radius: 50%;
+    background: rgba(var(--text), .1) center 20% / cover;
+}
+
+.jf-dock-what {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+
+.jf-dock-what > * {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.jf-dock-what > small {
+    color: rgba(var(--text), .65);
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+.jf-dock-resume > .material-icons {
+    flex: none;
+    color: rgb(var(--accent));
+    font-size: 28px;
+}
+
+html:not(.jf-dock-folded) .jf-nowhere .jf-dock-mark {
+    opacity: 0;
+}
+
+html:not(.jf-dock-folded) .jf-nowhere .jf-dock-tab.jf-on {
+    color: rgba(var(--text), .75);
+}
+
+/* How far it was watched */
+.jf-dock-resume > em {
+    position: absolute;
+    right: 52px;
+    bottom: 9px;
+    left: calc(var(--dock-h) + 3px);
+    height: 3px;
+    border-radius: 99px;
+    background: linear-gradient(rgb(var(--accent)), rgb(var(--accent))) 0 0 / calc(var(--done, 0) * 100%) 100% no-repeat rgba(var(--text), .15);
+}
+
+.jf-dock-resume:not([data-started]) > em {
+    display: none;
+}
+
+.jf-dock-resume[data-started] > .jf-dock-what {
+    margin-bottom: 7px;
+}
+
+/* With the request button there is less room: the arrow lies on the picture, the name gets its place */
+@media (min-width: 351px) {
+    html.jf-request-has .jf-dock-resume > .material-icons {
+        position: absolute;
+        left: 7px;
+        width: calc(var(--dock-h) - 14px);
+        color: #fff;
+        text-align: center;
+        text-shadow: 0 0 8px rgba(0, 0, 0, .7);
+    }
+
+    html.jf-request-has .jf-dock-resume > i {
+        box-shadow: inset 0 0 0 99px rgba(0, 0, 0, .3);
+    }
+
+    html.jf-request-has .jf-dock-resume > em {
+        right: 18px;
+    }
+}
+
+.jf-dock-resume:active {
+    background: rgb(52, 52, 72);
+}
+
+html.jf-glass .jf-dock-resume {
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+}
+
+/* #####################################################################################################################
+   WAITING: outlines of posters while a library loads  (extras.js)
+   ##################################################################################################################### */
+.jf-waiting {
+    position: fixed;
+    z-index: 1;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    pointer-events: none;
+    animation: jf-skip-in .25s;
+    transition: opacity .18s;
+}
+
+.layout-desktop .jf-waiting > .itemsContainer {
+    margin-right: 28px;
+}
+
+.layout-desktop .jf-waiting .cardBox > i {
+    margin-bottom: 49px;
+}
+
+.jf-waiting.jf-gone {
+    opacity: 0;
+}
+
+.jf-waiting .cardScalable,
+.jf-waiting .cardBox > i {
+    border-radius: var(--rounding, 12px);
+    background: rgba(219, 226, 240, .09) !important;
+    animation: jf-breathe 1.5s calc(var(--n) * 70ms) ease-in-out infinite;
+}
+
+.jf-waiting .cardBox > i {
+    display: block;
+    width: 62%;
+    height: 10px;
+    margin: 12px auto 38px;
+}
+
+.jf-waiting .cardPadder {
+    background: none !important;
+}
+
+@keyframes jf-breathe {
+    50% { opacity: .35; }
+}
+
+/* (The outlines say it already) */
+body:has(> .jf-waiting) > .docspinner {
+    display: none !important;
+}
+
+/* #####################################################################################################################
+   SMALL REPAIRS, SECOND ROUND
+   ##################################################################################################################### */
+/* Two arrows in one field, where a description stands between the field and Jellyfin's own arrow */
+:is(.page:not(.itemDetailPage), .dialog) .emby-select-withcolor ~ .selectArrowContainer {
+    display: none;
+}
+
+/* Few titles, all in view: no letters to jump to, and no second line that counts them */
+.page[data-jf-few] > .alphaPicker-fixed,
+.page[data-jf-few] .alphaPicker-fixed-right {
+    display: none !important;
+}
+
+.page .itemsContainer ~ .flex.justify-content-center:has(> .paging):not(:has(button:not(.hide))) {
+    display: none;
+}
+
+/* Rows of the genre page ran under the letters */
+.layout-desktop .page:has(> .alphaPicker-fixed-right) .emby-scroller {
+    clip-path: inset(-60px 0 -60px -60px);
+}
+
+/* Names of rows stood further right than their posters, and their arrow too high */
+:is(.libraryPage, .page):not(.homePage, #itemDetailPage) .sectionTitleTextButton:has(> svg) {
+    display: inline-flex;
+    align-items: center;
+    padding-inline-start: 0 !important;
+}
+
+:is(.libraryPage, .page):not(.homePage, #itemDetailPage) .sectionTitleTextButton:has(> svg) > .sectionTitle.sectionTitle {
+    margin: .35em .2em .35em 0 !important;
+}
+
+/* Nothing to show: said in the middle, on lines of a readable length */
+.page .noItemsMessage.noItemsMessage {
+    display: flex;
+    left: 0;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    width: min(88vw, 30em);
+    height: auto;
+    margin: 0 auto;
+    padding: 22vh 0 0;
+    text-align: center;
+    transform: none;
+}
+
+.page .noItemsMessage::before {
+    content: "";
+    display: block;
+    flex: none;
+    width: 4.5em;
+    height: 4.5em;
+    margin: 0 auto 1em;
+    background: rgb(var(--accent));
+    opacity: .8;
+    -webkit-mask: var(--jf-empty) center / contain no-repeat;
+    mask: var(--jf-empty) center / contain no-repeat;
+    --jf-empty: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 13.5 6 6.2A1.8 1.8 0 0 1 7.700 5h8.600A1.800 1.800 0 0 1 18 6.200l2.500 7.300v4A1.500 1.500 0 0 1 19 19H5a1.500 1.500 0 0 1-1.500-1.500zM3.500 13.500H8.500a3.500 3.500 0 0 0 7 0h5'/%3E%3C/svg%3E");
+}
+
+.page .noItemsMessage > :is(h1, h2) {
+    margin: 0 0 8px;
+    font: 700 1.5em/1.25 Inter, sans-serif;
+    letter-spacing: -.02em;
+}
+
+.page .noItemsMessage > p {
+    margin: 0;
+    color: rgba(var(--text), .65);
+    text-wrap: balance;
+}
+
+/* "Quick Connect" in the middle, like the other settings */
+#quickConnectPreferencesPage form {
+    margin-inline: auto !important;
+}
+
+/* The banner on phones: the counter lay on the genres */
+@media only screen and (max-width: 767px) and (orientation: portrait) {
+    .slide .genre {
+        margin-top: -6px;
+    }
+}
+
+/* Small posters on phones: the button covered the name on the poster. A tap opens the title, with a large Play button. */
+.layout-mobile .itemsContainer.vertical-wrap > :is(.portraitCard, .squareCard) .cardOverlayButton-br {
+    display: none;
+}
+
+.layout-mobile .itemsContainer.vertical-wrap > :is(.portraitCard, .squareCard) .cardScalable .itemLinearProgress.itemLinearProgress {
+    right: 12px;
+}
+
+/* TVs: lists of songs stay inside the picture */
+.layout-tv .page:not(#itemDetailPage) .itemsContainer.vertical-list {
+    box-sizing: border-box;
+    padding-inline: 3.2vw;
+}
+
+.layout-tv .page:not(#itemDetailPage) .listItem.listItem-focusscale:focus {
+    background: rgba(var(--accent), .75) !important;
+    color: rgb(var(--darkest));
+    transform: scale(1.012) !important;
+}
+
+.layout-tv .page:not(#itemDetailPage) .listItem.listItem-focusscale:focus :is(.listItemBodyText, .secondary, .mediaInfoItem) {
+    color: rgb(var(--darkest)) !important;
+}
+
+/* TVs: channels are marked like every other card, and the text below stays readable */
+.layout-tv .card:focus .cardBox.visualCardBox {
+    background: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: transparent !important;
+}
+
+.layout-tv .card:focus .cardBox.visualCardBox > .cardScalable {
+    border-radius: var(--tv-rounding);
+    box-shadow: 0 0 0 4px rgba(var(--accent), .85), 2px 3px 16px rgba(var(--accent), .45);
+}
+
+/* TVs: letters of the search page large enough to read from a sofa */
+.layout-tv #searchPage .alphaPicker-tv {
+    font-size: 135%;
+}
+
+.layout-tv #searchPage .alphaPicker-tv .alphaPickerButton-tv:focus {
+    border-radius: 12px;
+}
+
+.layout-tv .section-controls button .material-icons {
+    font-size: 26px !important;
+}
+
+/* TVs: a plugin's picture in the top bar as large as the icons beside it */
+.layout-tv .skinHeader .headerRight .media-bar-settings-button img {
+    width: 1em !important;
+    height: 1em !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jf-skip > i,
+    .jf-waiting *,
+    .jf-dock-resume {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* "More" on a person's page is a button inside a link that looks like one too */
+.sectionTitleContainer > a.emby-button > .more.more {
+    margin: 0;
+    padding: 0;
+    background: none !important;
+    box-shadow: none !important;
+    color: inherit !important;
+    font-size: inherit;
+    pointer-events: none;
 }
 
 /* #####################################################################################################################
@@ -4856,6 +5946,43 @@ html.jf-dock header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root > .MuiB
     font-size: 21px;
     font-weight: 700;
     text-overflow: ellipsis;
+}
+
+/* (One row, however many buttons the plugins bring. On narrow phones they stand closer, so that the title can be read) */
+html.jf-dock div#reactRoot header.MuiAppBar-root > .MuiToolbar-root:has([aria-controls="app-user-menu"]) {
+    flex-wrap: nowrap;
+}
+
+html.jf-dock div#reactRoot header.MuiAppBar-root > .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiBox-root {
+    flex-shrink: 0;
+}
+
+@media (max-width: 399.98px) {
+    html.jf-dock div#reactRoot header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiBox-root :is(.MuiIconButton-root, .headerButton):not([aria-controls="app-user-menu"]) {
+        width: 35px !important;
+        min-width: 0 !important;
+    }
+}
+
+@media (max-width: 359.98px) {
+    html.jf-dock div#reactRoot header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiBox-root :is(.MuiIconButton-root, .headerButton):not([aria-controls="app-user-menu"]) {
+        width: 31px !important;
+    }
+
+    html.jf-dock .jf-dock-title,
+    html.jf-dock header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root > .MuiButton-root:first-child > .MuiTypography-root {
+        font-size: 17px;
+    }
+
+    html.jf-dock.jf-request-has .jf-dock-name {
+        max-width: 100%;
+        font-size: 9.5px;
+    }
+}
+
+/* (The large button of the page of what plays stays round) */
+.nowPlayingPage .btnPlayPause {
+    flex-shrink: 0;
 }
 
 /* The end of a page comes free of the bar */
@@ -7354,9 +8481,32 @@ html.jf-title {
     box-shadow: 0 0 0 2px rgb(var(--darkest)), 0 0 0 4px rgb(var(--accent));
 }
 
+/* Between the other icons (narrow windows, tablets): one of them, only in colour */
+@media (max-width: 599.98px) {
+    .jf-request-nav.jf-top {
+        width: 36px;
+        height: 36px;
+        margin: 0 10px 0 4px;
+    }
+
+    .jf-request-new .jf-request-nav.jf-top {
+        background: rgba(var(--accent), .18);
+        color: rgb(var(--accent));
+    }
+
+    .jf-request-new .jf-request-nav.jf-top:is(:hover, :focus-visible) {
+        background: rgba(var(--accent), .3);
+        box-shadow: none;
+    }
+
+    .jf-request-new .jf-request-nav.jf-top:focus-visible {
+        box-shadow: inset 0 0 0 2px rgb(var(--accent));
+    }
+}
+
 /* Where the search is a field: right behind it. The field gives way */
-@media (min-width: 1100px) {
-    .layout-desktop .jf-request-nav.jf-top {
+@media (min-width: 600px) {
+    html:not(.layout-tv) .jf-request-nav.jf-top {
         --side: min(220px, 13vw);
         position: absolute;
         left: calc(50% + var(--side) + 8px);
@@ -7368,36 +8518,62 @@ html.jf-title {
         color: rgb(var(--accent));
     }
 
-    .layout-desktop .jf-request-nav.jf-top:hover {
+    html:not(.layout-tv) .jf-request-nav.jf-top:hover {
         background: rgba(var(--text), .14);
     }
 
-    .layout-desktop.jf-request-new .jf-request-nav.jf-top {
+    html:not(.layout-tv).jf-request-new .jf-request-nav.jf-top {
         width: 112px;
         color: rgb(var(--darkest));
         background: rgb(var(--accent));
         padding-inline-end: 6px;
     }
 
-    .layout-desktop.jf-request-new .jf-top .jf-request-word {
+    html:not(.layout-tv).jf-request-new .jf-top .jf-request-word {
         max-width: 80px;
         margin-inline-start: 5px;
         opacity: 1;
     }
 
     @supports (anchor-name: --a) and (left: anchor(left)) {
-        .layout-desktop.jf-request-has div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+        html:not(.layout-tv).jf-request-has div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
             anchor-name: --jf-search;
             transition: right .4s cubic-bezier(.3, .9, .3, 1), background-color .2s ease;
             right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 62px);
         }
 
-        .layout-desktop.jf-request-has.jf-request-new div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+        html:not(.layout-tv).jf-request-has.jf-request-new div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
             right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 136px);
         }
 
-        .layout-desktop .jf-request-nav.jf-top {
+        html:not(.layout-tv) .jf-request-nav.jf-top {
             left: calc(anchor(--jf-search right) + 8px);
+        }
+    }
+}
+
+/* (Narrower: only the plus, in colour but not filled) */
+@media (min-width: 600px) and (max-width: 1199.98px) {
+    html:not(.layout-tv).jf-request-new .jf-request-nav.jf-top {
+        width: 38px;
+        padding: 0;
+        background: rgba(var(--accent), .18);
+        color: rgb(var(--accent));
+    }
+
+    html:not(.layout-tv).jf-request-new .jf-request-nav.jf-top:is(:hover, :focus-visible) {
+        background: rgba(var(--accent), .3);
+    }
+
+    html:not(.layout-tv).jf-request-new .jf-top .jf-request-word {
+        max-width: 0;
+        margin: 0;
+        opacity: 0;
+    }
+
+    @supports (anchor-name: --a) and (left: anchor(left)) {
+        html:not(.layout-tv).jf-request-has.jf-request-new div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+            right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 62px);
         }
     }
 }
