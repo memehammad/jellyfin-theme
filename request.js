@@ -55,7 +55,7 @@
         if (item.asking) return { icon: 'refresh', text: 'Requesting', busy: true };
         /* On its way: live, from Sonarr and Radarr */
         if (way && way.state === 'ready' && way.id) return { act: 'watch', id: way.id, icon: 'play_arrow', text: 'Watch', has: true };
-        if (way && /^(searching|loading|landing|queued|paused|stuck)$/.test(way.state)) return { icon: { searching: 'search', loading: 'arrow_downward', landing: 'check', paused: 'pause', stuck: 'error_outline' }[way.state] || 'schedule', text: way.text };
+        if (way && (/^(searching|loading|landing|queued|paused|stuck)$/.test(way.state) || (way.state === 'none' && status !== 4))) return { icon: { searching: 'search', loading: 'arrow_downward', landing: 'check', paused: 'pause', stuck: 'error_outline' }[way.state] || 'schedule', text: way.text };
         if (status === 5 && id) return { act: 'watch', id: id, icon: 'play_arrow', text: 'Watch', has: true };
         if (status === 5 && info.jellyfinMediaIdHidden) return { icon: 'check', text: 'Available', has: true };
         if (status === 4) return show && may ? { act: 'ask', id: id, icon: 'add', text: 'More seasons' } : { id: id, act: id && 'watch', icon: 'play_arrow', text: id ? 'Watch' : 'Partly here' };
@@ -225,8 +225,9 @@
             words.forEach(function (b, i) { b.setAttribute('aria-pressed', String(!!i === t)); });
         }
         function languages(o) {
-            if (panel !== me || !o) return;
+            if (panel !== me) return;
             other = o;
+            if (!o) { why(); return; }
             words[0].textContent = o.First;
             words[1].textContent = o.Name;
             /* For some it is the first one, each time the window opens (set in the add-on) */
@@ -237,6 +238,43 @@
             speak(two);
             /* (Not when somebody is typing already) */
             if (last && !two) { speak(true); load(); } else if (tab === 'mine') load();
+        }
+        /* No switch although the add-on is there: whoever runs the server is told the reason, and can put the line away */
+        function why() {
+            var a = window.ApiClient, away = 'jfRequestOne.' + a.getCurrentUserId();
+            try { if (localStorage.getItem(away)) return; } catch (e) { /* not allowed: it shows */ }
+            a.getCurrentUser().then(function (u) {
+                var may = u && u.Policy || {};
+                if (!may.IsAdministrator) return null;
+                return Promise.all([a.getPluginConfiguration('5f0c1f39-0f5b-4b9e-9a5e-3a4d6c0b7e21'), a.getJSON(a.getUrl('Library/VirtualFolders'))]).then(function (r) {
+                    var name = r[0].SecondName || 'German', wanted = (r[0].SecondLibraries || '').split('\n').map(function (n) { return n.trim().toLowerCase(); }).filter(Boolean);
+                    var theirs = r[1].filter(function (v) { return wanted.indexOf((v.Name || '').toLowerCase()) >= 0; });
+                    var mine = theirs.filter(function (v) { return may.EnableAllFolders || (may.EnabledFolders || []).some(function (f) { return f.replace(/-/g, '') === (v.ItemId || '').replace(/-/g, ''); }); });
+                    var address = /^https?:\/\/./i.test((r[0].SecondUrl || '').trim()), key = !!(r[0].SecondKey || '').trim();
+                    return !address && !key ? name + ' requests aren’t set up yet. Quick Updates needs the address and key of the ' + name + ' Seerr.'
+                        : !address ? name + ' requests are off: the address in Quick Updates is missing or doesn’t start with http://.'
+                        : !key ? name + ' requests are off: the key in Quick Updates is missing.'
+                        : !theirs.length ? name + ' requests are off: no ' + name + ' library is ticked in Quick Updates.'
+                        : !mine.length ? name + ' requests are off for you: your account can’t see ' + theirs.map(function (v) { return v.Name; }).join(' or ') + '.'
+                        : may.MaxParentalRating != null || (may.BlockedTags || []).length || (may.AllowedTags || []).length ? name + ' requests are off for you: your Jellyfin account has an age limit or blocked or allowed tags.'
+                        : name + ' requests are set up, but Quick Updates didn’t answer. Reload the page.';
+                });
+            }).then(function (text) {
+                if (!text || panel !== me) return;
+                var line = el('div', 'jf-request-why'), set, x;
+                line.appendChild(el('span', '', text));
+                set = line.appendChild(el('button', '', 'Settings'));
+                set.addEventListener('click', function () { visit('#/configurationpage?name=' + encodeURIComponent('Quick Updates')); });
+                x = line.appendChild(el('button'));
+                x.setAttribute('aria-label', 'Don’t show this again');
+                x.appendChild(icon('close'));
+                x.addEventListener('click', function () {
+                    try { localStorage.setItem(away, '1'); } catch (e) { /* only for now */ }
+                    line.remove();
+                    (isTv() ? tabs.all : box).focus({ preventScroll: true });
+                });
+                inner.insertBefore(line, pick);
+            }).then(null, function () { /* without the add-on there is nothing to say */ });
         }
 
         var bar = inner.appendChild(el('div', 'jf-request-tabs')), tabs = {}, tab = again ? again.tab : 'all';
@@ -280,10 +318,12 @@
                 img.src = IMAGES + item.posterPath;
                 poster.appendChild(img);
             }
-            var card = { item: item, two: two, poster: poster, button: art.appendChild(el('button')) };
+            var card = { item: item, two: two, poster: poster, button: el('button') };
             var name = box.appendChild(el('div', 'jf-request-name', nameOf(item)));
             name.title = nameOf(item);
             box.appendChild(el('div', 'jf-request-about', [(item.releaseDate || item.firstAirDate || '').slice(0, 4), item.mediaType === 'tv' ? 'Show' : 'Film'].filter(Boolean).join(' · ')));
+            /* Under the words, not on the poster: most posters have their title down there */
+            box.appendChild(card.button);
             dress(card);
             card.button.addEventListener('click', function () {
                 if (card.state.act === 'watch') watch(card.state.id);
@@ -470,7 +510,7 @@
             function of(state) { return in_.filter(function (x) { return now(x).state === state; }); }
             if (sent.length === 1) {
                 a = last.name;
-                b = !s ? 'Not out yet. You find it under My requests' : s.state === 'waiting' ? s.text : s.state === 'ready' ? 'Ready to watch in ' + last.home
+                b = !s ? 'Not out yet. You find it under My requests' : s.state === 'waiting' ? s.text : s.state === 'ready' ? 'Ready to watch in ' + last.home : s.state === 'none' ? s.text + ', will come later'
                     : 'Now in ' + last.home + ' \u00b7 ' + (s.state === 'loading' ? s.percent + '%' : s.text);
             } else {
                 var loading = of('loading'), ready = of('ready'), waiting = of('waiting');
@@ -520,7 +560,7 @@
             /* While it downloads: how far it is, and a small poster that fills up */
             function live() {
                 var way = window.jfOnTheWay.get(r.type, r.tmdbId, r.two);
-                if (!way || !/^(searching|loading|landing|queued|paused|stuck|ready)$/.test(way.state)) return;
+                if (!way || !/^(searching|none|loading|landing|queued|paused|stuck|ready)$/.test(way.state)) return;
                 ready = way.state === 'ready' && !!way.id;
                 if (ready) id = way.id;
                 mark.textContent = way.state === 'loading' ? way.percent + '% · ' + way.text : way.text;
@@ -735,8 +775,9 @@
         function close() {
             if (history.state && history.state.jfRequest === token) history.back(); else gone();
         }
-        function watch(id) {
-            then = function () { location.hash = '#/details?id=' + id + '&serverId=' + window.ApiClient.serverId(); };
+        function watch(id) { visit('#/details?id=' + id + '&serverId=' + window.ApiClient.serverId()); }
+        function visit(hash) {
+            then = function () { location.hash = hash; };
             if (history.state && history.state.jfRequest === token) close(); else { gone(); then(); }
         }
 

@@ -69,7 +69,12 @@ public sealed class QuickUpdatesController(Watcher watcher) : ControllerBase
 /// <param name="On">Whether every enabled Sonarr and Radarr answers. Without that a missing download says nothing.</param>
 /// <param name="Library">Another number once something new is in the library.</param>
 /// <param name="Downloads">What is being downloaded of the titles asked for.</param>
-public sealed record News(bool On, long Library, IReadOnlyList<Download> Downloads);
+/// <param name="Searches">How the search for each of them stands. A title that has not been looked at yet is missing.</param>
+public sealed record News(bool On, long Library, IReadOnlyList<Download> Downloads, IReadOnlyList<Search> Searches);
+
+/// <summary>"searching", "none" (nothing found), "soon" (not released, so nobody looks), "more" (a show that has every episode that is out), "landed" (its file is there) or "unknown" (not there).</summary>
+/// <param name="Date">When it or the next episode comes out, if that is known.</param>
+public sealed record Search(string Source, int TmdbId, string State, DateTime? Date, bool Second);
 
 /// <summary>One download, of a film or an episode.</summary>
 public sealed record Download(string Source, string Service, int TmdbId, int? SeasonNumber, int? EpisodeNumber, string Status, double Progress, long TotalSize, string? TimeRemaining, bool Second);

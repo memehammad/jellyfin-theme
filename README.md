@@ -239,8 +239,9 @@ Jellyfin users to Seerr" in the plugin's Seerr settings does that by itself.
 `on-the-way.js` puts requested titles that are already out among the other posters: first in "Recently Added" on the home
 page, and in the Movies and Shows libraries where they will stand later (sorted by name) or first (sorted otherwise).
 
-- While Sonarr or Radarr looks for a copy, a light wanders over the grey poster ("Searching", after ten minutes "Still
-  looking"). Then the poster fills up with its colours while it downloads and says how long it still takes.
+- While Sonarr or Radarr looks for a copy, a light wanders over the grey poster ("Searching"). Once
+  the search has ended without a result, the light stops and it says "Not found yet": both take a later release by themselves. The
+  add-on reads this from Sonarr and Radarr, which also say when a film is not out yet. Without it two minutes are waited. Then the poster fills up with its colours while it downloads and says how long it still takes.
 - Once Jellyfin has the title, its own poster loads underneath and ours fades away from it.
 - The title's own window (Jellyfin Enhanced's) looks like Jellyfin's page of a title: same picture, colour, logo and places
   (`title-window.js`). Its button fills up the same way and turns into Play. Once Jellyfin has the title with its picture and
@@ -287,6 +288,7 @@ Jellyfin Enhanced knows one of them; the other goes into the add-on: Dashboard >
 - Posters from the second Seerr have a mark (DE) and stand in its own libraries and their rows on the home page only.
 - People ask as themselves, with that Seerr's limits and approvals. It must know them: import the Jellyfin users there, or let the
   add-on do it with somebody's first request (off by default). Who can't see its libraries, or has a parental limit, gets no switch.
+- No switch? For administrators the Request window then says why, with a button to the add-on's settings.
 - Sonarrs and Radarrs that share a download program each need a category of their own there. Otherwise they take away each other's downloads.
 
 ##### "Report a problem" (from version 1.3)

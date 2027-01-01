@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Net.Http.Json;
 using System.Text.Json;
 using MediaBrowser.Common.Plugins;
@@ -30,6 +31,9 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
     private Task<HashSet<string>>? _others;
     private long _othersAt = long.MinValue / 2;
     private volatile IReadOnlyList<Download> _downloads = [];
+    private volatile IReadOnlyList<Search> _searches = [];
+    /// <summary>The titles that pages wait for: when each was asked for first and last.</summary>
+    private readonly ConcurrentDictionary<string, (long First, long Last)> _titles = new();
 
     /// <summary>Every Sonarr and Radarr there is.</summary>
     internal IReadOnlyList<Service> Services { get; private set; } = [];
@@ -39,8 +43,11 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
     /// <summary>A page asks for news, which also says that somebody is waiting.</summary>
     internal News Ask(HashSet<string> titles)
     {
-        Interlocked.Exchange(ref _asked, Environment.TickCount64);
-        return new(_on, Interlocked.Read(ref _library), _downloads.Where(d => titles.Contains((d.Source == "Sonarr" ? "tv:" : "movie:") + d.TmdbId)).ToList());
+        var now = Environment.TickCount64;
+        foreach (var title in titles.Where(t => int.TryParse(t.AsSpan(t.IndexOf(':') + 1), out var n) && n > 0)) _titles.AddOrUpdate(title, (now, now), (_, t) => (now - t.Last > 300_000 ? now : t.First, now));
+        Interlocked.Exchange(ref _asked, now);
+        bool Wanted(string source, int id) => titles.Contains((source == "Sonarr" ? "tv:" : "movie:") + id);
+        return new(_on, Interlocked.Read(ref _library), _downloads.Where(d => Wanted(d.Source, d.TmdbId)).ToList(), _searches.Where(s => Wanted(s.Source, s.TmdbId)).ToList());
     }
 
     public override void Dispose()
@@ -80,6 +87,8 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
                     }
 
                     _downloads = _services.Values.SelectMany(s => s.Downloads).ToList();
+                    _searches = _services.Values.SelectMany(s => s.Searches).ToList();
+                    foreach (var old in _titles.Where(t => Environment.TickCount64 - t.Value.Last > 600_000).ToArray()) _titles.TryRemove(old);
                     /* Right after somebody came the downloads are from before, until they have been asked for */
                     _on = _services.Count > 0 && _services.Values.All(s => s.Failures == 0 && Environment.TickCount64 - s.Read < Stale.TotalMilliseconds);
                 }
@@ -121,8 +130,11 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
         service.Began = Environment.TickCount64;
         try
         {
+            /* The searches first: what one of them has found is in the queue or the history by then, and does not count as not found */
+            var searches = watched ? await SeekAsync(service, ct).ConfigureAwait(false) : null;
             if (watched) await QueueAsync(service, ct).ConfigureAwait(false);
             await FilesAsync(service, ct).ConfigureAwait(false);
+            if (searches != null) service.Searches = searches.Select(s => s.State == "none" && service.Grabbed.TryGetValue(s.TmdbId, out var at) && Environment.TickCount64 - at < 60_000 ? s with { State = "searching" } : s).ToList();
             service.Failures = 0;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
@@ -147,6 +159,96 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
         var text = await answer.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         return text.Length > 0 ? JsonSerializer.Deserialize<JsonElement>(text) : default;
     }
+
+    /// <summary>For each title that somebody waits for: whether it is being looked for, was not found, or is not out yet.</summary>
+    private async Task<IReadOnlyList<Search>> SeekAsync(Service service, CancellationToken ct)
+    {
+        try
+        {
+            var (show, now) = (service.Kind == "Sonarr", Environment.TickCount64);
+            var prefix = show ? "tv:" : "movie:";
+            var wanted = _titles.Where(t => now - t.Value.Last < Interest.TotalMilliseconds && t.Key.StartsWith(prefix, StringComparison.Ordinal) && int.TryParse(t.Key.AsSpan(prefix.Length), out _))
+                .Select(t => (Id: int.Parse(t.Key.AsSpan(prefix.Length), System.Globalization.CultureInfo.InvariantCulture), t.Value.First)).Take(200).ToArray();
+            if (wanted.Length == 0) return [];
+            var others = _others is { IsCompletedSuccessfully: true } && _others.Result.Contains(service.Key);
+            /* Searches that run or stand in line. They say which films or which show they are for */
+            var busy = new HashSet<int>();
+            var commands = await SendAsync(service, HttpMethod.Get, "command", null, ct).ConfigureAwait(false);
+            foreach (var c in commands.EnumerateArray())
+            {
+                if (!Text(c, "name").EndsWith("Search", StringComparison.Ordinal) || Text(c, "status") is not ("queued" or "started") || !c.TryGetProperty("body", out var body)) continue;
+                if (show) { if (Number(body, "seriesId") is { } one) busy.Add(one); }
+                else if (body.TryGetProperty("movieIds", out var ids) && ids.ValueKind == JsonValueKind.Array) busy.UnionWith(ids.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Number).Select(i => i.GetInt32()));
+            }
+
+            var found = new List<Search>();
+            foreach (var (id, first) in wanted)
+            {
+                service.Sought.TryGetValue(id, out var last);
+                var ended = last != null && last.Busy && !busy.Contains(last.Own);
+                /* What is settled is asked again once a minute. Something new has to get here from Seerr first */
+                var wait = last == null || ended || last.State == "searching" ? 0 : last.State == "unknown" && now - first < 120_000 ? 3_000 : 60_000;
+                if (last is { Busy: false, Own: > 0 } && busy.Contains(last.Own)) last = last with { State = "searching", Busy = true };
+                else if (last is not { Busy: true } || ended)
+                {
+                    if (last == null || now - last.At >= wait) last = await TitleAsync(service, id, busy, ct).ConfigureAwait(false);
+                }
+
+                service.Sought[id] = last!;
+                found.Add(new(service.Kind, id, last!.State, last.Date, others));
+            }
+
+            foreach (var old in service.Sought.Keys.Where(k => !_titles.ContainsKey(prefix + k)).ToArray()) service.Sought.Remove(old);
+            return found;
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException or InvalidOperationException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            /* The rest matters more */
+            logger.LogDebug("Quick Updates: {Kind} at {Url} did not say what it is looking for: {Reason}", service.Kind, service.Url, e.Message);
+            return [];
+        }
+    }
+
+    private async Task<Sought> TitleAsync(Service service, int id, HashSet<int> busy, CancellationToken ct)
+    {
+        var (show, now, clock) = (service.Kind == "Sonarr", Environment.TickCount64, DateTime.UtcNow);
+        JsonElement title = default;
+        if (!show) title = (await SendAsync(service, HttpMethod.Get, "movie?tmdbId=" + id, null, ct).ConfigureAwait(false)).EnumerateArray().FirstOrDefault();
+        else
+        {
+            /* Sonarr can't be asked by this number: the whole list, kept for a while */
+            if (service.Shows == null || (now - service.ShowsAt > 5_000 && !service.Shows.ContainsKey(id)) || now - service.ShowsAt > 600_000)
+            {
+                var all = await SendAsync(service, HttpMethod.Get, "series", null, ct).ConfigureAwait(false);
+                service.Shows = all.EnumerateArray().Where(x => Number(x, "tmdbId") is > 0 && Number(x, "id") is > 0).GroupBy(x => Number(x, "tmdbId")!.Value).ToDictionary(g => g.Key, g => (Number(g.First(), "id")!.Value, Date(g.First(), "added")));
+                service.ShowsAt = now;
+            }
+        }
+
+        var (own, added) = show ? service.Shows!.GetValueOrDefault(id) : (Number(title, "id") ?? 0, Date(title, "added"));
+        if (own <= 0) return new(0, "unknown", null, false, now);
+        if (busy.Contains(own)) return new(own, "searching", null, true, now);
+        /* Just added: its search comes in a moment */
+        var open = clock - (added ?? DateTime.MinValue) < TimeSpan.FromMinutes(1) ? "searching" : "none";
+        if (!show)
+        {
+            if (title.TryGetProperty("hasFile", out var has) && has.ValueKind == JsonValueKind.True) return new(own, "landed", null, false, now);
+            if (title.TryGetProperty("isAvailable", out var can) && can.ValueKind == JsonValueKind.False)
+                return new(own, "soon", new[] { Date(title, "digitalRelease"), Date(title, "physicalRelease") }.Where(d => d > clock).Min(), false, now);
+            return new(own, Date(title, "lastSearchTime") != null ? "none" : open, null, false, now);
+        }
+
+        var episodes = (await SendAsync(service, HttpMethod.Get, "episode?seriesId=" + own, null, ct).ConfigureAwait(false)).EnumerateArray().ToArray();
+        var files = episodes.Any(e => e.TryGetProperty("hasFile", out var f) && f.ValueKind == JsonValueKind.True);
+        episodes = episodes.Where(e => e.TryGetProperty("monitored", out var m) && m.ValueKind == JsonValueKind.True && !(e.TryGetProperty("hasFile", out var f) && f.ValueKind == JsonValueKind.True)).ToArray();
+        var missing = episodes.Where(e => Date(e, "airDateUtc") <= clock).ToArray();
+        if (missing.Length > 0) return new(own, missing.Any(e => Date(e, "lastSearchTime") != null) ? "none" : open, null, false, now);
+        /* Nothing that is out is missing. Without any episode Sonarr is still reading about it */
+        var next = episodes.Select(e => Date(e, "airDateUtc")).Where(d => d > clock).Min();
+        return new(own, episodes.Length > 0 || (open == "none" && !files) ? "more" : files ? "landed" : "searching", next, false, now);
+    }
+
+    private static DateTime? Date(JsonElement of, string name) => DateTime.TryParse(Text(of, name), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var date) ? date : null;
 
     /// <summary>What is being downloaded, after Sonarr or Radarr has looked again.</summary>
     private async Task QueueAsync(Service service, CancellationToken ct)
@@ -218,6 +320,11 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
             service.LastId = fresh[^1].GetProperty("id").GetInt32();
             service.Since = fresh.Max(r => r.GetProperty("date").GetDateTime()).AddSeconds(-5);
             /* Something was just sent to the download program */
+            foreach (var row in fresh.Where(r => Text(r, "eventType") == "grabbed"))
+            {
+                if (Number(row, service.Kind == "Sonarr" ? "seriesId" : "movieId") is { } own && service.Sought.FirstOrDefault(s => s.Value.Own == own) is { Value: not null } sought) service.Grabbed[sought.Key] = Environment.TickCount64;
+            }
+
             if (fresh.Any(r => Text(r, "eventType") == "grabbed")) { service.Changed = Environment.TickCount64; service.Loading = true; }
         }
 
@@ -255,6 +362,8 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
 
     internal static string Text(JsonElement of, string name) => of.ValueKind == JsonValueKind.Object && of.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : string.Empty;
 
+    internal sealed record Sought(int Own, string State, DateTime? Date, bool Busy, long At);
+
     internal sealed class Service(string kind, string name, string url, string key, string maps)
     {
         public string Kind { get; } = kind;
@@ -274,6 +383,19 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
         public Dictionary<int, int> Numbers { get; } = [];
 
         public IReadOnlyList<Download> Downloads { get; set; } = [];
+
+        public IReadOnlyList<Search> Searches { get; set; } = [];
+
+        /// <summary>What is known about the titles that somebody waits for, by TMDB number.</summary>
+        public Dictionary<int, Sought> Sought { get; } = [];
+
+        /// <summary>When a copy of them was last sent to the download program.</summary>
+        public Dictionary<int, long> Grabbed { get; } = [];
+
+        /// <summary>Sonarr's own numbers and dates by TMDB number.</summary>
+        public Dictionary<int, (int Own, DateTime? Added)>? Shows { get; set; }
+
+        public long ShowsAt { get; set; }
 
         /// <summary>When the downloads were asked for.</summary>
         public long Read { get; set; } = long.MinValue / 2;
