@@ -4255,6 +4255,13 @@ html.jf-player .videoOsd-appBar {
     animation: jf-appear .35s ease-out;
 }
 
+/* The banner from before (kept.js) lies under the new one until that is there */
+#slides-container .slide.jf-kept-slide {
+    z-index: 0 !important;
+    opacity: 1 !important;
+    pointer-events: none;
+}
+
 /* Jellyfin's plain list of suggestions: only if their posters do not come */
 #searchPage > .searchSuggestions {
     animation: jf-appear .3s 1s backwards;
@@ -4264,8 +4271,17 @@ html.jf-player .videoOsd-appBar {
     animation: jf-appear .35s ease-out;
 }
 
+/* (The ones from last time do not wait for Jellyfin's list) */
+#searchPage:not(:has(> .searchSuggestions)):has(#searchTextInput:placeholder-shown) .jf-search-start.jf-kept {
+    display: block;
+}
+
+.jf-kept .jf-search-tiles > a {
+    animation: none;
+}
+
 /* Typing: the suggestions fade while the results come. Outlines only when they take longer than a blink. */
-#searchPage .jf-search-start:not(:is(#searchPage:has(> .searchSuggestions:not([style*="none"])) *)) {
+#searchPage:not(:has(#searchTextInput:placeholder-shown)) .jf-search-start:not(:is(#searchPage:has(> .searchSuggestions:not([style*="none"])) *)) {
     position: absolute;
     top: var(--at, auto);
     right: 0;
@@ -6026,7 +6042,9 @@ html.jf-dock:not(.jf-dock-down) div#reactRoot header.MuiAppBar-root:has(> .MuiTo
     opacity: 0;
 }
 
+/* Every menu button: after a change from the desktop site, KefinTweaks' own stays beside Jellyfin's. Libraries opens the same menu. */
 html.jf-dock div#reactRoot header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiIconButton-root:first-child,
+html.jf-dock div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root:has(> svg[data-testid="MenuIcon"]),
 html.jf-dock div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a[href^="#/search"] {
     display: none !important;
 }
@@ -6111,8 +6129,26 @@ html.jf-dock div#reactRoot header.MuiAppBar-root > .MuiToolbar-root:has([aria-co
 }
 
 /* The end of a page comes free of the bar */
+html.jf-dock {
+    --dock-room: calc(var(--dock-h) + var(--dock-bottom) + 34px);
+}
+
+/* (A block of its own: Jellyfin's pages are only as high as the screen and run over, so their padding is not at the end) */
 html.jf-dock .page.page {
-    padding-bottom: calc(var(--dock-h) + var(--dock-bottom) + 40px) !important;
+    padding-bottom: 0 !important;
+}
+
+html.jf-dock .page.page::after {
+    content: "";
+    display: block;
+    flex: none;
+    clear: both;
+    height: var(--dock-room);
+}
+
+/* (The rows of the home page are moved down by the banner, past the end of their page) */
+html.jf-dock .homePage #homeTab .sections {
+    padding-bottom: var(--dock-room);
 }
 
 /* Jellyfin's menu opens when a finger comes in from the left edge, which on Android is the gesture for Back */
@@ -6329,8 +6365,8 @@ html.jf-dock-folded .appfooter:has(> .nowPlayingBar) {
     width: calc(var(--dock-w) - 2 * var(--dock-h) - 16px);
 }
 
-html.jf-dock-music .page.page {
-    padding-bottom: calc(2 * var(--dock-h) + var(--dock-bottom) + 50px) !important;
+html.jf-dock-music {
+    --dock-room: calc(2 * var(--dock-h) + var(--dock-bottom) + 44px);
 }
 
 /* With the glass switched on: frosted, with a lit edge */

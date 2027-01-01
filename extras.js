@@ -141,6 +141,7 @@
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.focus();
     }
+    var suggested = null;
     function searchStart() {
         var p = page('searchPage'), a = api();
         if (!p || !a || isTv()) return;
@@ -148,7 +149,10 @@
         if (!start) {
             start = el('div', 'jf-search-start');
             start.appendChild(el('div', 'jf-search-last'));
-            start.appendChild(el('div', 'jf-search-found'));
+            /* Jellyfin suggests other titles every time. For ten minutes the same ones stay, with their posters. */
+            var fresh = suggested && suggested.user === a.getCurrentUserId() && Date.now() - suggested.at < 6e5;
+            start.appendChild(fresh ? suggested.box : el('div', 'jf-search-found'));
+            start.classList.toggle('jf-kept', !!fresh && !/[?&]query=/.test(location.hash));
             p.appendChild(start);
         }
         var recent = read(recentKey(), []), last = start.firstChild;
@@ -170,6 +174,7 @@
         }
         var ids = [].map.call(p.querySelectorAll('.searchSuggestions a[href*="id="]'), function (l) { return (/[?&]id=([^&]+)/.exec(l.href) || [])[1]; }).filter(Boolean);
         var found = start.lastChild, key = ids.join();
+        if (suggested && suggested.box === found) return;
         if (!ids.length || found.dataset.of === key) return;
         found.dataset.of = key;
         a.getItems(a.getCurrentUserId(), { Ids: key, EnableUserData: false, EnableTotalRecordCount: false, ImageTypeLimit: 1, EnableImageTypes: 'Primary' }).then(function (r) {
@@ -187,6 +192,7 @@
                 if (url) art.style.backgroundImage = url; else art.className = iconOf(item);
                 t.appendChild(el('span', '', item.Name)).title = item.Name;
             });
+            suggested = { box: found, user: a.getCurrentUserId(), at: Date.now() };
         }, function () { delete found.dataset.of; /* Jellyfin's own list stays */ });
     }
     /* A search counts once something was opened from it, or on Enter: not every letter on the way */
