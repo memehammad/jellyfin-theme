@@ -9086,6 +9086,137 @@ html.jf-request-lock body {
     font-size: 20px;
 }
 
+/* The bar: what was requested in this window, and how far it is */
+.jf-request-tray {
+    --step: 15px;
+    position: fixed;
+    z-index: 4;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-sizing: border-box;
+    width: min(460px, 100vw - 24px);
+    height: 76px;
+    padding: 0 12px;
+    border-radius: 26px;
+    background: rgb(var(--dark));
+    box-shadow: 0 0 0 1px rgba(var(--white-off), .1), 0 14px 40px rgba(0, 0, 0, .55);
+    opacity: 0;
+    transform: translate(-50%, 120px);
+    transition: transform .5s cubic-bezier(.3, 1.2, .4, 1), opacity .25s ease;
+}
+
+.jf-request-tray.jf-on {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* (The last posters can be scrolled out from under it) */
+.jf-request-has-tray .jf-request-inner {
+    padding-bottom: 120px;
+}
+
+.jf-request-pile {
+    position: relative;
+    flex: none;
+    width: calc(38px + var(--many, 0) * var(--step));
+    height: 56px;
+    transition: width .35s ease;
+}
+
+.jf-request-pile > .jf-request-thumb {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 38px;
+    height: 56px;
+    margin: 0;
+    border-radius: 7px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+    transform: translateX(calc(var(--at, 0) * var(--step)));
+    transition: transform .4s cubic-bezier(.3, 1.2, .4, 1);
+}
+
+.jf-request-pile > .jf-off {
+    visibility: hidden;
+}
+
+.jf-request-tray .jf-request-words {
+    flex: 1;
+    min-width: 0;
+}
+
+.jf-request-tray :is(b, small) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.jf-request-tray small {
+    font-variant-numeric: tabular-nums;
+}
+
+.jf-request-tray button {
+    flex: none;
+    height: 44px;
+    padding: 0 20px;
+    border-radius: 99px;
+    background: rgb(var(--accent));
+    color: rgb(var(--darkest));
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.jf-request-tray button[hidden] {
+    display: none;
+}
+
+.jf-request-fly {
+    position: fixed;
+    z-index: 6;
+    border-radius: 12px;
+    background: rgb(var(--dark)) center / cover;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .6);
+    transform-origin: 0 0;
+    pointer-events: none;
+}
+
+/* Jellyfin Enhanced's messages come above it */
+html:not(.layout-tv):has(.jf-request-tray.jf-on) .jellyfin-enhanced-toast {
+    bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* TVs: beside the search, where a remote gets to it */
+.layout-tv .jf-request-tray {
+    --step: 18px;
+    top: 16px;
+    right: 48px;
+    bottom: auto;
+    left: auto;
+    width: 440px;
+    height: 84px;
+    transform: translateY(-120px);
+}
+
+.layout-tv .jf-request-tray.jf-on {
+    transform: none;
+}
+
+.layout-tv .jf-request-tray b {
+    font-size: 20px;
+}
+
+.layout-tv .jf-request-tray small {
+    font-size: 16px;
+}
+
+.layout-tv .jf-request-tray button {
+    height: 52px;
+    font-size: 19px;
+}
+
 /* The seasons, for the second language */
 .jf-request-sheet {
     position: fixed;
@@ -10029,6 +10160,32 @@ button.card.jf-way {
 
 .jf-way-art[data-state="ready"]::after {
     opacity: 0;
+}
+
+/* "Show" in the Request window led here */
+.jf-way-lit .cardScalable {
+    animation: jf-way-lit-glow 2.2s ease both;
+}
+
+.jf-way-lit .cardScalable::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 3px rgb(var(--accent));
+    pointer-events: none;
+    animation: jf-way-lit-ring 2.2s ease both;
+}
+
+@keyframes jf-way-lit-glow {
+    0%, 100% { box-shadow: 0 0 0 rgba(var(--accent), 0); }
+    22%, 62% { box-shadow: 0 0 16px rgba(var(--accent), .55); }
+}
+
+@keyframes jf-way-lit-ring {
+    0%, 100% { opacity: 0; }
+    22%, 62% { opacity: 1; }
 }
 
 /* Which language, where there are two */

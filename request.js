@@ -405,7 +405,7 @@
         function taken(type, id, status, second) {
             kept = {};
             var one = cards.filter(function (c) { return c.two === !!second && c.item.mediaType === type && String(c.item.id) === String(id); })[0];
-            if (one && window.jfOnTheWay) window.jfOnTheWay.add(one.item, type, status, !!second);
+            if (one && window.jfOnTheWay) { window.jfOnTheWay.add(one.item, type, status, !!second); collect(one, type, id, !!second); }
             cards.forEach(function (card) {
                 if (card.two !== !!second || card.item.mediaType !== type || String(card.item.id) !== String(id)) return;
                 var info = card.item.mediaInfo || {}, copy = {};
@@ -415,6 +415,83 @@
                 card.item.mediaInfo = copy;
                 dress(card);
             });
+        }
+        /* ----- the bar: what was requested here stands in the library already. The window stays open for more ----- */
+        var tray = null, pile = null, tell1 = null, tell2 = null, go = null, sent = [], ticking = 0;
+        function collect(card, type, id, second) {
+            var k = type + id + (second ? '-two' : ''), item = card.item;
+            if (sent.some(function (s) { return s.key === k; })) return;
+            var one = { key: k, type: type, id: id, two: second, name: nameOf(item), home: 'your library' };
+            sent.push(one);
+            if (window.jfOnTheWay.homes) window.jfOnTheWay.homes(type, second).then(function (l) { if (l.length === 1) one.home = l[0].Name; count(); }, function () { /* without its name */ });
+            /* One of the plugin's windows can still be on its way out */
+            var until = Date.now() + 4000;
+            (function wait() {
+                if (panel !== me) return;
+                if (covered() && Date.now() < until) { setTimeout(wait, 100); return; }
+                if (!tray) raise();
+                var thumb = pile.appendChild(el('span', 'jf-request-thumb jf-off')), all = pile.children, n = all.length, first = n === 1;
+                if (/^\/[\w.-]+$/.test(item.posterPath || '')) thumb.style.backgroundImage = 'url("' + IMAGES + item.posterPath + '")';
+                [].forEach.call(all, function (x, i) { x.style.setProperty('--at', Math.max(0, i - Math.max(0, n - 3))); });
+                pile.style.setProperty('--many', Math.min(2, n - 1));
+                count();
+                /* (The bar first has to be there) */
+                setTimeout(function () { fly(card, thumb); }, first ? 320 : 40);
+            }());
+        }
+        function raise() {
+            tray = el('div', 'jf-request-tray');
+            pile = tray.appendChild(el('span', 'jf-request-pile'));
+            var say = tray.appendChild(el('span', 'jf-request-words'));
+            tell1 = say.appendChild(el('b'));
+            tell1.setAttribute('role', 'status');
+            tell2 = say.appendChild(el('small'));
+            go = tray.appendChild(el('button', '', 'Show'));
+            go.addEventListener('click', function () {
+                var keys = sent.filter(placed).map(function (s) { return s.key; }).reverse();
+                then = function () { window.jfOnTheWay.reveal(keys); };
+                if (history.state && history.state.jfRequest === token) close(); else { gone(); then(); }
+            });
+            box.appendChild(tray);
+            box.classList.add('jf-request-has-tray');
+            tray.getBoundingClientRect();
+            tray.classList.add('jf-on');
+            ticking = setInterval(count, 500);
+        }
+        function now(s) { return window.jfOnTheWay && window.jfOnTheWay.get(s.type, s.id, s.two); }
+        /* (What is not out yet has no poster in the library) */
+        function placed(s) { return !!now(s); }
+        function count() {
+            if (!tray || !sent.length) return;
+            var in_ = sent.filter(placed), last = sent[sent.length - 1], s = now(last), a, b;
+            function of(state) { return in_.filter(function (x) { return now(x).state === state; }); }
+            if (sent.length === 1) {
+                a = last.name;
+                b = !s ? 'Not out yet. You find it under My requests' : s.state === 'waiting' ? s.text : s.state === 'ready' ? 'Ready to watch in ' + last.home
+                    : 'Now in ' + last.home + ' \u00b7 ' + (s.state === 'loading' ? s.percent + '%' : s.text);
+            } else {
+                var loading = of('loading'), ready = of('ready'), waiting = of('waiting');
+                a = in_.length === sent.length && !waiting.length ? sent.length + ' new in your library' : sent.length + ' requests';
+                b = [ready.length && ready.length + ' ready', loading.length && loading.length + ' downloading' + (loading.length === 1 ? ' \u00b7 ' + now(loading[0]).percent + '%' : ''),
+                    !ready.length && !loading.length && (waiting.length ? 'Waiting for approval' : in_.length ? now(in_[in_.length - 1]).text : 'Not out yet')].filter(Boolean).join(', ');
+            }
+            if (tell1.textContent !== a) tell1.textContent = a;
+            if (tell2.textContent !== b) tell2.textContent = b;
+            go.hidden = !in_.length;
+        }
+        /* The poster goes from its place in the window into the bar */
+        function fly(card, thumb) {
+            function there() { thumb.classList.remove('jf-off'); }
+            var r = card.poster.getBoundingClientRect(), t = thumb.getBoundingClientRect(), still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (still || !card.poster.isConnected || !thumb.isConnected || !r.width || r.bottom < 0 || r.top > innerHeight || !thumb.animate) { there(); return; }
+            var f = box.appendChild(el('span', 'jf-request-fly'));
+            f.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+            f.style.backgroundImage = thumb.style.backgroundImage;
+            /* (To where the thumb will be: the pile is still making room) */
+            var x = pile.getBoundingClientRect().left + parseFloat(getComputedStyle(thumb).getPropertyValue('--at') || 0) * parseFloat(getComputedStyle(pile).getPropertyValue('--step')) - r.left, y = t.top - r.top;
+            f.animate([{ transform: 'none' }, { transform: 'translate(0, -16px) scale(1.06)', offset: .22, easing: 'cubic-bezier(.5, 0, .25, 1)' },
+                { transform: 'translate(' + x + 'px, ' + y + 'px) scale(' + thumb.offsetWidth / r.width + ', ' + thumb.offsetHeight / r.height + ')' }], { duration: 780, easing: 'ease-out', fill: 'both' });
+            setTimeout(function () { there(); f.remove(); }, 780);
         }
         function requested(e) {
             var d = e.detail || {}, api = JE.jellyseerrAPI;
@@ -585,6 +662,8 @@
             var x = from.left + from.width / 2, y = from.top + from.height / 2, side = key === 'ArrowLeft' || key === 'ArrowRight';
             [].forEach.call(inside().querySelectorAll('button:not([hidden]), input'), function (b) {
                 if (b === document.activeElement) return;
+                /* (The bar lies over the posters, and would be next all the time. On TVs it stands beside the search) */
+                if (b === go && !isTv() && key === 'ArrowDown') return;
                 var r = b.getBoundingClientRect(), dx = r.left + r.width / 2 - x, dy = r.top + r.height / 2 - y;
                 var along = { ArrowLeft: -dx, ArrowRight: dx, ArrowUp: -dy, ArrowDown: dy }[key];
                 /* Sideways only within the row; up and down to whatever overlaps first */
@@ -592,19 +671,22 @@
                 var off = side ? Math.abs(dy) : Math.max(0, r.left - from.right, from.left - r.right) * 3 + Math.abs(dx) * .1;
                 if (along + off < least) { least = along + off; best = b; }
             });
+            if (!best && key === 'ArrowDown' && go && !go.hidden && !isTv()) best = go;
             if (!best) return;
             best.focus({ preventScroll: true });
-            best.scrollIntoView({ block: best.closest('.jf-request-grid') ? 'center' : 'nearest', behavior: 'smooth' });
+            if (best !== go) best.scrollIntoView({ block: best.closest('.jf-request-grid') ? 'center' : 'nearest', behavior: 'smooth' });
         }
         /* One of the plugin's windows is on top: its keys, even while the focus is still in here */
         function covered() { return document.querySelector('.jellyseerr-season-modal:not([aria-hidden="true"]), .je-more-info-modal.active'); }
+        /* In the field left and right move the cursor first, and then on to what is beside it */
+        function edge(k) { return input.selectionStart === input.selectionEnd && input.selectionEnd === (k === 'ArrowLeft' ? 0 : input.value.length); }
         function key(e) {
             if (covered()) return;
             var k = e.key, typing = e.target === input;
             var back = k === 'Escape' || k === 'GoBack' || k === 'BrowserBack' || e.keyCode === 461 || e.keyCode === 10009 || (k === 'Backspace' && !typing && isTv());
             e.stopPropagation();
             if (back) { e.preventDefault(); if (inside().shut) inside().shut(); else close(); return; }
-            if (/^Arrow(Up|Down)$/.test(k) || (/^Arrow(Left|Right)$/.test(k) && !typing)) { e.preventDefault(); move(k); }
+            if (/^Arrow(Up|Down)$/.test(k) || (/^Arrow(Left|Right)$/.test(k) && (!typing || edge(k)))) { e.preventDefault(); move(k); }
             else if (typing && k === 'Enter' && !e.isComposing) { e.preventDefault(); load(); if (root.classList.contains('layout-mobile')) input.blur(); }
             else if (k === 'Tab') {
                 var all = inside().querySelectorAll('button:not([hidden]), input'), first = all[0], last = all[all.length - 1];
@@ -634,6 +716,7 @@
             panel = null;
             round++;
             clearTimeout(timer);
+            clearInterval(ticking);
             if (stop) stop.abort();
             window.removeEventListener('popstate', step);
             window.removeEventListener('hashchange', gone);
