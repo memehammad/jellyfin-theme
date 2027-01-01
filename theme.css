@@ -4134,6 +4134,7 @@ html.jf-player .osdControls::before {
     width: 100%;
     height: 100%;
     opacity: .42;
+    animation: jf-appear .7s ease-out;
     transform: translate(-50%, -50%) scale(1.3, 1.1);
     filter: blur(46px) saturate(1.3);
     pointer-events: none;
@@ -4202,6 +4203,109 @@ html.jf-player .osdControls::before {
 @keyframes jf-skip-wave {
     from { opacity: 1; transform: scale(.1); }
     to { opacity: 0; transform: none; }
+}
+
+/* #####################################################################################################################
+   FROM PAGE TO PAGE  (moves.js)
+   ##################################################################################################################### */
+html[data-jf-move]::view-transition {
+    pointer-events: none;
+}
+
+html[data-jf-move]::view-transition-old(root),
+html[data-jf-move]::view-transition-new(root) {
+    animation-duration: .3s;
+    animation-timing-function: cubic-bezier(.3, 0, .2, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* A page that is opened comes up a little, one that is returned to is simply there again */
+    html[data-jf-move="on"] .page:not(.hide, #itemDetailPage) :is(.itemsContainer, .verticalSection, form, .readOnlyContent, .jf-search-start):not(.searchSuggestions, :is(.itemsContainer, .verticalSection, form, .readOnlyContent) *) {
+        animation: jf-come .5s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    /* (The plugin's banner fades in from nothing each time: the whole page does that now) */
+    html[data-jf-move] #slides-container .slide.active {
+        transition: none;
+    }
+}
+
+@keyframes jf-come {
+    from { translate: 0 18px; }
+}
+
+/* Into the player: the page goes dark and the film is there, instead of a black box that grows out of the middle */
+.videoPlayerContainer[style*="htmlvideoplayer-zoomin"] {
+    animation-name: jf-appear !important;
+    animation-duration: .32s !important;
+    animation-timing-function: ease-out !important;
+}
+
+:is(header.MuiAppBar-root:not(.videoOsd-appBar), .jf-dock-bar) {
+    transition-property: opacity, transform, translate, background-color, visibility;
+}
+
+html:has(.videoPlayerContainer-onTop) :is(header.MuiAppBar-root:not(.videoOsd-appBar), .jf-dock-bar) {
+    opacity: 0;
+    transition: opacity .25s;
+}
+
+html.jf-player #videoOsdPage :is(.videoOsdBottom, .osdHeader),
+html.jf-player .videoOsd-appBar {
+    animation: jf-appear .35s ease-out;
+}
+
+/* Jellyfin's plain list of suggestions: only if their posters do not come */
+#searchPage > .searchSuggestions {
+    animation: jf-appear .3s 1s backwards;
+}
+
+.jf-search-tiles > a {
+    animation: jf-appear .35s ease-out;
+}
+
+/* Typing: the suggestions fade while the results come. Outlines only when they take longer than a blink. */
+#searchPage .jf-search-start:not(:is(#searchPage:has(> .searchSuggestions:not([style*="none"])) *)) {
+    position: absolute;
+    top: var(--at, auto);
+    right: 0;
+    left: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s, display .18s allow-discrete;
+}
+
+#searchPage #smart-search-results > .verticalSection {
+    animation: jf-appear .3s ease-out;
+}
+
+.skeleton-card.skeleton-card,
+.skeleton-shimmer.skeleton-shimmer {
+    animation: jf-appear .3s .25s backwards;
+}
+
+/* Posters: the blurred colours and then the picture come up softly */
+.card .cardImageContainer canvas,
+.card .blurhash-canvas {
+    animation: jf-appear .3s ease-out;
+}
+
+/* (A light shade of the page instead of a dark grey box) */
+.card .cardScalable > .cardPadder:not([class*="defaultCardBackground"]) {
+    background-color: rgba(219, 226, 240, .06);
+}
+
+.card .lazy-image-fadein-fast {
+    animation-duration: .28s;
+}
+
+.card .cardImageContainer[data-jf-there] {
+    opacity: 1 !important;
+    animation: none !important;
+}
+
+.card .cardImageContainer[data-jf-there] ~ .blurhash-canvas {
+    display: none;
 }
 
 /* #####################################################################################################################
@@ -5264,16 +5368,39 @@ html:not(.layout-tv) #loginPage form {
 
 .jf-jump[open] {
     display: flex;
-    flex-direction: column;
-    animation: jf-jump .18s cubic-bezier(.2, .9, .3, 1);
-}
-
-@keyframes jf-jump {
-    from { opacity: 0; transform: translateY(-10px) scale(.98); }
 }
 
 .jf-jump::backdrop {
     background: rgba(0, 0, 0, .5);
+}
+
+/* It opens and closes the same way, and the page behind it darkens softly */
+.jf-jump,
+.jf-jump::backdrop {
+    opacity: 0;
+    transition: opacity .2s, transform .26s cubic-bezier(.2, .9, .3, 1), display .26s allow-discrete, overlay .26s allow-discrete;
+}
+
+.jf-jump {
+    flex-direction: column;
+    transform: translateY(-10px) scale(.97);
+}
+
+.jf-jump[open],
+.jf-jump[open]::backdrop {
+    opacity: 1;
+    transform: none;
+}
+
+@starting-style {
+    .jf-jump[open],
+    .jf-jump[open]::backdrop {
+        opacity: 0;
+    }
+
+    .jf-jump[open] {
+        transform: translateY(-10px) scale(.97);
+    }
 }
 
 .jf-jump input {
@@ -5646,10 +5773,8 @@ html:not(.layout-tv) #loginPage form {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .jf-jump[open] {
-        animation: none;
-    }
-
+    .jf-jump,
+    .jf-jump::backdrop,
     .jf-music-glow,
     .jf-search-tiles > a > i {
         transition: none;

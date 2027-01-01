@@ -19,6 +19,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `extras.js` | Colour choice, search page, quick jump, music colours, see below. Loaded by `glass/glass.js` |
 | `phone-bar.js` | The floating bar at the bottom of phones, see below. Loaded by `glass/glass.js` |
 | `player.js` | Video player: floating controls, title and logo, double tap to skip on touch screens, see below. Loaded by `glass/glass.js` |
+| `moves.js` | One page melts into the next instead of flashing empty, going back too. Loaded by `glass/glass.js` |
 | `glass/` | Glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:

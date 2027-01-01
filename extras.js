@@ -192,6 +192,11 @@
         var input = page('searchPage') && document.querySelector('#searchTextInput');
         if (input && input.value && e.target.closest && e.target.closest('#searchPage .card')) remember(input.value);
     }, true);
+    /* (Where the suggestions stood: there they fade while the results come, theme.css) */
+    document.addEventListener('input', function (e) {
+        var start = e.target.id === 'searchTextInput' && document.querySelector('.jf-search-start');
+        if (start && start.offsetHeight && getComputedStyle(start).position !== 'absolute') start.style.setProperty('--at', start.offsetTop - parseFloat(getComputedStyle(start).marginTop) + 'px');
+    }, true);
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && e.target.id === 'searchTextInput') remember(e.target.value);
     }, true);
@@ -294,7 +299,7 @@
             jump = null;
             clearTimeout(timer);
             if (box.open) box.close();
-            box.remove();
+            setTimeout(function () { box.remove(); }, 280);   // (it fades first)
         }
         input.addEventListener('input', function () {
             draw(true);
