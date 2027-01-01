@@ -4245,7 +4245,10 @@ html[data-jf-move]::view-transition-new(root) {
     transition-property: opacity, transform, translate, background-color, visibility;
 }
 
-html:has(.videoPlayerContainer-onTop) :is(header.MuiAppBar-root:not(.videoOsd-appBar), .jf-dock-bar) {
+/* (The player stands first in the body. No html:has() here or anywhere: with it the browser looks at the whole page anew
+   at every small change, and phones freeze.) */
+.videoPlayerContainer-onTop ~ .jf-dock-bar,
+.videoPlayerContainer-onTop ~ #reactRoot header.MuiAppBar-root:not(.videoOsd-appBar) {
     opacity: 0;
     transition: opacity .25s;
 }
@@ -4511,7 +4514,7 @@ html.jf-glass .jf-dock-resume {
 }
 
 /* (The outlines say it already) */
-body:has(> .jf-waiting) > .docspinner {
+html.jf-outlined .docspinner {
     display: none !important;
 }
 
@@ -8774,8 +8777,9 @@ html.jf-dock.jf-request-has {
     --dock-tabs: calc(var(--dock-w) - 2 * var(--dock-h) - 16px);
 }
 
-html.jf-dock.jf-request-has:not(.jf-dock-folded, .jf-dock-down, .jf-dock-music):has(.jf-request-first:not(.jf-off)):not(:has(.jf-sheet-open)) {
+html.jf-dock.jf-request-has:not(.jf-dock-folded, .jf-dock-down, .jf-dock-music) .jf-dock-bar:not(.jf-sheet-open):has(> .jf-request-first:not(.jf-off)) {
     --dock-tabs: calc(var(--dock-w) - var(--dock-h) - 8px);
+    --dock-tab: calc((var(--dock-tabs) - 8px) / 3);
 }
 
 .jf-request-nav.jf-dock {
@@ -9416,7 +9420,7 @@ html.jf-request-lock body {
 }
 
 /* Jellyfin Enhanced's messages come above it */
-html:not(.layout-tv):has(.jf-request-tray.jf-on) .jellyfin-enhanced-toast {
+html:not(.layout-tv) .jf-request-has-tray ~ .jellyfin-enhanced-toast {
     bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
