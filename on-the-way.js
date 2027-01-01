@@ -80,30 +80,34 @@
             return l || null;
         }, function () { return null; });
     }
-    /* Its poster from the library's own provider. Seerr's stands there until it has loaded */
+    /* Its poster from the library's own provider. It takes the place of Seerr's only while nobody is looking at that one */
     function dressUp(t) {
+        if (t.next) promote(t);
         if (t.faced || !quick) return;
         Object.defineProperty(t, 'faced', { value: true });     /* (for this visit: not kept) */
         lookOf(t.type, t.id, t.two).then(function (l) {
             if (!l || !l.Poster || l.Poster === t.face) return;
             var img = new Image();
             img.onload = function () {
-                var old = t.face || t.poster;
-                t.face = l.Poster;
+                t.next = l.Poster;
                 keep();
-                views.forEach(function (v) {
-                    if (v.key !== key(t)) return;
-                    if (v.poster) v.poster = t.face;
-                    if (!old) return;
-                    [].forEach.call(v.box ? v.box.querySelectorAll('img') : [], function (i) {
-                        i.src = t.face;
-                        if (i.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) i.animate([{ opacity: .2 }, {}], { duration: 450, easing: 'ease-out' });
-                    });
-                });
-                if (!old) draw();
+                promote(t);
             };
             img.src = l.Poster;
         });
+    }
+    function inSight(e) {
+        var r = e.getBoundingClientRect();
+        return r.width && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+    }
+    function promote(t) {
+        var covered = document.hidden || document.querySelector('.jf-request, .jf-page.active, .je-more-info-modal.active');
+        if (!covered && posterSrc(t) && views.some(function (v) { return v.poster && v.key === key(t) && v.into.isConnected && inSight(v.into); })) return;
+        t.face = t.next;
+        delete t.next;
+        keep();
+        /* (Not from within the drawing that asked for this) */
+        setTimeout(draw, 0);
     }
     function posterSrc(t) { return t.face || t.poster; }
     function isTheirs(id) { return !!second && !!id && second.Libraries.indexOf(id.replace(/-/g, '').toLowerCase()) >= 0; }
@@ -532,19 +536,21 @@
         img.src = src;
         return img;
     }
-    function art(t) {
+    /* src: the picture that it lies on, if there is one */
+    function art(t, src) {
+        src = src || posterSrc(t);
         var box = el('span', 'jf-way-art');
         box.setAttribute('aria-hidden', 'true');
         box.appendChild(el('span', 'material-icons ' + (t.type === 'tv' ? 'tv' : 'movie'))).setAttribute('aria-hidden', 'true');
         var level = null, hold = null;
-        if (posterSrc(t)) {
-            box.appendChild(picture(posterSrc(t), t)).className = 'jf-way-dim';
+        if (src) {
+            box.appendChild(picture(src, t)).className = 'jf-way-dim';
             level = box.appendChild(el('span', 'jf-way-level'));
             level.appendChild(el('span', 'jf-way-back'));
             hold = level.appendChild(el('span', 'jf-way-wave')).appendChild(el('span', 'jf-way-hold')).appendChild(el('span', 'jf-way-still'));
-            hold.appendChild(picture(posterSrc(t), t));
+            hold.appendChild(picture(src, t));
         }
-        if (posterSrc(t)) box.appendChild(el('span', 'jf-way-lens')).appendChild(el('span')).appendChild(picture(posterSrc(t), t));
+        if (src) box.appendChild(el('span', 'jf-way-lens')).appendChild(el('span')).appendChild(picture(src, t));
         box.appendChild(el('span', 'jf-way-light'));
         if (t.two) box.appendChild(el('span', 'jf-way-mark', second ? second.Mark : ''));
         var number = box.appendChild(el('span', 'jf-way-number')), digits = number.appendChild(el('b'));
@@ -582,7 +588,7 @@
         read();
         var t = titles[keyOf(type, id, two)];
         if (!t || views.some(function (v) { return v.into === box; })) return;
-        var v = art(t);
+        var v = art(t, box.jfFace);
         v.into = box;
         v.key = key(t);
         v.change = change;

@@ -7,7 +7,7 @@
     'use strict';
     if (window.__jfSearchMore) return;
     window.__jfSearchMore = true;
-    var MOST = 12, root = document.documentElement, box = null, shownFor = null, typed = '', since = 0, round = 0, stop = null, two = null, other = null, asked = '', cards = [];
+    var MOST = 12, root = document.documentElement, box = null, shownFor = null, typed = '', since = 0, round = 0, stop = null, two = null, other = null, asked = '', cards = [], posters = null;
 
     function user() { var a = window.ApiClient; return a && a.getCurrentUserId && a.getCurrentUserId(); }
     function el(tag, cls, text) {
@@ -42,6 +42,8 @@
         stop = null;
         shownFor = null;
         cards = [];
+        if (posters) posters.stop();
+        posters = null;
         if (box) box.remove();
         box = null;
     }
@@ -79,6 +81,8 @@
     }
     function draw(page, q, list, second) {
         cards = [];
+        if (posters) posters.stop();
+        posters = window.jfSeerr.posters();
         if (!box || box.parentNode !== page) { if (box) box.remove(); box = el('div', 'jf-more verticalSection'); page.appendChild(box); }
         box.textContent = '';
         box.hidden = !list.length && !other;
@@ -114,11 +118,8 @@
             c.box.style.setProperty('--n', i);
             cards.push(c);
             grid.appendChild(c.box);
+            posters.add(c);
         });
-        /* The library's own posters, a few at a time */
-        var line = cards.slice(), mine = round;
-        function next() { var c = mine === round && line.shift(); if (c) c.better().then(next, next); }
-        for (var i = 0; i < 4; i++) next();
         if (list.length > MOST && window.jfRequest) {
             var all = box.appendChild(el('button', 'jf-more-all', 'Show more'));
             all.type = 'button';

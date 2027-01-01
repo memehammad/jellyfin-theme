@@ -180,7 +180,9 @@ Without the add-on, or with an older one, the window and the page of a title run
 compare the two in one browser, enter `localStorage.jfSeerrOld = '1'` in its console, and `delete localStorage.jfSeerrOld` to go back.
 One thing only the old way does: Jellyfin Enhanced's "Spoiler Guard" switches itself on for requested shows.
 
-Seerr's posters show first. The one the library's own provider has (such as Better Posters) fades in over each as soon as it is there.
+A poster is chosen before it shows, and then stays: the one from the library's own provider (such as Better Posters), or Seerr's if
+that one takes longer than 1.2 seconds or does not exist. The popular ones are fetched beforehand while the home page is idle, every
+6 hours at most, so they are there when the window opens.
 
 Users have to exist in Seerr: "Auto import
 Jellyfin users to Seerr" in the plugin's Seerr settings does that by itself.

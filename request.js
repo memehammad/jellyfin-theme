@@ -271,26 +271,13 @@
 
         /* ----- cards ----- */
         function dress(card) { card.dress(); }
-        /* The library's own poster provider has the last word, as in the library later. It is slower than Seerr, so Seerr's
-           poster stands there first. Only for what is in sight, a few at a time */
-        var line = [], busy = 0, sight = window.IntersectionObserver ? new IntersectionObserver(function (seen) {
-            seen.forEach(function (e) { if (e.isIntersecting) { sight.unobserve(e.target); line.push(e.target.jfCard); } });
-            fetchPosters();
-        }, { root: box, rootMargin: '200px' }) : null;
-        function fetchPosters() {
-            while (busy < 6 && line.length) {
-                var card = line.shift();
-                if (card.at === round && panel === me) { busy++; card.better().then(next, next); }
-            }
-        }
-        function next() { busy--; fetchPosters(); }
+        var posters = window.jfSeerr.posters(box);
         function addCard(item) {
             var card = window.jfSeerr.card(item, two, ask, watch), box = card.box;
-            card.at = round;
-            if (S.ours && sight) { card.poster.jfCard = card; sight.observe(card.poster); }
             box.style.setProperty('--n', cards.length % 20);
             cards.push(card);
             grid.appendChild(box);
+            posters.add(card);
         }
         function ask(card) {
             window.jfSeerr.wish({ item: card.item, two: card.two, second: other && other.Name, box: box, busy: function (on) { card.item.asking = on; dress(card); } });
@@ -404,12 +391,15 @@
             var ready = /available/i.test(r.mediaStatus || '') && id && !declined;
             var row = grid.appendChild(el('button', 'jf-request-row'));
             var art = row.appendChild(el('span', 'jf-request-thumb'));
-            if (/^https:\/\/image\.tmdb\.org\//.test(r.posterUrl || '')) art.style.backgroundImage = 'url("' + encodeURI(r.posterUrl) + '")';
-            if (S.ours && window.jfOnTheWay) window.jfOnTheWay.look(r.type, r.tmdbId, r.two).then(function (l) {
-                if (!l || !l.Poster) return;
-                var img = new Image();
-                img.onload = function () { if (row.isConnected) art.style.backgroundImage = 'url("' + img.src + '")'; };
-                img.src = l.Poster + '?small=true';
+            var its = window.jfSeerr.pick(r.type, r.tmdbId, r.two, /^https:\/\/image\.tmdb\.org\//.test(r.posterUrl || '') ? encodeURI(r.posterUrl) : '');
+            its.hurry();
+            its.then(function (src) {
+                if (src) {
+                    art.jfFace = src;
+                    art.style.backgroundImage = 'url("' + src + '")';
+                }
+                /* (What fills up while it loads is this picture) */
+                if (window.jfOnTheWay && !ready && !declined) window.jfOnTheWay.attach(art, r.type, r.tmdbId, live, r.two);
             });
             var text = row.appendChild(el('span', 'jf-request-words'));
             text.appendChild(el('b', '', r.title || 'Unknown title'));
@@ -425,7 +415,7 @@
                 mark.textContent = way.state === 'loading' ? way.percent + '% · ' + way.text : way.text;
                 mark.classList.toggle('jf-ready', ready);
             }
-            if (window.jfOnTheWay && !ready && !declined) { window.jfOnTheWay.attach(art, r.type, r.tmdbId, live, r.two); live(); }
+            if (window.jfOnTheWay && !ready && !declined) live();
             row.addEventListener('click', function () {
                 if (ready) { watch(id); return; }
                 window.jfSeerr.open(r.type, r.tmdbId, null, r.two);
@@ -449,6 +439,7 @@
         function load() {
             clearTimeout(timer);
             round++;
+            posters.clear();
             page = 0;
             pages = 1;
             loading = false;
@@ -618,7 +609,7 @@
             clearTimeout(timer);
             clearInterval(ticking);
             if (stop) stop.abort();
-            if (sight) sight.disconnect();
+            posters.stop();
             window.removeEventListener('popstate', step);
             window.removeEventListener('hashchange', gone);
             document.removeEventListener('jellyseerr-media-requested', requested);
