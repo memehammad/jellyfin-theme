@@ -198,6 +198,9 @@ On a test server with two processor cores, a screen full of posters took 1.3 sec
 
 In the TV layout the search page stays Jellyfin's own, and there is no quick jump.
 
+When the home page is still empty after 15 seconds, it says so, gives the reason and offers to try again. On TVs it also shows
+the browser's version, because there is no console to look into.
+
 ## Changing colours
 
 The colours are at the top of the "ROOT VARIABLES" section in `theme.css`. When you change
