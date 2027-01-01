@@ -2,7 +2,8 @@
    PICKS: a few films for the week, on the home page above "Recently Added"
    Every Friday the add-on in quick-updates (from version 1.5.8) takes a list that somebody made by hand, and up to seven titles
    of it that are in the library, the same for everybody. This only shows them. The cards are made by one of Jellyfin's own rows,
-   so they look and work like all others. Without the add-on nothing shows. Looks are in theme.css, under the same name.
+   so they look and work like all others. The cross hides it until
+   the next ones come. Without the add-on nothing shows. Looks are in theme.css, under the same name.
    Loaded by glass/glass.js.
    ===================================================================================================================== */
 (function () {
@@ -12,8 +13,8 @@
 
     var LEAST = 3;                  // fewer are no choice
     var AGAIN = 10 * 60e3;          // the server is asked again after this, when the page is opened anew
-    var EN = { week: 'This week\u2019s picks', next: 'New picks on %s', by: 'A list by %s', from: 'A list from %s' };
-    var DE = { week: 'Tipps der Woche', next: 'Neue Tipps am %s', by: 'Liste von %s', from: 'Liste von %s' };
+    var EN = { week: 'This week\u2019s picks', next: 'New picks on %s', by: 'A list by %s', from: 'A list from %s', hide: 'Hide until %s', hid: 'Hidden until %s.', undo: 'Undo' };
+    var DE = { week: 'Tipps der Woche', next: 'Neue Tipps am %s', by: 'Liste von %s', from: 'Liste von %s', hide: 'Bis %s ausblenden', hid: 'Bis %s ausgeblendet.', undo: 'Rückgängig' };
 
     var root = document.documentElement;
     var whose = '', week = null, items = [], at = 0, asking = false, never = false, html = '', place = '';
@@ -76,6 +77,27 @@
         return c || (place && box.querySelector(':scope > .' + place));
     }
 
+    /* Closed: until the next ones come, for this person on this device. (The list may change before that, the day does not) */
+    function shut() { try { return !!week && localStorage.getItem('jfPicksHidden.' + whose) === week.Next; } catch (e) { return false; } }
+    function day() { return new Date(week.Next).toLocaleDateString(lang(), { weekday: 'long' }); }
+    function close(s) {
+        try { localStorage.setItem('jfPicksHidden.' + whose, week.Next); } catch (e) { return; }
+        /* A line in its place for as long as the page is open, for a slip of the finger */
+        var note = el('div', 'jf-picks jf-picks-hid'), undo = el('button', 'jf-picks-undo', t('undo'));
+        note.setAttribute('role', 'status');
+        undo.type = 'button';
+        undo.addEventListener('click', function () {
+            localStorage.removeItem('jfPicksHidden.' + whose);
+            var back = build();
+            note.replaceWith(back);
+            back.querySelector('.jf-picks-shut').focus({ preventScroll: true });
+        });
+        note.appendChild(el('span', '', t('hid', day())));
+        note.appendChild(undo);
+        s.replaceWith(note);
+        undo.focus({ preventScroll: true });
+    }
+
     function build() {
         var de = lang() === 'de', name = de && week.NameDe || week.Name;
         var s = el('section', 'jf-picks'), head = el('div', 'jf-picks-head'), list, color = tint(items[0]), next = new Date(week.Next);
@@ -87,12 +109,28 @@
         head.appendChild(el('p', 'jf-picks-week', t('week')));
         head.appendChild(el('h2', name.length > 26 ? 'jf-long' : '', name));
         if (week.From || week.By) head.appendChild(el('p', 'jf-picks-line jf-picks-by', t(week.From ? 'from' : 'by', week.From || week.By)));
-        if (next > Date.now()) head.appendChild(el('p', 'jf-picks-next', t('next', next.toLocaleDateString(lang(), { weekday: 'long' }))));
+        if (next > Date.now()) head.appendChild(el('p', 'jf-picks-next', t('next', day())));
         list = el('div', 'jf-picks-list');
         list.innerHTML = '<div is="emby-scroller" class="emby-scroller" data-centerfocus="true"><div is="emby-itemscontainer" class="itemsContainer scrollSlider focuscontainer-x"></div></div>';
         var inner = s.appendChild(el('div', 'jf-picks-in'));
         inner.appendChild(head);
         inner.appendChild(list);
+        if (next > Date.now()) {
+            var x = el('button', 'jf-picks-shut'), sign = x.appendChild(el('span', 'material-icons close'));
+            x.type = 'button';
+            x.title = t('hide', day());
+            x.setAttribute('aria-label', x.title);
+            sign.setAttribute('aria-hidden', 'true');
+            x.addEventListener('click', function () { close(s); });
+            inner.appendChild(x);
+            /* A remote control finds it on the way up: on its own Jellyfin jumps past it, to the row above */
+            s.addEventListener('keydown', function (e) {
+                if (e.key !== 'ArrowUp' || !root.classList.contains('layout-tv') || !e.target.closest('.card')) return;
+                e.preventDefault();
+                e.stopPropagation();
+                x.focus({ preventScroll: true });
+            });
+        }
         fill(s);
         return s;
     }
@@ -110,8 +148,8 @@
 
     function show() {
         var box = rows(), old = document.querySelector('.jf-picks');
-        if (old && (!box || !box.contains(old) || !items.length)) { old.remove(); old = null; }
-        if (!box || !items.length) return;
+        if (old && (!box || !box.contains(old) || !items.length || (shut() && !old.matches('.jf-picks-hid')))) { old.remove(); old = null; }
+        if (!box || !items.length || shut()) return;
         var m = !html && maker(box);
         if (m) html = m.getItemsHtml(items);
         if (!html || (old && old.jfHtml === html)) return;

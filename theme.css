@@ -13262,7 +13262,7 @@ dialog.jf-report.jf-on::backdrop {
     gap: 28px;
     align-items: center;
     position: relative;
-    padding: 26px 26px 14px 30px;
+    padding: 46px 26px 14px 30px;
     border-radius: 24px;
     overflow: hidden;
     background:
@@ -13356,6 +13356,55 @@ html:not(.layout-mobile, .layout-tv) .jf-picks-list {
     width: calc(100% / 7);
 }
 
+/* Closes it until next week */
+.jf-picks-in > .jf-picks-shut {
+    position: absolute;
+    top: 5px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: rgb(var(--text));
+    font-size: 20px;
+    opacity: .75;
+    cursor: pointer;
+}
+
+.jf-picks-in > .jf-picks-shut:is(:hover, :focus-visible) {
+    background: rgba(255, 255, 255, .14);
+    opacity: 1;
+}
+
+.jf-picks-hid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
+    font-size: 15px;
+    color: rgb(var(--text));
+}
+
+.jf-picks-undo {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, .1);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.jf-picks-undo:is(:hover, :focus-visible) {
+    background: rgba(255, 255, 255, .2);
+}
+
 /* Not wide enough for seven beside the text: the text stands above, and they scroll */
 @media (max-width: 1180px) {
     .jf-picks-list .card.card {
@@ -13379,7 +13428,7 @@ html:not(.layout-mobile, .layout-tv) .jf-picks-list {
     }
 
     .jf-picks-head {
-        padding: 0 18px 14px;
+        padding: 0 54px 14px 18px;
     }
 
     .jf-picks-head h2 {
@@ -13415,6 +13464,24 @@ html:not(.layout-mobile, .layout-tv) .jf-picks-list {
 .layout-tv .jf-picks-in {
     display: block;
     padding: 1.6vw 0 .6vw;
+}
+
+.layout-tv .jf-picks-in > .jf-picks-shut {
+    top: 1vw;
+    right: 1.2vw;
+    width: 3vw;
+    height: 3vw;
+    font-size: 1.7vw;
+}
+
+.layout-tv .jf-picks-hid {
+    font-size: 1.35vw;
+}
+
+.layout-tv :is(.jf-picks-shut, .jf-picks-undo):focus {
+    background: #fff;
+    color: #111;
+    opacity: 1;
 }
 
 .layout-tv .jf-picks-head {

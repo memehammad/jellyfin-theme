@@ -322,6 +322,7 @@ Every Friday at 5 in the morning, the home page gets up to seven titles from ano
 - Films rated under 6.5 are left out, even if they are on a list. Your own list is taken as it is.
 - It needs a free API key: sign in at MDBList, copy the key from your preferences into Dashboard > Backstage, and save. The first list comes at once.
 - A list that you bring into your MDBList account from elsewhere, such as Letterboxd, comes first. A free account holds one.
+- The cross in its corner hides the row until the next Friday, for that person on that device.
 - Everybody gets the same titles, all from your library, except what they may not see. Anime libraries and the second language's are left out.
 - "Add missing films before they are shown" is off at first. With it, next week's list is chosen on Wednesday, and those of its seven films that
   you don't have are requested in Seerr under its owner's name. They get Radarr's tag for streams ("stream", or what you enter) and none for
