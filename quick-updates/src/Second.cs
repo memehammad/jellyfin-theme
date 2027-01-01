@@ -49,6 +49,21 @@ public sealed class Settings : BasePluginConfiguration
 
     /// <summary>Whether people who were invited may invite too.</summary>
     public bool InvitedInvite { get; set; }
+
+    /// <summary>Whether the home page has a few titles for the week.</summary>
+    public bool Picks { get; set; } = true;
+
+    /// <summary>The key of an MDBList account, where the lists for it come from.</summary>
+    public string ListsKey { get; set; } = string.Empty;
+
+    /// <summary>Whether films that next week's list lacks are requested for it.</summary>
+    public bool PicksAdd { get; set; }
+
+    /// <summary>The tag in Radarr that makes a film a stream. Those films get it, and none for downloads.</summary>
+    public string StreamTag { get; set; } = "stream";
+
+    /// <summary>The lists that are never to come, one id per line.</summary>
+    public string ListsNot { get; set; } = string.Empty;
 }
 
 /// <summary>Calls to the second Seerr. The key stays here; Seerr itself decides what the person who asks may do.</summary>

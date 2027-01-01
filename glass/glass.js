@@ -21,6 +21,7 @@
         'search-more.js',     // the search page also finds what can be asked for
         'report.js',          // "Something's wrong" on the pages of films and episodes
         'invite.js',          // "Invite a friend"
+        'picks.js',           // a few films for the week, on the home page
         'extras.js',          // colour, search page, quick jump and more
         'phone-bar.js',       // the floating bar at the bottom of phones
         'player.js',          // the video player

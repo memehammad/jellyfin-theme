@@ -2,18 +2,18 @@
   {
     "guid": "5f0c1f39-0f5b-4b9e-9a5e-3a4d6c0b7e21",
     "name": "Backstage",
-    "description": "The theme\u2019s helper on the server. Requested films and shows appear within seconds, broken videos get replaced, and people can invite friends. Uses the Sonarr, Radarr and Seerr entered in Jellyfin Enhanced. Was called Quick Updates.",
-    "overview": "The theme\u2019s helper on the server. Requested films and shows appear within seconds, broken videos get replaced, and people can invite friends. Uses the Sonarr, Radarr and Seerr entered in Jellyfin Enhanced. Was called Quick Updates.",
+    "description": "The theme\u2019s helper on the server. Requested films and shows appear within seconds, broken videos get replaced, people can invite friends, and the home page gets new picks every week. Uses the Sonarr, Radarr and Seerr entered in Jellyfin Enhanced. Was called Quick Updates.",
+    "overview": "The theme\u2019s helper on the server. Requested films and shows appear within seconds, broken videos get replaced, people can invite friends, and the home page gets new picks every week. Uses the Sonarr, Radarr and Seerr entered in Jellyfin Enhanced. Was called Quick Updates.",
     "owner": "memehammad",
     "category": "General",
     "versions": [
       {
-        "version": "1.5.7.0",
+        "version": "1.5.8.0",
         "changelog": "",
         "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://memehammad.github.io/jellyfin-theme/quick-updates/quick-updates_1.5.7.0.zip",
-        "checksum": "df4313ea132d8bc4138dd78dd0188bec",
-        "timestamp": "2027-01-01T16:57:50Z"
+        "sourceUrl": "https://memehammad.github.io/jellyfin-theme/quick-updates/quick-updates_1.5.8.0.zip",
+        "checksum": "f260c23baf2da0f4b4f7167321d8bcf8",
+        "timestamp": "2027-01-01T18:25:18Z"
       }
     ]
   }

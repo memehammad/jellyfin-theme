@@ -174,6 +174,17 @@ public sealed class Line(Func<(string Url, string Key)> at, string name, ILogger
         if (Numbers(best["tags"]) is { Count: > 0 } tags) body["tags"] = new JsonArray(tags.Select(t => (JsonNode?)t).ToArray());
     }
 
+    /// <summary>The tags of the usual Radarr, and those that it gives every film. Null: no answer, or no such Radarr.</summary>
+    internal async Task<(int Server, List<(int Id, string Name)> Tags, HashSet<int> Usual)?> TagsAsync(CancellationToken ct)
+    {
+        var (_, list) = await SendAsync(HttpMethod.Get, "service/radarr", null, null, ct).ConfigureAwait(false);
+        if ((list as JsonArray)?.FirstOrDefault(s => Yes(s?["isDefault"]) && !Yes(s?["is4k"])) is not { } server) return null;
+        var id = Second.Number(server["id"]);
+        var (status, all) = await SendAsync(HttpMethod.Get, $"service/radarr/{id}", null, null, ct).ConfigureAwait(false);
+        if (status != 200 || all?["tags"] is not JsonArray tags) return null;
+        return (id, tags.Select(t => (Second.Number(t?["id"]), Second.Text(t?["label"]))).ToList(), Numbers(server["activeTags"]));
+    }
+
     internal static bool Yes(JsonNode? node) => node is JsonValue v && v.TryGetValue<bool>(out var b) && b;
 
     private static HashSet<int> Ids(JsonNode? list) => (list as JsonArray)?.Select(x => Second.Number(x?["id"])).ToHashSet() ?? [];

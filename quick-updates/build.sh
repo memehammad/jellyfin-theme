@@ -10,7 +10,7 @@ import datetime, hashlib, json, sys, zipfile
 v, out = sys.argv[1:]
 name = f'quick-updates_{v}.zip'
 with zipfile.ZipFile(name, 'w', zipfile.ZIP_DEFLATED) as z: z.write(out + '/QuickUpdates.dll', 'QuickUpdates.dll')
-text = 'The theme\u2019s helper on the server. Requested films and shows appear within seconds, broken videos get replaced, and people can invite friends. Uses the Sonarr, Radarr and Seerr entered in Jellyfin Enhanced. Was called Quick Updates.'
+text = 'The theme\u2019s helper on the server. Requested films and shows appear within seconds, broken videos get replaced, people can invite friends, and the home page gets new picks every week. Uses the Sonarr, Radarr and Seerr entered in Jellyfin Enhanced. Was called Quick Updates.'
 json.dump([{'guid': '5f0c1f39-0f5b-4b9e-9a5e-3a4d6c0b7e21', 'name': 'Backstage', 'description': text, 'overview': text, 'owner': 'memehammad', 'category': 'General',
   'versions': [{'version': v, 'changelog': '', 'targetAbi': '12.0.0.0', 'sourceUrl': 'https://memehammad.github.io/jellyfin-theme/quick-updates/' + name,
     'checksum': hashlib.md5(open(name, 'rb').read()).hexdigest(), 'timestamp': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}]}], open('manifest.json', 'w'), indent=2)
