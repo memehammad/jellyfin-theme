@@ -27,7 +27,7 @@
     ];
     if (Date.now() > UNTIL) return;
 
-    var HOLD = 2000;            // for this long it can't be clicked away, so that it gets read
+    var HOLD = 5000;            // for this long it can't be clicked away, so that it gets read
     var still = window.matchMedia('(prefers-reduced-motion: reduce)'), since = 0, open = false;
     function see(what) { return !!document.querySelector(what); }
     function user() { var a = window.ApiClient; return a && a.getCurrentUserId && a.getCurrentUserId(); }
@@ -46,6 +46,17 @@
         } catch (e) { return !now; }
     }
     function fresh(u) { try { return !!localStorage.getItem('jfGuide.' + u); } catch (e) { return false; } }
+
+    /* Once for each person, on whichever device comes first: Jellyfin keeps it with the account. (If that fails, once in each browser) */
+    function once(u) {
+        var a = window.ApiClient, where = ['jellyfin-theme-news', u, 'jellyfin-theme'];
+        return a.getDisplayPreferences(where[0], where[1], where[2]).then(function (p) {
+            var kept = p.CustomPrefs = p.CustomPrefs || {};
+            if (kept.news === ID) return false;
+            kept.news = ID;
+            return a.updateDisplayPreferences(where[0], p, where[1], where[2]).then(function () { return true; }, function () { return true; });
+        }, function () { return true; });
+    }
 
     function home() {
         return !document.hidden && /^#\/home(?!.*tab=[1-9])/.test(location.hash) && see('.page:not(.hide) .homeSectionsContainer .card')
@@ -116,6 +127,9 @@
         var list = NEWS.filter(function (n) { return n.when(); });
         since = 0;
         if (!list.length || !told(u, true)) { clearInterval(clock); return; }
-        window.ApiClient.getCurrentUser().then(function (who) { if (u === user() && !open) show(list, who.Name); });
+        once(u).then(function (first) {
+            if (!first) return;
+            return window.ApiClient.getCurrentUser().then(function (who) { if (u === user() && !open && home()) show(list, who.Name); });
+        });
     }, 500);
 }());
