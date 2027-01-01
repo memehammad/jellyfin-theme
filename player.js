@@ -4,7 +4,7 @@
    On phones held upright the empty space around the picture takes on its light.
    Tapping twice on the left or right of the picture skips back or ahead, every further tap skips again. It presses
    Jellyfin's own buttons, so the lengths set in the playback settings count. Twice in the middle is still full screen.
-   Loaded by glass/glass.js. Works without the glass.
+   Loaded by glass/glass.js.
    ===================================================================================================================== */
 (function () {
     'use strict';

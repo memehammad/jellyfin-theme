@@ -4459,11 +4459,6 @@ html:not(.jf-dock-folded) .jf-nowhere .jf-dock-tab.jf-on {
     background: rgb(52, 52, 72);
 }
 
-html.jf-glass .jf-dock-resume {
-    -webkit-backdrop-filter: blur(16px) saturate(1.6);
-    backdrop-filter: blur(16px) saturate(1.6);
-}
-
 /* #####################################################################################################################
    WAITING: outlines of posters while a library loads  (extras.js)
    ##################################################################################################################### */
@@ -6372,17 +6367,6 @@ html.jf-dock-music {
     --dock-room: calc(2 * var(--dock-h) + var(--dock-bottom) + 44px);
 }
 
-/* With the glass switched on: frosted, with a lit edge */
-html.jf-glass.jf-dock {
-    --dock-ground: rgba(24, 24, 37, .5);
-}
-
-html.jf-glass.jf-dock :is(.jf-dock-tabs, .jf-dock-search, .jf-request-nav, .appfooter > .nowPlayingBar) {
-    -webkit-backdrop-filter: blur(16px) saturate(1.6) !important;
-    backdrop-filter: blur(16px) saturate(1.6) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .12), 0 6px 24px rgba(0, 0, 0, .35) !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
     .jf-dock-bar,
     .jf-dock-bar *,
@@ -7024,8 +7008,7 @@ html.jf-title:not(.layout-mobile) .backdropImage::after {
 }
 
 /* (Two veils in the page's colour. A mask would do the same, but costs a layer of its own while the picture fades.
-   They are an element of their own, from title-page.js, because the liquid glass does not see a ::before or ::after
-   and would mirror the bare picture.) */
+   They are an element of their own, from title-page.js.) */
 .jf-veil {
     display: none;
 }
@@ -8061,7 +8044,7 @@ html.jf-title[data-jf-picture="portrait"].layout-mobile #itemDetailPage .itemBac
     color: inherit;
 }
 
-.layout-tv #itemDetailPage .mainDetailButtons > .detailButton:not(.jf-glass-round, .jf-glass-main):focus {
+.layout-tv #itemDetailPage .mainDetailButtons > .detailButton.detailButton:focus {
     background-color: rgb(var(--accent)) !important;
     box-shadow: 0 0 0 .18em rgb(var(--jf-ground)), 0 0 0 .38em rgb(var(--accent));
 }

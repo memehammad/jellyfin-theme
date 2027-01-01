@@ -4,7 +4,7 @@
    that blur in again, although nothing changed. This keeps how the rows looked and puts them back at once. Jellyfin's
    own answer replaces them as soon as it is there, so what was watched meanwhile is right a moment later.
    Posters that were already on the screen once are put in place without the blur, on every page.
-   Kept in memory only, for this tab and this person. Loaded by glass/glass.js. Works without the glass.
+   Kept in memory only, for this tab and this person. Loaded by glass/glass.js.
    ===================================================================================================================== */
 (function () {
     'use strict';

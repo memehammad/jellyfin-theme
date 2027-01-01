@@ -5,7 +5,7 @@
    Libraries opens a small sheet above the bar. It is filled from Jellyfin's own menu, which stays closed: the libraries, and
    behind "More" what plugins added. It is built ahead of time, so opening it only moves something that is already there.
    The bar at the top keeps the plugins' buttons, cast and the profile.
-   Loaded by glass/glass.js. Works without the glass. Without this script phones have Jellyfin's bar.
+   Loaded by glass/glass.js. Without this script phones have Jellyfin's bar.
    ===================================================================================================================== */
 (function () {
     'use strict';

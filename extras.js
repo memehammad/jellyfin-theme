@@ -11,7 +11,7 @@
    9. Outlines of posters while a library loads
    10. Home page: says so when the library does not answer, and why, instead of staying empty
    11. TV apps: keep the TV layout when a plugin saves another one
-   Loaded by glass/glass.js. Works without the glass.
+   Loaded by glass/glass.js.
    ===================================================================================================================== */
 (function () {
     'use strict';
