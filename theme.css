@@ -4861,6 +4861,69 @@ header .MuiTypography-h2,
 }
 
 /* #####################################################################################################################
+   SMALL REPAIRS, THIRD ROUND  (plugins' parts that did not fit in)
+   ##################################################################################################################### */
+/* The banner had two more fonts, and dots in a colour of its own */
+.slide :is(.misc-info, .star-rating-container, .date, .age-rating, .runTime, .genre, .play-button, .play-text) {
+    font-family: inherit !important;
+}
+
+.slide .play-text {
+    font-weight: 600;
+}
+
+.slide .separator-icon {
+    color: rgba(var(--text), .55) !important;
+}
+
+/* The Seerr button in the search field: in the middle, and off the rim */
+#searchPage #jellyseerr-search-icon {
+    top: 0 !important;
+    right: 16px !important;
+    bottom: 0;
+    width: 24px !important;
+    height: 24px !important;
+    margin: auto 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+}
+
+/* A person's films on phones: three in a row, as in a library */
+@media (max-width: 599px) {
+    .layout-mobile #itemDetailPage#itemDetailPage .itemsContainer.vertical-wrap {
+        --poster: calc(100% / 3);
+        padding-right: 0;
+    }
+
+    /* (Holding a poster opens the same menu) */
+    .layout-mobile #itemDetailPage .itemsContainer.vertical-wrap .cardOverlayButton-br.cardOverlayButton-br {
+        display: none;
+    }
+}
+
+/* Nobody rated it yet: says what the button does, instead of a dash */
+.cr-detail-rate-btn > .crb-null {
+    font-size: 0;
+}
+
+.cr-detail-rate-btn > .crb-null::after {
+    content: "Rate";
+    font-size: .8rem;
+}
+
+html:lang(de) .cr-detail-rate-btn > .crb-null::after {
+    content: "Bewerten";
+}
+
+/* No picture yet: as in the top bar, not a large white figure */
+#userProfilePage #image[style*="avatar.png"],
+.page .imagePlaceHolder > #image[style*="avatar.png"] {
+    background-color: rgb(var(--accent));
+    background-position: center 62% !important;
+    background-size: 62% !important;
+}
+
+/* #####################################################################################################################
    ACCENT COLOURS  (requires extras.js, which sets data-jf-accent from the colour chosen in the settings)
    Everything else follows from --accent, see ROOT VARIABLES.
    ##################################################################################################################### */
