@@ -10304,7 +10304,7 @@ button.card.jf-way {
     animation-play-state: paused;
 }
 
-.jf-way-art:is([data-state="requested"], [data-state="waiting"], [data-state="searching"]) .jf-way-level {
+.jf-way-art:is([data-state="requested"], [data-state="waiting"], [data-state="searching"], [data-state="none"]) .jf-way-level {
     visibility: hidden;
 }
 

@@ -131,7 +131,11 @@
     }
     /* Approved, and nothing is coming yet: Sonarr or Radarr is looking for a copy. Not claimed while they do not answer */
     function seeking(t) { return t.state === 'requested' && heard; }
-    function stage(t) { return seeking(t) ? 'searching' : t.state; }
+    /* The search is long over by then. A later release is taken all the same: Sonarr and Radarr watch for new ones */
+    function none(t) { return seeking(t) && Date.now() - Math.max(t.at || 0, t.look || 0) > 5 * 60e3; }
+    function stage(t) { return none(t) ? 'none' : seeking(t) ? 'searching' : t.state; }
+    /* In cinemas for less than four months, and no word of a release for the home */
+    function cinema(type, out, home) { var at = Date.parse(out); return type === 'movie' && at > Date.now() - 120 * DAY && at <= Date.now() && !(Date.parse(home) < Date.now()); }
     function words(t) {
         if (t.state === 'ready') return 'Ready to watch';
         if (t.state === 'waiting') return 'Waiting for approval';
@@ -139,7 +143,8 @@
         if (t.state === 'stuck') return 'Held up';
         if (t.state === 'queued') return 'In the queue';
         if (t.state === 'paused') return 'Paused';
-        if (seeking(t)) return Date.now() - t.at < 10 * 60e3 ? 'Searching' : 'Still looking';
+        if (none(t)) return t.had ? 'More to come' : 'Not found yet';
+        if (seeking(t)) return 'Searching';
         if (t.state !== 'loading' || !t.queue) return 'Requested';
         return !rest(t) ? 'Downloading' : /^under/.test(rest(t)) ? 'Under a minute' : 'Ready in ' + rest(t);
     }
@@ -231,7 +236,7 @@
                 if (partly || t.state === 'waiting' || t.state === 'requested') return;
                 /* It has left the queue: being put into the library, most likely. If it does not get there, it was taken out */
                 t.gone = t.gone || Date.now();
-                if (Date.now() - t.gone > 15 * 60e3) { t.state = 'requested'; t.seen = {}; delete t.gone; } else t.state = 'landing';
+                if (Date.now() - t.gone > 15 * 60e3) { t.state = 'requested'; t.look = Date.now(); t.seen = {}; delete t.gone; } else t.state = 'landing';
                 t.queue = null;
                 /* If it comes back, it is another copy, from the start */
                 delete t.held;
@@ -410,7 +415,8 @@
                 if (/^https:\/\/image\.tmdb\.org\/[\w./-]+$/.test(q.posterUrl || '')) t.poster = sameFile(t.poster, q.posterUrl) ? t.poster : q.posterUrl;
                 if (s === 'available') arrive(t, q.jellyfinMediaId);
                 else {
-                    if (q.requestStatus === 1) t.state = 'waiting'; else if (t.state === 'waiting') t.state = 'requested';
+                    if (q.requestStatus === 1) t.state = 'waiting'; else if (t.state === 'waiting') { t.state = 'requested'; t.look = Date.now(); }
+                    if (q.theatricalReleaseDate || q.digitalReleaseDate) t.cinema = cinema(q.type, q.theatricalReleaseDate, q.digitalReleaseDate);
                     /* Asked for long ago and still not found: only shows once it is in the queue */
                     t.quiet = !young;
                 }
@@ -671,7 +677,7 @@
                     chip.appendChild(el('span', 'material-icons')).setAttribute('aria-hidden', 'true');
                     chip.appendChild(el('span'));
                 }
-                chip.firstChild.className = 'material-icons ' + (seeking(t) ? 'search' : t.state === 'loading' ? 'arrow_downward' : 'schedule');
+                chip.firstChild.className = 'material-icons ' + (stage(t) === 'searching' ? 'search' : t.state === 'loading' ? 'arrow_downward' : 'schedule');
                 if (chip.lastChild.textContent !== text) chip.lastChild.textContent = text;
             });
         });
@@ -750,7 +756,7 @@
         var head = t.state === 'loading' ? 'Downloading ' + Math.floor(v.at) + '%' : HEADS[t.state] || '';
         var note = t.state === 'loading' ? [rest(t) && rest(t) + ' left', count(t)].filter(Boolean).join(' · ') : NOTES[t.state] || '';
         if (t.state === 'ready') return;
-        if (seeking(t)) { head = words(t); note = head === 'Searching' ? 'Looking for a copy' : 'Nothing found yet'; }
+        if (seeking(t)) { head = words(t); note = !none(t) ? 'Looking for a copy' : t.cinema && !t.had ? 'May only be in cinemas so far' : 'Will arrive by itself'; }
         if (v.head.textContent !== head) v.head.textContent = head;
         if (v.note.textContent !== note) v.note.textContent = note;
     }
@@ -854,6 +860,7 @@
         delete t.met;
         delete t.held;
         t.name = item.title || item.name || t.name;
+        t.cinema = cinema(type, out);
         if (/^\/[\w.-]+$/.test(item.posterPath || '')) t.poster = 'https://image.tmdb.org/t/p/w342' + item.posterPath;
         if (!t.queue) t.state = status === 2 ? 'waiting' : 'requested';
         delete t.quiet;

@@ -55,7 +55,7 @@
         if (item.asking) return { icon: 'refresh', text: 'Requesting', busy: true };
         /* On its way: live, from Sonarr and Radarr */
         if (way && way.state === 'ready' && way.id) return { act: 'watch', id: way.id, icon: 'play_arrow', text: 'Watch', has: true };
-        if (way && /^(searching|loading|landing|queued|paused|stuck)$/.test(way.state)) return { icon: { searching: 'search', loading: 'arrow_downward', landing: 'check', paused: 'pause', stuck: 'error_outline' }[way.state] || 'schedule', text: way.text };
+        if (way && (/^(searching|loading|landing|queued|paused|stuck)$/.test(way.state) || (way.state === 'none' && status !== 4))) return { icon: { searching: 'search', loading: 'arrow_downward', landing: 'check', paused: 'pause', stuck: 'error_outline' }[way.state] || 'schedule', text: way.text };
         if (status === 5 && id) return { act: 'watch', id: id, icon: 'play_arrow', text: 'Watch', has: true };
         if (status === 5 && info.jellyfinMediaIdHidden) return { icon: 'check', text: 'Available', has: true };
         if (status === 4) return show && may ? { act: 'ask', id: id, icon: 'add', text: 'More seasons' } : { id: id, act: id && 'watch', icon: 'play_arrow', text: id ? 'Watch' : 'Partly here' };
@@ -510,7 +510,7 @@
             function of(state) { return in_.filter(function (x) { return now(x).state === state; }); }
             if (sent.length === 1) {
                 a = last.name;
-                b = !s ? 'Not out yet. You find it under My requests' : s.state === 'waiting' ? s.text : s.state === 'ready' ? 'Ready to watch in ' + last.home
+                b = !s ? 'Not out yet. You find it under My requests' : s.state === 'waiting' ? s.text : s.state === 'ready' ? 'Ready to watch in ' + last.home : s.state === 'none' ? 'Not found yet, will come later'
                     : 'Now in ' + last.home + ' \u00b7 ' + (s.state === 'loading' ? s.percent + '%' : s.text);
             } else {
                 var loading = of('loading'), ready = of('ready'), waiting = of('waiting');
@@ -560,7 +560,7 @@
             /* While it downloads: how far it is, and a small poster that fills up */
             function live() {
                 var way = window.jfOnTheWay.get(r.type, r.tmdbId, r.two);
-                if (!way || !/^(searching|loading|landing|queued|paused|stuck|ready)$/.test(way.state)) return;
+                if (!way || !/^(searching|none|loading|landing|queued|paused|stuck|ready)$/.test(way.state)) return;
                 ready = way.state === 'ready' && !!way.id;
                 if (ready) id = way.id;
                 mark.textContent = way.state === 'loading' ? way.percent + '% · ' + way.text : way.text;
