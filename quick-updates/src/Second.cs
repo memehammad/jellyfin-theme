@@ -108,7 +108,7 @@ public sealed class Second(ILibraryManager library, ILogger<Second> logger) : ID
         }
         catch (Exception e) when (e is HttpRequestException or JsonException || (e is TaskCanceledException && !ct.IsCancellationRequested))
         {
-            logger.LogWarning("Quick Updates: the second Seerr did not answer as expected: {Reason}", e.Message);
+            logger.LogWarning("Backstage: the second Seerr did not answer as expected: {Reason}", e.Message);
             return (502, null);
         }
     }

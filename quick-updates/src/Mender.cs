@@ -104,7 +104,7 @@ public sealed class Mender(Watcher watcher, Library files, Reports reports, ILib
             }
             catch (Exception e) when (e is HttpRequestException or JsonException or InvalidOperationException || (e is TaskCanceledException && !ct.IsCancellationRequested))
             {
-                logger.LogWarning("Quick Updates: {Kind} {Name} could not say whether {Path} is its own: {Reason}", service.Kind, service.Name, item.Path, e.Message);
+                logger.LogWarning("Backstage: {Kind} {Name} could not say whether {Path} is its own: {Reason}", service.Kind, service.Name, item.Path, e.Message);
             }
         }
 
@@ -205,13 +205,13 @@ public sealed class Mender(Watcher watcher, Library files, Reports reports, ILib
         }
         catch (Exception e) when (e is HttpRequestException or JsonException or InvalidOperationException or KeyNotFoundException || (e is TaskCanceledException && !ct.IsCancellationRequested))
         {
-            logger.LogWarning("Quick Updates: another version of {Title} has to wait: {Reason}", report.Title, e.Message);
+            logger.LogWarning("Backstage: another version of {Title} has to wait: {Reason}", report.Title, e.Message);
             if (DateTime.UtcNow - swap.Step > TimeSpan.FromMinutes(15)) swap.State = "stuck";
             else await Task.Delay(TimeSpan.FromSeconds(20), ct).ConfigureAwait(false);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            logger.LogError(e, "Quick Updates: another version of {Title} failed", report.Title);
+            logger.LogError(e, "Backstage: another version of {Title} failed", report.Title);
             swap.State = "stuck";
         }
 
@@ -240,14 +240,14 @@ public sealed class Mender(Watcher watcher, Library files, Reports reports, ILib
             return (Release: r, To: to, Easy: to > rank || (to == rank && points >= score), Same: to == rank);
         }).OrderByDescending(r => r.Easy).ThenByDescending(r => r.Same).ThenByDescending(r => r.Easy ? 0 : r.To).ThenBy(r => Watcher.Number(r.Release, "releaseWeight") ?? int.MaxValue).ToArray();
 
-        logger.LogInformation("Quick Updates: {Count} of {All} releases would do instead of {Name}", good.Length, list.GetArrayLength(), Watcher.Text(file, "relativePath"));
+        logger.LogInformation("Backstage: {Count} of {All} releases would do instead of {Name}", good.Length, list.GetArrayLength(), Watcher.Text(file, "relativePath"));
         swap.Step = DateTime.UtcNow;
         if (good.Length == 0) { swap.State = "none"; return; }
         var pick = good[0].Release;
         swap.Title = Watcher.Text(pick, "title");
         swap.Tried.Add(swap.Title);
         await watcher.SendAsync(service, HttpMethod.Post, "release", new { guid = Watcher.Text(pick, "guid"), indexerId = Watcher.Number(pick, "indexerId") }, ct, slow: true).ConfigureAwait(false);
-        logger.LogInformation("Quick Updates: {Title} is on its way instead", swap.Title);
+        logger.LogInformation("Backstage: {Title} is on its way instead", swap.Title);
         (swap.State, swap.Progress) = ("loading", 0);
     }
 
@@ -286,7 +286,7 @@ public sealed class Mender(Watcher watcher, Library files, Reports reports, ILib
         {
             /* Taken off the list without a new file: that one failed */
             if (DateTime.UtcNow - swap.Step < TimeSpan.FromSeconds(60)) return;
-            logger.LogInformation("Quick Updates: {Title} did not arrive", swap.Title);
+            logger.LogInformation("Backstage: {Title} did not arrive", swap.Title);
             (swap.State, swap.Progress, swap.Step) = ("searching", 0, DateTime.UtcNow);
             return;
         }
@@ -304,7 +304,7 @@ public sealed class Mender(Watcher watcher, Library files, Reports reports, ILib
             if (why.Length > 0 && why.All(w => w.StartsWith("Not an upgrade", StringComparison.OrdinalIgnoreCase) || w.StartsWith("Not a Custom Format upgrade", StringComparison.OrdinalIgnoreCase) || w.StartsWith("Not a quality revision upgrade", StringComparison.OrdinalIgnoreCase)))
             {
                 /* The new one is here, complete, and only counts as less than the old. Now the old one can go */
-                logger.LogInformation("Quick Updates: the old file of {Title} makes room for {New}", report.Title, swap.Title);
+                logger.LogInformation("Backstage: the old file of {Title} makes room for {New}", report.Title, swap.Title);
                 if (swap.File > 0) await watcher.SendAsync(service, HttpMethod.Delete, (show ? "episodefile/" : "moviefile/") + swap.File, null, ct).ConfigureAwait(false);
                 swap.Step = DateTime.UtcNow;
                 return;
@@ -349,13 +349,13 @@ public sealed class Mender(Watcher watcher, Library files, Reports reports, ILib
         /* A release can say more than it has. Tracks without a language are given the benefit of the doubt */
         if (swap.Want.Length > 0 && sound.Length > 0 && !Has(sound, swap.Want) && sound.All(c => Name(c) != null))
         {
-            logger.LogInformation("Quick Updates: {Title} is not in {Language} after all", swap.Title, swap.Want);
+            logger.LogInformation("Backstage: {Title} is not in {Language} after all", swap.Title, swap.Want);
             (swap.State, swap.Progress, swap.Step) = ("searching", 0, DateTime.UtcNow);
             return;
         }
 
         swap.State = "done";
-        logger.LogInformation("Quick Updates: {Title} has another version: {New}", report.Title, swap.Title);
+        logger.LogInformation("Backstage: {Title} has another version: {New}", report.Title, swap.Title);
     }
 
     /// <summary>Blocks the old release, so that it does not come back.</summary>
@@ -374,7 +374,7 @@ public sealed class Mender(Watcher watcher, Library files, Reports reports, ILib
         }
         catch (HttpRequestException e)
         {
-            logger.LogInformation("Quick Updates: the old release could not be blocked: {Reason}", e.Message);
+            logger.LogInformation("Backstage: the old release could not be blocked: {Reason}", e.Message);
         }
     }
 

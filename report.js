@@ -2,7 +2,7 @@
    REPORT: "Report a problem" on the page of a film or an episode. Looks are in theme.css, under the same name.
    - "It won't play": the server reads the file at several places. If it is damaged, another version is looked for at once.
    - "Wrong language or no sound": plays the right track if the file has it, else looks for a version that does.
-   - "Something else": goes to the server's owner (Dashboard > Quick Updates), who can have another version found there.
+   - "Something else": goes to the server's owner (Dashboard > Backstage), who can have another version found there.
    The old file stays until the new one is there. The window can be closed meanwhile: the button pulses, and opening it
    shows how far it is. Administrators get a note when a report waits for them.
    A show's or season's page takes the episode that was watched last.

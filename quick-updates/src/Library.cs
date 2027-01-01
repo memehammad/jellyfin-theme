@@ -50,12 +50,12 @@ public sealed class Library(ILibraryManager library, IFileSystem files, ILogger<
                 if (item is Folder folder) await folder.ValidateChildren(new Progress<double>(), options, recursive: true, cancellationToken: ct).ConfigureAwait(false);
             }
 
-            logger.LogInformation("Quick Updates: {Name} is in the library", string.Join(", ", found.Select(item => item.Name)));
+            logger.LogInformation("Backstage: {Name} is in the library", string.Join(", ", found.Select(item => item.Name)));
             return true;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            logger.LogWarning(e, "Quick Updates: {Path} is left to Jellyfin's own look", path);
+            logger.LogWarning(e, "Backstage: {Path} is left to Jellyfin's own look", path);
             return true;
         }
     }

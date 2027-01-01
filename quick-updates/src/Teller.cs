@@ -54,11 +54,11 @@ public sealed class Teller(Reports reports, IUserManager users, ILogger<Teller> 
                 : new StringContent($"{title}\n{text}", Encoding.UTF8, "text/plain");
             using var answer = await _http.PostAsync(to, body, ct).ConfigureAwait(false);
             if (answer.IsSuccessStatusCode) return true;
-            logger.LogWarning("Quick Updates: the message about a report was refused: {Status}", (int)answer.StatusCode);
+            logger.LogWarning("Backstage: the message about a report was refused: {Status}", (int)answer.StatusCode);
         }
         catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !ct.IsCancellationRequested))
         {
-            logger.LogWarning("Quick Updates: the message about a report could not be sent: {Reason}", e.Message);
+            logger.LogWarning("Backstage: the message about a report could not be sent: {Reason}", e.Message);
         }
 
         return false;

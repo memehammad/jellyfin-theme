@@ -239,14 +239,14 @@ public sealed class Reports(IMediaEncoder encoder, IMediaSourceManager sources, 
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
-                    logger.LogWarning(e, "Quick Updates: a reported file could not be checked");
+                    logger.LogWarning(e, "Backstage: a reported file could not be checked");
                     found = ("unsure", "The check itself failed: " + e.Message);
                 }
 
                 if (found.State == "broken" && Broken is { } mend && Get(id) is { } broken)
                 {
                     try { found.Detail += await mend(broken, stoppingToken).ConfigureAwait(false); }
-                    catch (Exception e) when (e is not OperationCanceledException) { logger.LogError(e, "Quick Updates: no other version could be looked for"); }
+                    catch (Exception e) when (e is not OperationCanceledException) { logger.LogError(e, "Backstage: no other version could be looked for"); }
                 }
 
                 lock (_lock)
@@ -254,7 +254,7 @@ public sealed class Reports(IMediaEncoder encoder, IMediaSourceManager sources, 
                     if (Load().Find(r => r.Id == id) is not { } report) continue;
                     (report.State, report.Detail) = found;
                     Save();
-                    logger.LogInformation("Quick Updates: {Title} was reported. {State}: {Detail}", report.Title, report.State, report.Detail);
+                    logger.LogInformation("Backstage: {Title} was reported. {State}: {Detail}", report.Title, report.State, report.Detail);
                 }
             }
         }
@@ -376,7 +376,7 @@ public sealed class Reports(IMediaEncoder encoder, IMediaSourceManager sources, 
         }
         catch (Exception e) when (e is JsonException or IOException)
         {
-            logger.LogWarning(e, "Quick Updates: the reports could not be read");
+            logger.LogWarning(e, "Backstage: the reports could not be read");
             _all = [];
         }
 
@@ -396,7 +396,7 @@ public sealed class Reports(IMediaEncoder encoder, IMediaSourceManager sources, 
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(e, "Quick Updates: the reports could not be saved");
+            logger.LogWarning(e, "Backstage: the reports could not be saved");
         }
     }
 }

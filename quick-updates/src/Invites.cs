@@ -188,7 +188,7 @@ public sealed class Invites(IUserManager users, ILibraryManager library, Second 
             }
             catch (Exception e)
             {
-                logger.LogError(e, "Quick Updates: an invited account could not be set up, so it was removed again");
+                logger.LogError(e, "Backstage: an invited account could not be set up, so it was removed again");
                 await users.DeleteUserAsync(id).ConfigureAwait(false);
                 return "failed";
             }
@@ -201,7 +201,7 @@ public sealed class Invites(IUserManager users, ILibraryManager library, Second 
             }
 
             var by = users.GetUserById(invite.By)?.Username;
-            logger.LogInformation("Quick Updates: {Name} joined, invited by {By}", name, by);
+            logger.LogInformation("Backstage: {Name} joined, invited by {By}", name, by);
             _wake.Release();
             if (Second.Settings.NotifyUrl.Trim() is { Length: > 0 } url) _ = teller.SendAsync(url, $"{name} joined", $"Invited by {by}.", CancellationToken.None);
             return null;
@@ -281,7 +281,7 @@ public sealed class Invites(IUserManager users, ILibraryManager library, Second 
         {
             var (status, _) = await second.SendAsync(HttpMethod.Post, "user/import-from-jellyfin", null, body, ct, address, key).ConfigureAwait(false);
             if (status is >= 200 and < 300) return true;
-            logger.LogWarning("Quick Updates: a Seerr did not take over {Name}'s account: {Status}", i.Name, status);
+            logger.LogWarning("Backstage: a Seerr did not take over {Name}'s account: {Status}", i.Name, status);
             return false;
         }
     }
@@ -303,7 +303,7 @@ public sealed class Invites(IUserManager users, ILibraryManager library, Second 
         catch (JsonException e)
         {
             /* (Kept: who invited whom is in it) */
-            logger.LogError(e, "Quick Updates: the invitations could not be read. The file was set aside");
+            logger.LogError(e, "Backstage: the invitations could not be read. The file was set aside");
             File.Move(f, f + ".broken", true);
             return _all = [];
         }
@@ -322,7 +322,7 @@ public sealed class Invites(IUserManager users, ILibraryManager library, Second 
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(e, "Quick Updates: the invitations could not be saved");
+            logger.LogWarning(e, "Backstage: the invitations could not be saved");
         }
     }
 }
