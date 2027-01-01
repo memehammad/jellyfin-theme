@@ -19,6 +19,8 @@
     var listed = 0, listing = false, polled = 0, polling = false, looked = 0, looking = false, misses = 0;
     /* The add-on: whether it is there, its count of new files, and whether that has just changed */
     var quick, files, news = false, dull = 0;
+    /* A second Seerr for another language, if the add-on has one: its name, mark and libraries. Its titles are "two" */
+    var second = null, secondAsked = null, settled = false;
 
     /* ---------- helpers ---------- */
     function el(tag, className, text) {
@@ -41,7 +43,36 @@
         return tab && tab[1] !== '0' ? null : document.querySelector('#moviesPage:not(.hide), #tvshowsPage:not(.hide), #tvRecommendedPage:not(.hide)');
     }
     function details() { return document.querySelector('.je-more-info-modal.active'); }
-    function keyOf(type, id) { return type + id; }
+    function keyOf(type, id, two) { return type + id + (two ? '-two' : ''); }
+    function key(t) { return keyOf(t.type, t.id, t.two); }
+    function fromAddOn(path, more) {
+        var a = window.ApiClient, o = { type: 'GET', dataType: 'json', url: a.getUrl('QuickUpdates/' + path) };
+        for (var k in more) o[k] = more[k];
+        return a.ajax(o);
+    }
+    /* Asked once per visit. Null for people without it */
+    function other() {
+        if (!secondAsked) {
+            var mine = owner;
+            secondAsked = fromAddOn('Second').then(function (r) {
+                if (!r || !r.On) return null;
+                /* The libraries' names: on TVs a row on the home page says no more than that */
+                return window.ApiClient.getUserViews({}, window.ApiClient.getCurrentUserId()).then(function (v) { return v.Items || []; }, function () { return []; }).then(function (l) {
+                    r.Names = l.map(function (i) { return [i.Name, i.Id]; });
+                    return r;
+                });
+            }, function (e) { return e && e.status === 404 ? null : second; }).then(function (r) {
+                if (mine !== owner) return null;
+                second = r;
+                settled = true;
+                try { localStorage.setItem('jfOnTheWaySecond.' + owner, JSON.stringify(r)); } catch (e) { /* full or not allowed */ }
+                draw();
+                return r;
+            });
+        }
+        return secondAsked;
+    }
+    function isTheirs(id) { return !!second && !!id && second.Libraries.indexOf(id.replace(/-/g, '').toLowerCase()) >= 0; }
     function all() { return Object.keys(titles).map(function (k) { return titles[k]; }); }
     /* Not out yet. Some versions of the plugin say so of every film without a date for discs, however old */
     function early(q) {
@@ -55,6 +86,10 @@
         if (owner === user()) return;
         owner = user();
         titles = {};
+        second = secondAsked = null;
+        settled = false;
+        /* As it was the last time, so that nothing stands in the wrong row until the answer is here */
+        try { var was = localStorage.getItem('jfOnTheWaySecond.' + owner); if (was) { second = JSON.parse(was); settled = true; } } catch (e) { /* nothing kept */ }
         listed = polled = looked = misses = 0;
         try {
             var kept = JSON.parse(localStorage.getItem('jfOnTheWay.' + owner)) || {};
@@ -147,13 +182,13 @@
         var a = window.ApiClient;
         function slow() { return JE.core.api.plugin('/arr/queue'); }
         if (quick === false) return slow();
-        return a.ajax({ type: 'GET', dataType: 'json', url: a.getUrl('QuickUpdates/News', { titles: all().filter(function (t) { return t.state !== 'ready'; }).slice(0, 100).map(function (t) { return t.type + ':' + t.id; }).join(',') }) }).then(function (r) {
+        return a.ajax({ type: 'GET', dataType: 'json', url: a.getUrl('QuickUpdates/News', { titles: all().filter(function (t) { return t.state !== 'ready'; }).slice(0, 100).map(function (t) { return t.type + ':' + t.id; }).filter(function (k, i, l) { return l.indexOf(k) === i; }).join(',') }) }).then(function (r) {
             /* A new file: what was asked for a moment ago can be there without ever having been seen in the queue */
             if (quick && r.Library !== files) news = true;
             quick = true;
             files = r.Library;
             return { errors: r.On ? [] : [1], items: r.Downloads.map(function (d) {
-                return { source: d.Source, tmdbId: d.TmdbId, seasonNumber: d.SeasonNumber, episodeNumber: d.EpisodeNumber, status: d.Status, progress: d.Progress, totalSize: d.TotalSize, timeRemaining: d.TimeRemaining };
+                return { source: d.Source, tmdbId: d.TmdbId, seasonNumber: d.SeasonNumber, episodeNumber: d.EpisodeNumber, status: d.Status, progress: d.Progress, totalSize: d.TotalSize, timeRemaining: d.TimeRemaining, two: d.Second };
             }) };
         }, function (e) {
             if (quick || !e || e.status !== 404) throw e;
@@ -186,11 +221,11 @@
             dull = partly ? dull + 1 : 0;
             heard = !partly || (quick && heard && dull < 5);
             ((r && r.items) || []).forEach(function (x) {
-                var k = keyOf(x.source === 'Sonarr' ? 'tv' : 'movie', x.tmdbId);
+                var k = keyOf(x.source === 'Sonarr' ? 'tv' : 'movie', x.tmdbId, second && x.two);
                 (by[k] = by[k] || []).push(x);
             });
             all().forEach(function (t) {
-                var rows = by[keyOf(t.type, t.id)];
+                var rows = by[key(t)];
                 if (t.state === 'ready' && !rows) return;
                 if (rows) { if (t.state === 'ready') { t.seen = {}; delete t.held; } digest(t, rows); return; }
                 if (partly || t.state === 'waiting' || t.state === 'requested') return;
@@ -208,11 +243,24 @@
     }
 
     /* ---------- is it in the library? Jellyfin knows first ---------- */
+    /* With two languages each has its own libraries, and the same film can be in both: each is asked by itself */
+    function shelves(a, t) {
+        if (!second) return Promise.resolve([undefined]);
+        return a.getUserViews({}, user()).then(function (r) {
+            return r.Items.filter(function (v) { return v.CollectionType === (t.type === 'tv' ? 'tvshows' : 'movies') && isTheirs(v.Id) === !!t.two; }).map(function (v) { return v.Id; });
+        });
+    }
     function find(a, t, newest) {
         var type = t.type === 'tv' ? 'Series' : 'Movie';
         function its(r) { return ((r && r.Items) || []).filter(function (i) { return i.Type === type && i.ProviderIds && String(i.ProviderIds.Tmdb) === String(t.id); })[0]; }
         /* Among the newest first: Jellyfin may know it under another name */
-        return Promise.resolve(its(newest) || (t.name ? a.getItems(user(), { Recursive: true, IncludeItemTypes: type, SearchTerm: t.name, Fields: 'ProviderIds', Limit: 30, EnableTotalRecordCount: false }).then(its) : null)).then(function (item) {
+        function search(parent) { return t.name ? a.getItems(user(), { ParentId: parent, Recursive: true, IncludeItemTypes: type, SearchTerm: t.name, Fields: 'ProviderIds', Limit: 30, EnableTotalRecordCount: false }).then(its) : null; }
+        function latest(parent) { return a.getItems(user(), { ParentId: parent, Recursive: true, IncludeItemTypes: type, SortBy: 'DateCreated', SortOrder: 'Descending', Fields: 'ProviderIds', Limit: 20, EnableTotalRecordCount: false }).then(its); }
+        return (second ? shelves(a, t).then(function (ids) {
+            return ids.reduce(function (last, id) {
+                return last.then(function (item) { return item || latest(id); }).then(function (item) { return item || search(id); });
+            }, Promise.resolve(null));
+        }) : Promise.resolve(its(newest) || search())).then(function (item) {
             if (!item || t.type !== 'tv') return item;
             /* A show counts once every episode that was downloaded is there */
             var need = Object.keys(t.seen || {});
@@ -236,7 +284,7 @@
         looking = true;
         news = false;
         looked = now;
-        a.getItems(user(), { Recursive: true, IncludeItemTypes: 'Movie,Series', SortBy: 'DateCreated', SortOrder: 'Descending', Fields: 'ProviderIds', Limit: 60, EnableTotalRecordCount: false }).then(null, function () { return null; }).then(function (newest) { return Promise.all(due.slice(0, 8).map(function (t) {
+        (second ? Promise.resolve(null) : a.getItems(user(), { Recursive: true, IncludeItemTypes: 'Movie,Series', SortBy: 'DateCreated', SortOrder: 'Descending', Fields: 'ProviderIds', Limit: 60, EnableTotalRecordCount: false })).then(null, function () { return null; }).then(function (newest) { return Promise.all(due.slice(0, 8).map(function (t) {
             t.sought = true;
             return find(a, t, newest).then(function (item) { return item && { t: t, id: item.Id, pic: !!(item.ImageTags && item.ImageTags.Primary) }; }, function () { return null; });
         })); }).then(function (found) {
@@ -265,8 +313,8 @@
         again();
         if (home()) spots().forEach(function (spot) {
             list.forEach(function (t) {
-                var id = t.jf || t.lib, there = twinOf(spot, id), ours = own[spot.shape + keyOf(t.type, t.id)];
-                if (spot.types.indexOf(t.type) < 0 || !id || !ours || !spot.box.getItemsHtml || (t.fresh && !t.pic) || (there && face(there))) return;
+                var id = t.jf || t.lib, there = twinOf(spot, id), ours = own[spot.shape + key(t)];
+                if (spot.types.indexOf(t.type) < 0 || !!t.two !== spot.two || !id || !ours || !spot.box.getItemsHtml || (t.fresh && !t.pic) || (there && face(there))) return;
                 window.ApiClient.getItem(user(), id).then(function (item) {
                     var box = el('div');
                     box.innerHTML = spot.box.getItemsHtml([item]);
@@ -338,12 +386,16 @@
         listing = true;
         listed = Date.now();
         var mine = owner;
-        JE.core.api.plugin('/arr/requests?take=30&skip=0&filter=all&userOnly=true').then(function (r) {
+        /* The other language's list is as good as this one, but nothing waits for it */
+        Promise.all([JE.core.api.plugin('/arr/requests?take=30&skip=0&filter=all&userOnly=true').then(null, function () { return null; }), other().then(function (o) {
+            return o && o.Account ? fromAddOn('Second/Requests').then(null, function () { return null; }) : { requests: [] };
+        })]).then(function (both) {
             listing = false;
-            if (mine !== owner || !r || !r.requests) return;
+            if (mine !== owner) return;
             var there = {};
-            r.requests.forEach(function (q) {
-                var k = keyOf(q.type, q.tmdbId), t = titles[k], s = String(q.mediaStatus || '').toLowerCase(), at = Date.parse(q.createdAt) || 0, young = Date.now() - at < NEW;
+            both.forEach(function (r, two) { ((r && r.requests) || []).forEach(function (q) { q.two = !!two; }); });
+            [].concat((both[0] && both[0].requests) || [], (both[1] && both[1].requests) || []).forEach(function (q) {
+                var k = keyOf(q.type, q.tmdbId, q.two), t = titles[k], s = String(q.mediaStatus || '').toLowerCase(), at = Date.parse(q.createdAt) || 0, young = Date.now() - at < NEW;
                 /* (A show asked for twice: the newest comes first) */
                 if (!/^(movie|tv)$/.test(q.type) || !q.tmdbId || q.is4k || there[k]) return;
                 there[k] = true;
@@ -351,7 +403,7 @@
                 if (s === 'available') {
                     if (!q.jellyfinMediaId || (t && t.opened) || (!t && !young) || (t && t.quiet)) { if (!t || !t.opened) delete titles[k]; return; }
                 } else if (t && t.opened) { delete titles[k]; t = null; }
-                if (!t) t = titles[k] = { type: q.type, id: q.tmdbId, state: 'requested', had: s === 'partially available', born: Date.now() - at < 6e4 ? Date.now() : 0 };
+                if (!t) t = titles[k] = { type: q.type, id: q.tmdbId, two: q.two, state: 'requested', had: s === 'partially available', born: Date.now() - at < 6e4 ? Date.now() : 0 };
                 t.at = Math.max(at, t.at || 0);
                 if (q.jellyfinMediaId) t.lib = q.jellyfinMediaId;
                 if (q.title && q.title !== 'Unknown') t.name = q.title;
@@ -363,7 +415,8 @@
                     t.quiet = !young;
                 }
             });
-            all().forEach(function (t) { if (!there[keyOf(t.type, t.id)] && Date.now() - (t.at || 0) > 2 * 60e3) delete titles[keyOf(t.type, t.id)]; });
+            /* (Not when its Seerr did not answer) */
+            all().forEach(function (t) { if (both[t.two ? 1 : 0] && !there[key(t)] && Date.now() - (t.at || 0) > 2 * 60e3) delete titles[key(t)]; });
             keep();
             draw();
             if (Object.keys(titles).length && !polling) poll(JE);
@@ -392,6 +445,7 @@
         }
         if (t.poster) box.appendChild(el('span', 'jf-way-lens')).appendChild(el('span')).appendChild(picture(t.poster));
         box.appendChild(el('span', 'jf-way-light'));
+        if (t.two) box.appendChild(el('span', 'jf-way-mark', second ? second.Mark : ''));
         var number = box.appendChild(el('span', 'jf-way-number')), digits = number.appendChild(el('b'));
         number.appendChild(el('small', '', '%'));
         var play = box.appendChild(el('span', 'jf-way-play'));
@@ -423,13 +477,13 @@
         v.digits.textContent = Math.floor(p);
     }
     /* For request.js: puts a filling poster into a box and keeps it going until the box is gone */
-    function attach(box, type, id, change) {
+    function attach(box, type, id, change, two) {
         read();
-        var t = titles[keyOf(type, id)];
+        var t = titles[keyOf(type, id, two)];
         if (!t || views.some(function (v) { return v.into === box; })) return;
         var v = art(t);
         v.into = box;
-        v.key = keyOf(type, id);
+        v.key = key(t);
         v.change = change;
         box.appendChild(v.box);
         views.push(v);
@@ -445,7 +499,7 @@
             return;
         }
         var JE = plugin();
-        if (JE && JE.loader) JE.loader.ensure(['seerr']).then(function () { return JE.jellyseerrMoreInfo.open(t.id, t.type); });
+        if (JE && JE.loader) JE.loader.ensure(['seerr']).then(function () { document.documentElement.classList.toggle('jf-request-two', !!t.two); return JE.jellyseerrMoreInfo.open(t.id, t.type); });
     }
     /* Built like Jellyfin's cards, so that it is as large as those beside it */
     function card(t, shape) {
@@ -457,7 +511,7 @@
         /* (Jellyfin's titles are links, a pixel higher than plain words) */
         box.appendChild(el('div', 'cardText cardTextCentered cardText-first')).appendChild(el('bdi')).appendChild(el('span', 'textActionButton', t.name || (t.type === 'tv' ? 'Your show' : 'Your film')));
         v.note = box.appendChild(el('div', 'cardText cardTextCentered cardText-secondary jf-way-note'));
-        v.key = b.dataset.key = keyOf(t.type, t.id);
+        v.key = b.dataset.key = key(t);
         v.into = b;
         v.poster = t.poster;
         function press(e) {
@@ -473,20 +527,32 @@
         return b;
     }
     /* Where posters of a kind stand: the first row of new films or shows on the home page, the list of a library */
+    /* The library that a row's heading names ("Recently Added in Filme"), the longest name first */
+    function byName(c) {
+        var s = second && c.closest('.verticalSection'), h = s && s.querySelector('.sectionTitle'), text = h ? h.textContent.trim() : '';
+        var one = text && (second.Names || []).filter(function (n) { return n[0] && text.indexOf(n[0]) >= 0; }).sort(function (a, b) { return b[0].length - a[0].length; })[0];
+        return one ? one[1] : null;
+    }
     function spots() {
         var page = home(), shelf = page ? null : library(), list = [];
+        if (!settled) { other(); return list; }
         if (page) [['movie', 'Movie', 'movies'], ['tv', 'Series', 'tvshows']].forEach(function (k) {
             var rows = [].filter.call(page.querySelectorAll('.itemsContainer'), function (c) { return c.querySelector('.overflowPortraitCard[data-type="' + k[1] + '"]'); });
-            var named = rows.filter(function (c) { var s = c.closest('.verticalSection'); return s && s.querySelector('a[href*="collectionType=' + k[2] + '"]'); });
-            var box = named[0] || rows[0], one = list.filter(function (s) { return s.box === box; })[0];
-            /* (One row can hold both kinds) */
-            if (one) one.types.push(k[0]); else if (box) list.push({ box: box, types: [k[0]], shape: 'overflowPortrait' });
+            function link(c) { var s = c.closest('.verticalSection'); return s && s.querySelector('a[href*="collectionType=' + k[2] + '"]'); }
+            function parent(c) { var a = link(c), m = a && /[?&](?:topParentId|parentId)=([0-9a-f-]+)/i.exec(a.getAttribute('href')); return m ? m[1] : byName(c); }
+            var named = rows.filter(second ? parent : link);
+            /* Each language in its own library's row */
+            (second ? [false, true] : [false]).forEach(function (two) {
+                var box = named.filter(function (c) { return isTheirs(parent(c)) === two; })[0] || (two || second || named.length ? null : rows[0]), one = list.filter(function (s) { return s.box === box && s.two === two; })[0];
+                /* (One row can hold both kinds) */
+                if (one) one.types.push(k[0]); else if (box) list.push({ box: box, two: two, types: [k[0]], shape: 'overflowPortrait' });
+            });
         });
         if (shelf) {
             var box = shelf.querySelector('.pageTabContent.is-active .itemsContainer') || shelf.querySelector('.itemsContainer'), back = shelf.querySelector('.pageTabContent.is-active .btnPreviousPage');
             var info = box && box.querySelector('.portraitCard:not(.jf-way)') && !(back && !back.disabled) && shelfInfo();
             /* Sorted by name it stands where Jellyfin's poster will be; sorted otherwise it comes first */
-            if (info && (info.names || info.first !== false)) list.push({ box: box, types: [shelf.id === 'moviesPage' ? 'movie' : 'tv'], shape: 'portrait', names: info.names, first: info.first, last: info.last });
+            if (info && (info.names || info.first !== false)) list.push({ box: box, two: isTheirs((/[?&](?:topParentId|parentId)=([0-9a-f-]+)/i.exec(location.hash) || [])[1]), types: [shelf.id === 'moviesPage' ? 'movie' : 'tv'], shape: 'portrait', names: info.names, first: info.first, last: info.last });
         }
         return list;
     }
@@ -521,7 +587,7 @@
     });
     /* The titles that stand here, the newest first. A home row has room for a few: those that are coming in go first */
     function guests(spot) {
-        var list = all().filter(function (t) { return spot.types.indexOf(t.type) >= 0 && shown(t) && !t.opened; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+        var list = all().filter(function (t) { return spot.types.indexOf(t.type) >= 0 && !!t.two === spot.two && shown(t) && !t.opened; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
         if (spot.names) return list.sort(function (a, b) { return spot.names * sorting(a.name || '').localeCompare(sorting(b.name || ''), undefined, { numeric: true }); });
         if (spot.shape === 'portrait') return list;
         var open = list.filter(function (t) { return t.state !== 'ready'; });
@@ -550,8 +616,8 @@
         /* What was just requested comes in once the panel is closed, so that it is seen */
         if (list.length) all().forEach(function (t) {
             if (!t.born || t.met) return;
-            if (covered) coming[keyOf(t.type, t.id)] = 'wait';
-            else { t.met = true; t.born = Date.now(); coming[keyOf(t.type, t.id)] = 'now'; }
+            if (covered) coming[key(t)] = 'wait';
+            else { t.met = true; t.born = Date.now(); coming[key(t)] = 'now'; }
         });
         var used = {}, now = Date.now();
         if (list.length !== guarded.length || list.some(function (s, i) { return s.box !== guarded[i]; })) {
@@ -561,7 +627,7 @@
         list.forEach(function (spot) {
             var at = 0, chips = {}, twins = [], line = [];
             guests(spot).forEach(function (t) {
-                var id = t.jf || t.lib, twin = twinOf(spot, id), k = spot.shape + keyOf(t.type, t.id), age = now - (t.since || 0);
+                var id = t.jf || t.lib, twin = twinOf(spot, id), k = spot.shape + key(t), age = now - (t.since || 0);
                 if (t.state === 'ready') {
                     /* What has landed before stays where it is, between those that are still coming */
                     if (!t.fresh && twin && age < 36e5 && spot.box.children[at] === twin) at++;
@@ -573,7 +639,7 @@
                     chips[id] = t;
                     return;
                 }
-                if (coming[keyOf(t.type, t.id)] === 'wait') return;
+                if (coming[key(t)] === 'wait') return;
                 var next = spot.names ? follower(spot, t) : undefined;
                 if (next === false) return;
                 if (twin) twins.push(twin);
@@ -655,7 +721,7 @@
 
     /* ---------- the button on a title's own window or page ---------- */
     function pill(t, press) {
-        var b = el('button', 'jf-way-pill'), v = { key: keyOf(t.type, t.id), into: b, pill: b };
+        var b = el('button', 'jf-way-pill'), v = { key: key(t), into: b, pill: b };
         b.type = 'button';
         v.bar = b.appendChild(el('span', 'jf-way-bar'));
         b.appendChild(el('span', 'jf-way-light'));
@@ -710,16 +776,16 @@
     function inWindow() {
         var box = details(), info = box && box.querySelector('.header-info'), there = box && box.querySelector('.jf-way-pill');
         if (!info) return;
-        var t = titles[keyOf(box.dataset.mediaType, box.dataset.tmdbId)];
+        var t = titles[keyOf(box.dataset.mediaType, box.dataset.tmdbId, document.documentElement.classList.contains('jf-request-two'))];
         /* What was there all along has the plugin's own button */
-        if (!t || !shown(t) || (there && there.dataset.key !== keyOf(t.type, t.id))) { if (there) there.remove(); if (!t || !shown(t)) return; there = null; }
+        if (!t || !shown(t) || (there && there.dataset.key !== key(t))) { if (there) there.remove(); if (!t || !shown(t)) return; there = null; }
         if (!there) {
             there = pill(t, play);
-            there.dataset.key = keyOf(t.type, t.id);
+            there.dataset.key = key(t);
             (info.querySelector('.je-more-info-actions') || info.lastElementChild).before(there);
         }
         var poster = box.querySelector('.header-poster');
-        if (poster) attach(poster, t.type, t.id);
+        if (poster) attach(poster, t.type, t.id, null, t.two);
     }
     /* Jellyfin's page of a show whose next episodes are still coming */
     var page = { id: '', key: '' };
@@ -731,7 +797,11 @@
             var mine = page;
             /* Nothing on the way: no need to ask what page this is */
             if (!all().some(function (t) { return t.type === 'tv' && t.state !== 'ready'; })) { page.id = ''; return; }
-            window.ApiClient.getItem(user(), m[1]).then(function (i) { if (i.Type === 'Series' && i.ProviderIds && i.ProviderIds.Tmdb) mine.key = keyOf('tv', i.ProviderIds.Tmdb); }, function () { /* no button then */ });
+            window.ApiClient.getItem(user(), m[1]).then(function (i) { 
+                if (i.Type !== 'Series' || !i.ProviderIds || !i.ProviderIds.Tmdb) return;
+                if (!second) { mine.key = keyOf('tv', i.ProviderIds.Tmdb); return; }
+                return window.ApiClient.getAncestorItems(i.Id, user()).then(function (up) { mine.key = keyOf('tv', i.ProviderIds.Tmdb, up.some(function (f) { return isTheirs(f.Id); })); });
+            }, function () { /* no button then */ });
             return;
         }
         var t = titles[page.key], there = box.parentNode.querySelector('.jf-way-pill');
@@ -773,12 +843,12 @@
     }
 
     /* ---------- something was requested ---------- */
-    function add(item, type, status) {
+    function add(item, type, status, two) {
         read();
-        var out = item.releaseDate || item.firstAirDate, k = keyOf(type, item.id), t = titles[k], info = item.mediaInfo || {};
+        var out = item.releaseDate || item.firstAirDate, k = keyOf(type, item.id, two), t = titles[k], info = item.mediaInfo || {};
         /* Not out yet: it stays in the list of requests, and comes here when its download begins */
         if (out && Date.parse(out) > Date.now()) return;
-        if (!t || t.state === 'ready') t = titles[k] = { type: type, id: item.id, lib: info.jellyfinMediaId, had: info.status === 4 || info.status === 5 || !!info.jellyfinMediaId };
+        if (!t || t.state === 'ready') t = titles[k] = { type: type, id: item.id, two: !!two, lib: info.jellyfinMediaId, had: info.status === 4 || info.status === 5 || !!info.jellyfinMediaId };
         t.at = t.born = Date.now();
         delete t.met;
         delete t.held;
@@ -804,9 +874,10 @@
         attach: attach,
         draw: function () { if (user()) draw(); },
         early: early,
-        get: function (type, id) {
+        other: function () { read(); return other(); },
+        get: function (type, id, two) {
             read();
-            var t = titles[keyOf(type, id)];
+            var t = titles[keyOf(type, id, two)];
             return t && shown(t) ? { state: stage(t), percent: Math.floor(progress(t)), text: words(t), id: t.jf } : null;
         }
     };
@@ -835,6 +906,8 @@
         if (!JE && performance.now() > 3e4) Object.keys(own).forEach(function (k) { own[k].remove(); delete own[k]; });
         if (!JE || document.hidden) return;
         read();
+        /* (Which language the plugin's window is about) */
+        if (!details() && !document.querySelector('.jf-request')) document.documentElement.classList.remove('jf-request-two');
         var here = home() || library() || details() || document.querySelector('.jf-request, .itemDetailPage:not(.hide), .page:not(.hide) .jellyseerr-card');
         if (!here) return;
         var now = Date.now();

@@ -11,14 +11,21 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace QuickUpdates;
 
-/// <summary>There is nothing to set: the addresses and keys of Sonarr and Radarr are Jellyfin Enhanced's.</summary>
-public sealed class Plugin(IApplicationPaths paths, IXmlSerializer xml) : BasePlugin<BasePluginConfiguration>(paths, xml)
+/// <summary>The addresses and keys of Sonarr and Radarr are Jellyfin Enhanced's. Only a second Seerr has settings here.</summary>
+public sealed class Plugin : BasePlugin<Settings>, IHasWebPages
 {
+    public Plugin(IApplicationPaths paths, IXmlSerializer xml)
+        : base(paths, xml) => Instance = this;
+
+    internal static Plugin? Instance { get; private set; }
+
     public override string Name => "Quick Updates";
 
     public override Guid Id => new("5f0c1f39-0f5b-4b9e-9a5e-3a4d6c0b7e21");
 
     public override string Description => "Shows downloads and new films and shows within seconds.";
+
+    public IEnumerable<PluginPageInfo> GetPages() => [new() { Name = Name, EmbeddedResourcePath = "QuickUpdates.settings.html" }];
 }
 
 public sealed class Registrator : IPluginServiceRegistrator
@@ -26,6 +33,7 @@ public sealed class Registrator : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection services, IServerApplicationHost host)
     {
         services.AddSingleton<Library>();
+        services.AddSingleton<Second>();
         services.AddSingleton<Watcher>();
         services.AddHostedService(p => p.GetRequiredService<Watcher>());
     }
@@ -55,4 +63,4 @@ public sealed class QuickUpdatesController(Watcher watcher) : ControllerBase
 public sealed record News(bool On, long Library, IReadOnlyList<Download> Downloads);
 
 /// <summary>One download, of a film or an episode.</summary>
-public sealed record Download(string Source, string Service, int TmdbId, int? SeasonNumber, int? EpisodeNumber, string Status, double Progress, long TotalSize, string? TimeRemaining);
+public sealed record Download(string Source, string Service, int TmdbId, int? SeasonNumber, int? EpisodeNumber, string Status, double Progress, long TotalSize, string? TimeRemaining, bool Second);

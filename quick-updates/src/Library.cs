@@ -79,7 +79,12 @@ public sealed class Library(ILibraryManager library, IFileSystem files, ILogger<
         for (var skip = 1; skip < parts.Length - 1; skip++)
         {
             var hits = roots.Select(r => (Path: Path.Combine([r, .. parts[skip..]]), Root: r)).Where(p => File.Exists(p.Path)).ToArray();
-            if (hits.Length > 0) return hits.Length == 1 ? hits[0] : null;
+            if (hits.Length == 0) continue;
+            /* The same film in two languages has the same name in two libraries: the one whose folder is called the same
+               ("/data/Filme" and "/media/Filme"), else the one that Jellyfin does not have yet. Both are new files of ours */
+            var alike = hits.Where(p => string.Equals(Path.GetFileName(p.Root), parts[skip - 1], StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (alike.Length > 0) hits = alike;
+            return hits.Length == 1 ? hits[0] : hits.OrderBy(p => library.FindByPath(p.Path, false) != null).First();
         }
 
         return null;

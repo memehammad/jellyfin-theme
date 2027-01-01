@@ -12,6 +12,13 @@
     var root = document.documentElement;
     var IMAGES = 'https://image.tmdb.org/t/p/w342';
     var panel = null;
+    /* The second Seerr, for another language: {First, Name, Mark, Account}, from the add-on in quick-updates. Null without one */
+    var other = null;
+    function addOn(path, more) {
+        var a = window.ApiClient, o = { type: 'GET', dataType: 'json', url: a.getUrl('QuickUpdates/Second/' + path) };
+        for (var k in more) o[k] = more[k];
+        return a.ajax(o);
+    }
 
     /* ---------- helpers ---------- */
     function el(tag, className, text) {
@@ -40,11 +47,11 @@
 
     /* ---------- what can be done with a title ---------- */
     /* Seerr's numbers: 2 waiting for a yes, 3 on its way, 4 partly there, 5 there, 6 blocked, 7 deleted */
-    function stateOf(JE, item) {
+    function stateOf(JE, item, two) {
         var info = item.mediaInfo || {}, status = info.status || 1, id = info.jellyfinMediaId, show = item.mediaType === 'tv';
-        var may = !JE.jellyseerrAPI.mayRequest || JE.jellyseerrAPI.mayRequest(item.mediaType);
+        var may = two || !JE.jellyseerrAPI.mayRequest || JE.jellyseerrAPI.mayRequest(item.mediaType);
         var ask = may ? { act: 'ask', icon: 'add', text: 'Request' } : { text: '' };
-        var way = window.jfOnTheWay && window.jfOnTheWay.get(item.mediaType, item.id);
+        var way = window.jfOnTheWay && window.jfOnTheWay.get(item.mediaType, item.id, two);
         if (item.asking) return { icon: 'refresh', text: 'Requesting', busy: true };
         /* On its way: live, from Sonarr and Radarr */
         if (way && way.state === 'ready' && way.id) return { act: 'watch', id: way.id, icon: 'play_arrow', text: 'Watch', has: true };
@@ -59,15 +66,13 @@
     }
 
     /* ---------- the button in the bar ---------- */
-    /* Hard to miss at first: filled, with its words. Once somebody has used it, or had it before them on five visits, it is a
-       small plus. Kept in this browser, for each account */
-    var FIRST = 5, visit = '';
-    function known(change) {
-        var key = 'jfRequestKnown.' + window.ApiClient.getCurrentUserId(), n = 0;
-        try {
-            n = +localStorage.getItem(key) || 0;
-            if (change) localStorage.setItem(key, n = change(n));
-        } catch (e) { /* not allowed: it stays large */ }
+    /* Large, with its words, on the home page (jf-request-new). Everywhere else a small plus. On phones it also becomes the plus
+       once the page is scrolled, and opens up again at the top: that is in theme.css. Visits are kept in this browser for each
+       account, for the hint */
+    var visit = '', shone = false;
+    function visits() {
+        var key = 'jfRequestKnown.' + window.ApiClient.getCurrentUserId(), n = 1;
+        try { localStorage.setItem(key, n = (+localStorage.getItem(key) || 0) + 1); } catch (e) { return 0; }
         return n;
     }
     function button(kind) {
@@ -133,23 +138,22 @@
         }
         /* (Something of a plugin's came after it: the last word in the row is ours) */
         else if (at && at.kind === 'tab' && there.nextElementSibling) at.box.appendChild(there);
+        root.classList.toggle('jf-request-new', !!(at && home));
         /* One visit: the home page seen since Jellyfin was opened */
         if (at && home && visit !== user) {
             visit = user;
-            var times = known(function (n) { return n + 1; });
-            root.classList.toggle('jf-request-new', times <= FIRST);
-            if (times === 1 && at.kind === 'top') setTimeout(function () { hint(there); }, 1400);
+            if (visits() === 1 && at.kind === 'top') setTimeout(function () { hint(there); }, 1400);
         }
-        else if (at && visit !== user) root.classList.toggle('jf-request-new', known() < FIRST);
         if (there && at.kind === 'tab') { var tab = at.box.querySelector('.emby-tab-button'); if (tab) there.style.fontSize = getComputedStyle(tab).fontSize; }
         /* On phones it lies above the bar, and becomes the plus. On TVs, where the page starts further down, they stand
            below the first row: a remote starts on the first thing there is */
-        var words = document.querySelector('.jf-request-first'), want = at && at.kind !== 'top' && home && root.classList.contains('jf-request-new') && !root.classList.contains('jf-request-used');
+        var words = document.querySelector('.jf-request-first'), want = at && at.kind !== 'top' && home;
         var rows = want && at.kind === 'tab' && home.querySelector('.homeSectionsContainer'), first = rows && rows.querySelector(':scope > :not(.jf-request-first):not(.hide)');
         /* (Without rows, as when the library did not answer, there is no place for it: it would lie across the tabs) */
         if (want && at.kind === 'tab' && !first) want = false;
         if (want && !words) {
             words = el('button', 'jf-request-first jf-off jf-still');
+            if (!shone) words.classList.add('jf-shine');
             var face = words.appendChild(el('span', 'jf-request-face'));
             face.appendChild(icon('add'));
             face.appendChild(el('span', '', 'Request a film or show'));
@@ -158,7 +162,8 @@
             measure(words);
             if (document.fonts) document.fonts.ready.then(function () { if (words.isConnected) measure(words); });
             /* The page comes first, then this */
-            setTimeout(function () { measure(words); words.getBoundingClientRect(); words.classList.remove('jf-off', 'jf-still'); }, rows ? 50 : 700);
+            setTimeout(function () { measure(words); words.getBoundingClientRect(); words.classList.remove('jf-off', 'jf-still'); }, rows ? 50 : shone ? 250 : 700);
+            shone = true;
         }
         else if (want) measure(words);
         if (want && rows && first.nextElementSibling !== words) rows.insertBefore(words, first.nextElementSibling);
@@ -196,6 +201,42 @@
         shut.setAttribute('aria-label', 'Close');
         shut.appendChild(icon('close'));
 
+        /* Which language: two words with a mark that slides between them */
+        var pick = inner.appendChild(el('div', 'jf-request-pick')), two = false, choice = 'jfRequestTwo.' + window.ApiClient.getCurrentUserId();
+        pick.hidden = true;
+        pick.setAttribute('role', 'group');
+        pick.setAttribute('aria-label', 'Language');
+        var words = [false, true].map(function (t) {
+            var b = pick.appendChild(el('button'));
+            b.addEventListener('click', function () {
+                if (two === t) return;
+                speak(t);
+                try { localStorage.setItem(choice, t ? '1' : ''); } catch (e) { /* not allowed: only for now */ }
+                load();
+            });
+            return b;
+        });
+        function speak(t) {
+            two = t;
+            pick.classList.toggle('jf-second', pick.lastChild === words[+t]);
+            root.classList.toggle('jf-request-two', t);
+            words.forEach(function (b, i) { b.setAttribute('aria-pressed', String(!!i === t)); });
+        }
+        function languages(o) {
+            if (panel !== me || !o) return;
+            other = o;
+            words[0].textContent = o.First;
+            words[1].textContent = o.Name;
+            /* For some it is the first one, each time the window opens (set in the add-on) */
+            if (o.Start) pick.insertBefore(words[1], words[0]);
+            pick.hidden = false;
+            var last = o.Start && o.Account;
+            if (!last) try { last = localStorage.getItem(choice); } catch (e) { /* the usual one */ }
+            speak(two);
+            /* (Not when somebody is typing already) */
+            if (last && !two) { speak(true); load(); } else if (tab === 'mine') load();
+        }
+
         var bar = inner.appendChild(el('div', 'jf-request-tabs')), tabs = {}, tab = 'all';
         [['all', 'All'], ['movie', 'Films'], ['tv', 'Shows'], ['mine', 'My requests']].forEach(function (t) {
             var b = tabs[t[0]] = bar.appendChild(el('button', '', t[1]));
@@ -211,7 +252,7 @@
 
         /* ----- cards ----- */
         function dress(card) {
-            var s = stateOf(JE, card.item), b = card.button;
+            var s = stateOf(JE, card.item, card.two), b = card.button;
             b.textContent = '';
             b.hidden = !s.text;
             b.className = 'jf-request-do' + (s.act === 'ask' ? ' jf-ask' : '') + (s.busy ? ' jf-busy' : '');
@@ -221,7 +262,7 @@
             b.appendChild(el('span', '', s.text));
             b.setAttribute('aria-label', s.text + ': ' + nameOf(card.item));
             card.state = s;
-            if (window.jfOnTheWay) window.jfOnTheWay.attach(card.poster, card.item.mediaType, card.item.id, function () { if (!card.item.asking) dress(card); });
+            if (window.jfOnTheWay) window.jfOnTheWay.attach(card.poster, card.item.mediaType, card.item.id, function () { if (!card.item.asking) dress(card); }, card.two);
         }
         function addCard(item) {
             var box = el('div', 'jf-request-card'), art = box.appendChild(el('div', 'jf-request-art'));
@@ -237,7 +278,7 @@
                 img.src = IMAGES + item.posterPath;
                 poster.appendChild(img);
             }
-            var card = { item: item, poster: poster, button: art.appendChild(el('button')) };
+            var card = { item: item, two: two, poster: poster, button: art.appendChild(el('button')) };
             var name = box.appendChild(el('div', 'jf-request-name', nameOf(item)));
             name.title = nameOf(item);
             box.appendChild(el('div', 'jf-request-about', [(item.releaseDate || item.firstAirDate || '').slice(0, 4), item.mediaType === 'tv' ? 'Show' : 'Film'].filter(Boolean).join(' · ')));
@@ -256,6 +297,7 @@
         }
         function ask(card) {
             var item = card.item, api = JE.jellyseerrAPI, name = nameOf(item);
+            if (card.two) { if (item.mediaType === 'tv') seasons(card); else askOther(card); return; }
             if (item.mediaType === 'tv') {
                 windows(JE).then(function () { return JE.jellyseerrUI.showSeasonSelectionModal(item.id, 'tv', name, item); });
                 return;
@@ -280,13 +322,93 @@
                 });
             });
         }
+        /* In the other language: through the add-on */
+        function askOther(card, list) {
+            var item = card.item, name = nameOf(item);
+            item.asking = true;
+            dress(card);
+            addOn('Request', { type: 'POST', contentType: 'application/json', data: JSON.stringify({ Type: item.mediaType, Id: item.id, Seasons: list }) }).then(function (r) {
+                item.asking = false;
+                taken(item.mediaType, item.id, r && r.Status === 1 ? 2 : 3, true);
+            }, function (e) {
+                item.asking = false;
+                dress(card);
+                Promise.resolve(e && e.json ? e.json() : null).then(null, function () { return null; }).then(function (r) {
+                    say(JE, { quota: 'You have reached your limit for now.', there: name + ' was requested already.', rights: 'Your account can’t request this in ' + other.Name + '.', account: 'Your account can’t request in ' + other.Name + ' yet.' }[r && r.Reason] || name + ' could not be requested. Try again in a moment.');
+                });
+            });
+        }
+        function seasons(card) {
+            var item = card.item, sheet = el('div', 'jf-request-sheet'), one = sheet.appendChild(el('div', 'jf-request-seasons')), from = document.activeElement;
+            one.setAttribute('role', 'dialog');
+            one.setAttribute('aria-modal', 'true');
+            one.setAttribute('aria-label', 'Seasons of ' + nameOf(item));
+            one.appendChild(el('h3', '', nameOf(item)));
+            one.appendChild(el('p', '', 'Which seasons in ' + other.Name + '?'));
+            var list = one.appendChild(el('div', 'jf-request-list')), row = one.appendChild(el('div', 'jf-request-feet'));
+            var no = row.appendChild(el('button', '', 'Cancel')), yes = row.appendChild(el('button', 'jf-request-yes', 'Request'));
+            var every = null, open = [];
+            function off() {
+                if (!sheet.isConnected) return;
+                sheet.classList.remove('jf-on');
+                sheet.inert = true;
+                sheet.dataset.gone = 'yes';
+                setTimeout(function () { sheet.remove(); }, 250);
+                if (from && from.isConnected) from.focus({ preventScroll: true });
+            }
+            sheet.shut = off;
+            function chosen() { return [].slice.call(list.querySelectorAll('[data-n][aria-pressed="true"]:not([aria-disabled="true"])')).map(function (b) { return +b.dataset.n; }); }
+            function count() { var n = chosen().length; if (every) every.setAttribute('aria-pressed', String(n === open.length)); yes.setAttribute('aria-disabled', String(!n)); yes.textContent = n > 1 ? 'Request ' + n + ' seasons' : 'Request'; }
+            no.addEventListener('click', off);
+            sheet.addEventListener('click', function (e) { if (e.target === sheet) off(); });
+            yes.addEventListener('click', function () { var n = chosen(); if (!n.length) return; off(); askOther(card, n); });
+            count();
+            list.appendChild(el('span', 'jf-request-hush', 'Looking up the seasons…'));
+            box.appendChild(sheet);
+            no.focus({ preventScroll: true });
+            requestAnimationFrame(function () { sheet.classList.add('jf-on'); });
+            addOn('Show/' + item.id).then(function (d) {
+                if (!sheet.isConnected) return;
+                var info = d.mediaInfo || {}, have = {};
+                (info.seasons || []).forEach(function (s) { if (s.status > 1 && s.status < 7) have[s.seasonNumber] = s.status; });
+                (info.requests || []).forEach(function (r) { if (!r.is4k && (r.status === 1 || r.status === 2)) (r.seasons || []).forEach(function (s) { have[s.seasonNumber] = have[s.seasonNumber] || 3; }); });
+                list.textContent = '';
+                var all = (d.seasons || []).filter(function (s) { return s.seasonNumber > 0 && s.episodeCount; }), free = all.filter(function (s) { return !have[s.seasonNumber]; });
+                if (free.length > 1) {
+                    every = list.appendChild(el('button'));
+                    every.appendChild(el('span')).appendChild(el('b', '', free.length === all.length ? 'All seasons' : 'All that are missing'));
+                    every.appendChild(icon('check'));
+                    every.addEventListener('click', function () {
+                        var on = String(every.getAttribute('aria-pressed') !== 'true');
+                        open.forEach(function (b) { b.setAttribute('aria-pressed', on); });
+                        count();
+                    });
+                }
+                all.forEach(function (s) {
+                    var h = have[s.seasonNumber], b = list.appendChild(el('button')), words = b.appendChild(el('span'));
+                    b.dataset.n = s.seasonNumber;
+                    if (!h) open.push(b);
+                    words.appendChild(el('b', '', s.name || 'Season ' + s.seasonNumber));
+                    words.appendChild(el('small', '', h ? { 2: 'Waiting', 4: 'Partly here', 5: 'Here' }[h] || 'Requested' : s.episodeCount + (s.episodeCount === 1 ? ' episode' : ' episodes')));
+                    b.appendChild(icon('check'));
+                    b.setAttribute('aria-disabled', String(!!h));
+                    /* One season: nothing to choose */
+                    b.setAttribute('aria-pressed', String(!h && free.length === 1));
+                    b.addEventListener('click', function () { if (h) return; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); count(); });
+                });
+                if (!all.length) list.appendChild(el('span', 'jf-request-hush', 'There are no seasons yet.'));
+                count();
+                var first = list.querySelector('button:not([aria-disabled="true"])');
+                if (first && sheet.contains(document.activeElement)) first.focus({ preventScroll: true });
+            }, function () { if (sheet.isConnected) list.firstChild.textContent = 'The seasons are not reachable right now.'; });
+        }
         /* Also called for what was requested in the plugin's own windows */
-        function taken(type, id, status) {
+        function taken(type, id, status, second) {
             kept = {};
-            var one = cards.filter(function (c) { return c.item.mediaType === type && String(c.item.id) === String(id); })[0];
-            if (one && window.jfOnTheWay) window.jfOnTheWay.add(one.item, type, status);
+            var one = cards.filter(function (c) { return c.two === !!second && c.item.mediaType === type && String(c.item.id) === String(id); })[0];
+            if (one && window.jfOnTheWay) window.jfOnTheWay.add(one.item, type, status, !!second);
             cards.forEach(function (card) {
-                if (card.item.mediaType !== type || String(card.item.id) !== String(id)) return;
+                if (card.two !== !!second || card.item.mediaType !== type || String(card.item.id) !== String(id)) return;
                 var info = card.item.mediaInfo || {}, copy = {};
                 for (var k in info) copy[k] = info[k];
                 /* A show that is partly there stays so: there can be more seasons to ask for */
@@ -298,7 +420,7 @@
         function requested(e) {
             var d = e.detail || {}, api = JE.jellyseerrAPI;
             if (d.is4k) return;
-            var asked = cards.some(function (c) { return c.item.mediaType === d.mediaType && String(c.item.id) === String(d.tmdbId) && c.item.asking; });
+            var asked = cards.some(function (c) { return !c.two && c.item.mediaType === d.mediaType && String(c.item.id) === String(d.tmdbId) && c.item.asking; });
             /* (This panel's own request says so itself, with Seerr's answer) */
             if (!asked) taken(d.mediaType, d.tmdbId, api.willAutoApprove && api.willAutoApprove(d.mediaType) ? 3 : 2);
         }
@@ -313,21 +435,22 @@
             if (/^https:\/\/image\.tmdb\.org\//.test(r.posterUrl || '')) art.style.backgroundImage = 'url("' + encodeURI(r.posterUrl) + '")';
             var text = row.appendChild(el('span', 'jf-request-words'));
             text.appendChild(el('b', '', r.title || 'Unknown title'));
-            text.appendChild(el('small', '', [r.year, r.type === 'tv' ? 'Show' : 'Film'].filter(Boolean).join(' · ')));
+            text.appendChild(el('small', '', [other && (r.two ? other.Name : other.First), r.year, r.type === 'tv' ? 'Show' : 'Film'].filter(Boolean).join(' · ')));
             var word = declined ? 'Declined' : (window.jfOnTheWay ? window.jfOnTheWay.early(r) : r.isComingSoon) ? 'Not out yet' : WORDS[(r.mediaStatus || '').toLowerCase()] || r.mediaStatus || 'Requested';
             var mark = row.appendChild(el('span', 'jf-request-state' + (ready ? ' jf-ready' : ''), word));
             /* While it downloads: how far it is, and a small poster that fills up */
             function live() {
-                var way = window.jfOnTheWay.get(r.type, r.tmdbId);
+                var way = window.jfOnTheWay.get(r.type, r.tmdbId, r.two);
                 if (!way || !/^(searching|loading|landing|queued|paused|stuck|ready)$/.test(way.state)) return;
                 ready = way.state === 'ready' && !!way.id;
                 if (ready) id = way.id;
                 mark.textContent = way.state === 'loading' ? way.percent + '% · ' + way.text : way.text;
                 mark.classList.toggle('jf-ready', ready);
             }
-            if (window.jfOnTheWay && !ready && !declined) { window.jfOnTheWay.attach(art, r.type, r.tmdbId, live); live(); }
+            if (window.jfOnTheWay && !ready && !declined) { window.jfOnTheWay.attach(art, r.type, r.tmdbId, live, r.two); live(); }
             row.addEventListener('click', function () {
                 if (ready) { watch(id); return; }
+                root.classList.toggle('jf-request-two', !!r.two);
                 windows(JE).then(function () { return JE.jellyseerrMoreInfo.open(r.tmdbId, r.type); });
             });
         }
@@ -358,23 +481,42 @@
             stop = window.AbortController ? new AbortController() : null;
             var q = input.value.trim();
             Object.keys(tabs).forEach(function (t) { tabs[t].setAttribute('aria-pressed', String(t === tab)); });
+            pick.classList.toggle('jf-rest', tab === 'mine');
             title.textContent = tab === 'mine' ? 'My requests' : q ? 'Results for “' + q + '”' : { all: 'Popular right now', movie: 'Popular films', tv: 'Popular shows' }[tab];
             grid.textContent = '';
             grid.classList.toggle('jf-list', tab === 'mine');
             tell('');
+            root.classList.toggle('jf-request-two', two);
+            if (two && tab !== 'mine' && other && !other.Account) {
+                title.textContent = '';
+                page = pages;
+                tell('Your account can’t request in ' + other.Name + ' yet. Ask whoever runs this server to switch it on for you.');
+                return;
+            }
             box.scrollTop = 0;
             more();
         }
         function get(path) {
             var key = path;
             if (!kept[key]) {
-                kept[key] = JE.core.api.plugin(path, stop ? { signal: stop.signal } : {});
+                kept[key] = two ? addOn(path) : JE.core.api.plugin(path, stop ? { signal: stop.signal } : {});
                 kept[key].catch(function () { delete kept[key]; });
             }
             return kept[key];
         }
         function fetchPage(q, n) {
-            if (tab === 'mine') return JE.core.api.plugin('/arr/requests?take=30&skip=' + (n - 1) * 30 + '&filter=all&userOnly=true', stop ? { signal: stop.signal } : {});
+            if (tab === 'mine') {
+                var first = JE.core.api.plugin('/arr/requests?take=30&skip=' + (n - 1) * 30 + '&filter=all&userOnly=true', stop ? { signal: stop.signal } : {});
+                if (!other || !other.Account) return first;
+                /* Both languages in one list, the newest first. If one does not answer, the other still shows */
+                return Promise.all([first, addOn('Requests?page=' + n)].map(function (p) { return p.then(null, function (e) { return { failed: e }; }); })).then(function (r) {
+                    if (r[0].failed && r[1].failed) throw r[0].failed;
+                    (r[1].requests || []).forEach(function (q) { q.two = true; });
+                    return { totalPages: Math.max(r[0].totalPages || 1, r[1].totalPages || 1), requests: (r[0].requests || []).concat(r[1].requests || []).sort(function (a, b) { return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0); }) };
+                });
+            }
+            if (two && q) return addOn('Search?query=' + encodeURIComponent(q) + '&page=' + n);
+            if (two) return get('Popular?type=' + tab + '&page=' + n);
             if (q) return JE.jellyseerrAPI.search(q, n, { signal: stop && stop.signal, throwOnError: true });
             return get('/jellyseerr/discover/' + { all: 'trending', movie: 'movies', tv: 'tv' }[tab] + '?page=' + n);
         }
@@ -416,6 +558,7 @@
         }
         /* Says why there is nothing: the account, or Seerr itself */
         function problem(mine) {
+            if (two && tab !== 'mine') { tell('Requests in ' + other.Name + ' are not reachable right now.', true); return; }
             JE.jellyseerrAPI.checkUserStatus({ again: true }).then(function (s) {
                 if (mine !== round || panel !== me) return;
                 if (s && s.active && !s.userFound) unknown();
@@ -423,6 +566,8 @@
             }, function () { if (mine === round && panel === me) tell('Requests are not reachable right now.', true); });
         }
         function unknown() {
+            /* (The other language has accounts of its own) */
+            if (two) return;
             round++;
             loading = false;
             page = pages;
@@ -434,11 +579,12 @@
                 : 'Your account can’t request yet. Ask whoever runs this server to switch it on for you.');
         }
 
+        function inside() { return box.querySelector('.jf-request-sheet:not([data-gone])') || box; }
         /* ----- keys: arrows for remotes and keyboards. None of these are meant for the page behind ----- */
         function move(key) {
             var from = document.activeElement.getBoundingClientRect(), best = null, least = Infinity;
             var x = from.left + from.width / 2, y = from.top + from.height / 2, side = key === 'ArrowLeft' || key === 'ArrowRight';
-            [].forEach.call(box.querySelectorAll('button:not([hidden]), input'), function (b) {
+            [].forEach.call(inside().querySelectorAll('button:not([hidden]), input'), function (b) {
                 if (b === document.activeElement) return;
                 var r = b.getBoundingClientRect(), dx = r.left + r.width / 2 - x, dy = r.top + r.height / 2 - y;
                 var along = { ArrowLeft: -dx, ArrowRight: dx, ArrowUp: -dy, ArrowDown: dy }[key];
@@ -458,11 +604,11 @@
             var k = e.key, typing = e.target === input;
             var back = k === 'Escape' || k === 'GoBack' || k === 'BrowserBack' || e.keyCode === 461 || e.keyCode === 10009 || (k === 'Backspace' && !typing && isTv());
             e.stopPropagation();
-            if (back) { e.preventDefault(); close(); return; }
+            if (back) { e.preventDefault(); if (inside().shut) inside().shut(); else close(); return; }
             if (/^Arrow(Up|Down)$/.test(k) || (/^Arrow(Left|Right)$/.test(k) && !typing)) { e.preventDefault(); move(k); }
             else if (typing && k === 'Enter' && !e.isComposing) { e.preventDefault(); load(); if (root.classList.contains('layout-mobile')) input.blur(); }
             else if (k === 'Tab') {
-                var all = box.querySelectorAll('button:not([hidden]), input'), first = all[0], last = all[all.length - 1];
+                var all = inside().querySelectorAll('button:not([hidden]), input'), first = all[0], last = all[all.length - 1];
                 if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
                 else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
             }
@@ -479,6 +625,8 @@
         function step(e) {
             /* (One of the plugin's windows on top went back to here) */
             if (e.state && e.state.jfRequest === token) return;
+            /* Back first puts the seasons away */
+            if (panel === me && !then && inside().shut) { inside().shut(); history.pushState(mark(), '', location.href); return; }
             gone();
             if (then) then();
         }
@@ -495,16 +643,8 @@
             clearTimeout(lock);
             box.classList.remove('jf-on');
             setTimeout(function () { box.remove(); if (window.jfOnTheWay) window.jfOnTheWay.draw(); }, 260);
-            /* On phones the large one becomes the plus first, and that then goes quiet */
-            root.classList.add('jf-request-used');
-            addButton();
-            setTimeout(function () { root.classList.remove('jf-request-new', 'jf-request-used'); }, document.querySelector('.jf-dock-bar .jf-request-first') ? 620 : 0);
-            /* (The large button is on its way out: the focus goes on to what stays) */
-            if (before && before.classList.contains('jf-request-first')) before = before.parentNode && isTv() ? before.nextElementSibling && before.nextElementSibling.querySelector('.card') : document.querySelector('.jf-request-nav');
             var back = before;
             if (back && back.isConnected) back.focus({ preventScroll: true });
-            /* (Not there yet while the large one is still on its way) */
-            if (back && back.matches('.jf-dock')) setTimeout(function () { if (document.activeElement === document.body) back.focus({ preventScroll: true }); }, 650);
         }
         function close() {
             if (history.state && history.state.jfRequest === token) history.back(); else gone();
@@ -537,8 +677,6 @@
         if (from && from.width && before !== document.body) inner.style.transformOrigin = Math.round(from.left + from.width / 2) + 'px ' + Math.round(from.top + from.height / 2) + 'px';
         /* The page behind loses its scroll bar, and moves with that, only once it is out of sight */
         lock = setTimeout(function () { if (panel === me) root.classList.add('jf-request-lock'); }, 400);
-        /* Found: small from now on (behind the panel, so nothing moves before anybody's eyes) */
-        known(function () { return 99; });
         history.pushState(mark(), '', location.href);
         window.addEventListener('hashchange', gone);
         input.value = term || '';
@@ -546,10 +684,11 @@
         input.focus({ preventScroll: true });
         requestAnimationFrame(function () { box.classList.add('jf-on'); });
         load();
+        if (window.jfOnTheWay && window.jfOnTheWay.other) window.jfOnTheWay.other().then(languages);
         /* The account's rights say which buttons there are; an account Seerr does not know gets told at once */
         JE.jellyseerrAPI.checkUserStatus().then(function (s) {
             if (panel !== me || !s) return;
-            if (s.active && !s.userFound) unknown(); else cards.forEach(dress);
+            if (s.active && !s.userFound) unknown(); else cards.forEach(function (c) { if (!c.item.asking) dress(c); });
         }, function () { /* the lists say it */ });
         windows(JE);
         return true;

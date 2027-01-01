@@ -61,6 +61,14 @@
     var phoneBar = document.createElement('script');
     phoneBar.src = BASE + '../phone-bar.js';
     document.head.appendChild(phoneBar);
+    /* The video player on touch screens */
+    var player = document.createElement('script');
+    player.src = BASE + '../player.js';
+    document.head.appendChild(player);
+    /* One page melts into the next */
+    var moves = document.createElement('script');
+    moves.src = BASE + '../moves.js';
+    document.head.appendChild(moves);
 
     var unmount = null;
     var host = null;
@@ -90,8 +98,8 @@
         '  background: transparent !important; box-shadow: none !important;',
         '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
         '}',
-        'html.jf-glass:not(.jf-glass-touch) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root:first-child {',
-        '  top: 9px !important; left: 20px !important;',
+        'html.jf-glass:not(.jf-glass-touch) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root:first-child:has(+ .MuiStack-root) {',
+        '  top: 12px !important; left: 20px !important;',
         '}',
         /* The drop of glass marks the button under the mouse, so no second background */
         'html.jf-glass:not(.jf-glass-touch) header.MuiAppBar-root.MuiAppBar-root :is(.MuiButton-root, .MuiIconButton-root):hover { background: transparent !important; }',
@@ -253,9 +261,10 @@
         'html.jf-glass .videoOsdBottom.videoOsdBottom { background: none !important; will-change: auto !important; }',
         /* (On a TV the title stands there without a bar.) */
         'html.jf-glass:not(.layout-tv) .skinHeader.osdHeader.osdHeader { background: none !important; }',
-        'html.jf-glass .videoOsdBottom .osdControls { box-sizing: border-box; width: auto; margin: 0 16px 16px; padding: 10px 18px 6px; border-radius: 24px; }',
-        'html.jf-glass .osdHeader .videoOsd-appBar { margin: 8px 12px 0; border-radius: 24px; }',
-        'html.jf-glass :is(.videoOsdBottom .osdControls, .osdHeader .videoOsd-appBar) {',
+        /* (With player.js theme.css draws the pane: a filter on the controls would catch the buttons in the middle of the picture) */
+        'html.jf-glass:not(.jf-player) .videoOsdBottom .osdControls { box-sizing: border-box; width: auto; margin: 0 16px 16px; padding: 10px 18px 6px; border-radius: 24px; }',
+        'html.jf-glass:not(.jf-player) .osdHeader .videoOsd-appBar { margin: 8px 12px 0; border-radius: 24px; }',
+        'html.jf-glass:not(.jf-player) :is(.videoOsdBottom .osdControls, .osdHeader .videoOsd-appBar) {',
         '  background: rgba(24, 24, 37, 0.55) !important; -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);',
         '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 24px rgba(0, 0, 0, 0.35);',
         '}',
@@ -788,7 +797,7 @@
     /* Browsers keep these files for 10 minutes. Ask for newer ones once the page is up, so that a change shows on the
        next reload. Unchanged files are not downloaded again. */
     setTimeout(function () {
-        ['../theme.css', '../title-page.js', '../poster-warm.js', '../extras.js', '../request.js', '../on-the-way.js', '../phone-bar.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
+        ['../theme.css', '../title-page.js', '../poster-warm.js', '../extras.js', '../request.js', '../on-the-way.js', '../phone-bar.js', '../player.js', '../moves.js', 'glass.js'].concat(Object.keys(loads)).forEach(function (file) {
             fetch(new URL(file, BASE), { cache: 'no-cache' }).catch(function () { /* offline: keep the old one */ });
         });
     }, 5000);

@@ -7,8 +7,10 @@
    5. Music: the colours of the cover behind what is playing
    6. TV guide: a line at the present time
    7. Top bar: names for the icons of the menu
-   8. Home page: says so when the library does not answer, and why, instead of staying empty
-   9. TV apps: keep the TV layout when a plugin saves another one
+   8. Libraries with few titles: no letters on the right
+   9. Outlines of posters while a library loads
+   10. Home page: says so when the library does not answer, and why, instead of staying empty
+   11. TV apps: keep the TV layout when a plugin saves another one
    Loaded by glass/glass.js. Works without the glass.
    ===================================================================================================================== */
 (function () {
@@ -192,6 +194,11 @@
         var input = page('searchPage') && document.querySelector('#searchTextInput');
         if (input && input.value && e.target.closest && e.target.closest('#searchPage .card')) remember(input.value);
     }, true);
+    /* (Where the suggestions stood: there they fade while the results come, theme.css) */
+    document.addEventListener('input', function (e) {
+        var start = e.target.id === 'searchTextInput' && document.querySelector('.jf-search-start');
+        if (start && start.offsetHeight && getComputedStyle(start).position !== 'absolute') start.style.setProperty('--at', start.offsetTop - parseFloat(getComputedStyle(start).marginTop) + 'px');
+    }, true);
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && e.target.id === 'searchTextInput') remember(e.target.value);
     }, true);
@@ -294,7 +301,7 @@
             jump = null;
             clearTimeout(timer);
             if (box.open) box.close();
-            box.remove();
+            setTimeout(function () { box.remove(); }, 280);   // (it fades first)
         }
         input.addEventListener('input', function () {
             draw(true);
@@ -390,6 +397,58 @@
     }
     setInterval(function () { if (!document.hidden) nowLine(); }, 60000);
 
+    /* ---------- 8. few titles need no letters ---------- */
+    function letters() {
+        [].forEach.call(document.querySelectorAll('.page:not(.hide)'), function (p) {
+            var rail = p.querySelector('.alphaPicker-fixed-right, .alphaPicker-fixed');
+            if (!rail) return;
+            /* A chosen letter must stay within reach */
+            var chosen = rail.querySelector('[aria-pressed="true"], .alphaPickerButton-selected');
+            var n = p.querySelectorAll('.itemsContainer > :is(.card, .listItem)').length;
+            var few = !chosen && n > 0 && !p.querySelector('.emby-scroller') && p.scrollHeight < window.innerHeight * 1.5;
+            if (p.hasAttribute('data-jf-few') !== few) p.toggleAttribute('data-jf-few', few);
+        });
+    }
+
+    /* ---------- 9. a library that is still loading: outlines where the posters will be ---------- */
+    var outlines = null, since = 0;
+    var SHAPES = { movies: 'portraitCard', tv: 'portraitCard', music: 'squareCard', boxsets: 'squareCard', playlists: 'squareCard' };
+    function waiting() {
+        var m = /^#\/(\w+)\?/.exec(location.hash), shape = m && SHAPES[m[1]], tab = /[?&]tab=(\d+)/.exec(location.hash);
+        if (!shape || tab && tab[1] !== '0' || isTv()) return '';
+        var p = document.querySelector('.page:not(.hide)');
+        return p && p.querySelector('.card, .listItem, .noItemsMessage, .itemsContainer > *') ? '' : shape;
+    }
+    function outline() {
+        var shape = waiting();
+        if (!shape) {
+            since = 0;
+            if (outlines) {
+                var old = outlines;
+                outlines = null;
+                old.classList.add('jf-gone');
+                setTimeout(function () { old.remove(); }, 200);
+            }
+            return;
+        }
+        if (outlines) return;
+        /* (A page that is there at once should not flicker) */
+        if (!since) { since = Date.now(); setTimeout(outline, 130); return; }
+        if (Date.now() - since < 120) return;
+        outlines = el('div', 'jf-waiting padded-left padded-right');
+        outlines.setAttribute('aria-hidden', 'true');
+        var box = outlines.appendChild(el('div', 'itemsContainer vertical-wrap'));
+        for (var i = 0; i < 28; i++) {
+            var c = box.appendChild(el('div', 'card ' + shape));
+            c.style.setProperty('--n', i);
+            c.innerHTML = '<div class="cardBox cardBox-bottompadded"><div class="cardScalable"><div class="cardPadder cardPadder-' + shape.replace('Card', '') + '"></div></div><i></i></div>';
+        }
+        var bar = document.querySelector('header.MuiAppBar-root');
+        outlines.style.top = (bar ? bar.getBoundingClientRect().bottom : 60) + 'px';
+        document.body.appendChild(outlines);
+        setTimeout(function () { if (outlines && !waiting()) outline(); }, 4000);
+    }
+
     /* ---------- 7. top bar ---------- */
     function navNames() {
         var links = document.querySelectorAll('header.MuiAppBar-root .MuiStack-root > a[href]:not([href="#/"])'), icons = {};
@@ -398,6 +457,8 @@
             var name = [].filter.call(a.childNodes, function (n) { return n !== icon && !(n.classList && n.classList.contains('MuiTouchRipple-root')); })
                 .map(function (n) { return n.textContent; }).join('').trim();
             var key = path ? path.getAttribute('d') : icon ? icon.textContent.trim() : '';
+            /* A watchlist without an icon gets one (theme.css) */
+            if (!key && /^(watch ?list|merkliste)$/i.test(name)) { key = 'watchlist'; if (a.dataset.jfKind !== key) a.dataset.jfKind = key; }
             icons[key] = (icons[key] || 0) + 1;
             return { a: a, name: name, key: key };
         });
@@ -408,7 +469,7 @@
         });
     }
 
-    /* ---------- 8. the home page stays empty ---------- */
+    /* ---------- 10. the home page stays empty ---------- */
     /* A TV has no console to look into: the reason stands on the screen, with the browser's version */
     var PATIENCE = 15e3, emptySince = 0, askedLibrary = false, firstError = '';
     window.addEventListener('error', function (e) { if (!firstError && e.message) firstError = e.message; });
@@ -451,7 +512,7 @@
     }
     setInterval(emptyHome, 1500);
 
-    /* ---------- 9. TV apps keep their layout ---------- */
+    /* ---------- 11. TV apps keep their layout ---------- */
     /* Jellyfin Tweaks can save one layout for everybody and leaves TVs out by their name. Tanukifin asks for the TV layout but has
        no "TV" in its name: from its second start it would be a phone, without the remote. Other apps never ask for "tv" */
     (function () {
@@ -471,6 +532,8 @@
         glow();
         nowLine();
         navNames();
+        letters();
+        outline();
     }
     var timer = 0;
     function soon() {
@@ -483,6 +546,6 @@
         if (all.some(function (m) { return m.target.matches('.nowPlayingPageImage, .nowPlayingImage'); })) soon();
     }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['src'] });
     document.addEventListener('viewshow', soon);
-    window.addEventListener('hashchange', soon);
+    window.addEventListener('hashchange', function () { since = 0; setTimeout(outline, 0); soon(); });
     soon();
 }());

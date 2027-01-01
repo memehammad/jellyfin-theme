@@ -11,7 +11,7 @@ namespace QuickUpdates;
 /// Sonarr and Radarr look at the download program once a minute. While somebody has a page open that waits for a
 /// download, they are asked to look every few seconds. Without anybody waiting only new files are asked for.
 /// </summary>
-public sealed class Watcher(IPluginManager plugins, Library library, ILogger<Watcher> logger) : BackgroundService
+public sealed class Watcher(IPluginManager plugins, Library library, Second second, ILogger<Watcher> logger) : BackgroundService
 {
     private static readonly Guid Enhanced = new("f69e946a-4b3c-4e9a-8f0a-8d7c1b2c4d9b");
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(500);
@@ -24,6 +24,9 @@ public sealed class Watcher(IPluginManager plugins, Library library, ILogger<Wat
     private readonly Dictionary<string, Service> _services = [];
     private long _asked = -(long)Interest.TotalMilliseconds, _library;
     private volatile bool _on;
+    /// <summary>The keys that the second Seerr uses. Asked for beside everything else, so that nothing waits when it is down.</summary>
+    private Task<HashSet<string>>? _others;
+    private long _othersAt = long.MinValue / 2;
     private volatile IReadOnlyList<Download> _downloads = [];
 
     private bool Watched => Environment.TickCount64 - Interlocked.Read(ref _asked) < Interest.TotalMilliseconds;
@@ -51,6 +54,16 @@ public sealed class Watcher(IPluginManager plugins, Library library, ILogger<Wat
                 try
                 {
                     Refresh();
+                    if (Watched && _others is not { IsCompleted: false } && Environment.TickCount64 - _othersAt > 60_000)
+                    {
+                        _othersAt = Environment.TickCount64;
+                        var last = _others is { IsCompletedSuccessfully: true } ? _others.Result : null;
+                        var next = second.ServicesAsync(stoppingToken);
+                        /* (The first time there is nothing better than to wait a moment) */
+                        if (last == null) await Task.WhenAny(next, Task.Delay(3000, stoppingToken)).ConfigureAwait(false);
+                        _others = next;
+                    }
+
                     foreach (var service in _services.Values)
                     {
                         if (service.Work is { IsCompleted: false }) continue;
@@ -143,6 +156,7 @@ public sealed class Watcher(IPluginManager plugins, Library library, ILogger<Wat
         }
 
         var show = service.Kind == "Sonarr";
+        var others = _others is { IsCompletedSuccessfully: true } && _others.Result.Contains(service.Key);
         var queue = await SendAsync(service, HttpMethod.Get, "queue?page=1&pageSize=1000" + (show ? "&includeEpisode=true" : string.Empty), null, ct).ConfigureAwait(false);
         var rows = queue.GetProperty("records").EnumerateArray().ToArray();
         var downloads = new List<Download>();
@@ -159,7 +173,7 @@ public sealed class Watcher(IPluginManager plugins, Library library, ILogger<Wat
             JsonElement? episode = show && row.TryGetProperty("episode", out var e) ? e : null;
             var (size, left) = (row.TryGetProperty("size", out var s) ? s.GetDouble() : 0, row.TryGetProperty("sizeleft", out var l) ? l.GetDouble() : 0);
             downloads.Add(new(service.Kind, service.Name, tmdb, episode is { } n ? Number(n, "seasonNumber") : null, episode is { } m ? Number(m, "episodeNumber") : null,
-                State(row), size > 0 ? Math.Round(Math.Clamp((size - left) / size * 100, 0, 100), 2) : 0, (long)size, Text(row, "timeleft") is { Length: > 0 } time ? time : null));
+                State(row), size > 0 ? Math.Round(Math.Clamp((size - left) / size * 100, 0, 100), 2) : 0, (long)size, Text(row, "timeleft") is { Length: > 0 } time ? time : null, others));
         }
 
         /* A download that needs a person, or stands still, is left to the look of every minute */

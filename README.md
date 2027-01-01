@@ -17,6 +17,8 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `moonfin/coral_night.theme.json` | The same colours for the Moonfin apps (TV, phone), see below |
 | `extras.js` | Colour choice, search page, quick jump, music colours, see below. Loaded by `glass/glass.js` |
 | `phone-bar.js` | The floating bar at the bottom of phones, see below. Loaded by `glass/glass.js` |
+| `player.js` | Video player: floating controls, title and logo, double tap to skip on touch screens, see below. Loaded by `glass/glass.js` |
+| `moves.js` | One page melts into the next instead of flashing empty, going back too. Loaded by `glass/glass.js` |
 | `glass/` | Glass for the controls that float over pictures, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
@@ -177,10 +179,17 @@ On a test server with two processor cores, a screen full of posters took 1.3 sec
 - Quick jump: Ctrl+K, on a Mac Cmd+K, opens a small search from any page except the video player. It finds titles, libraries
   and settings. Arrow keys and Enter open one. Empty, it shows what you were watching.
 - Top bar on computers: the libraries are icons, with their names under the mouse. The page you are on shows its name, and so do
-  libraries that share an icon. Search is a field in the middle, in windows from 1100 pixels wide. On TVs the
+  libraries that share an icon. Search is a field in the middle, in windows from 600 pixels wide. Below 1200 pixels the request button is only a plus and the server's name is left out. On TVs the
   tabs are words with a line under the one you are on.
 - Phones: a floating bar at the bottom with Home, Favorites, Libraries and search (`phone-bar.js`). It folds up while you scroll
-  down. Libraries opens a sheet above it, with entries of plugins under "More". Tablets, TVs, the player and the dashboard keep Jellyfin's bar.
+  down. Libraries opens a sheet above it, with entries of plugins under "More". Tablets held upright have it too. TVs, the player and the dashboard keep Jellyfin's bar.
+- Phones, while the bar is folded: what you were watching last (or else the next episode), one tap plays it.
+- Video player on touch screens: back, play and ahead in the middle of the picture (`player.js`). Tapping twice on the left or
+  right skips, every further tap skips again. The lengths are those of Jellyfin's playback settings.
+- Video player on phones, tablets and computers: the controls lie in one floating pane, frosted, and the title (or its logo)
+  stands above it, with season and episode. On phones held sideways the pane is a single line. Held upright, the light of the
+  picture fills the space around it. TVs keep their own player.
+- Libraries show outlines of posters while they load. With only a few titles there are no letters on the right.
 - Search page: your last searches (kept in the browser, "Clear" removes them), and Jellyfin's suggestions as posters.
 - Titles you started show how much is left, in front of the year or the episode.
 - What is playing, and the lyrics: the colours of the cover fill the page. It is five by five dots enlarged, so it costs nothing while it stands.
@@ -208,8 +217,8 @@ and once more in `extras.js` for the dots in the settings.
 ## Requesting films and shows
 
 `request.js` puts a button into the bar, beside the search: on phones into the bar at the bottom, on TVs into the row of
-words. It is large and filled at first. Once somebody has used it, or has seen it on five visits, it is a small plus
-(remembered in the browser for each account). On computers a small hint points at it on the very first visit. It opens a panel that searches Seerr, shows what is popular
+words. On the home page it is large and filled, everywhere else a small plus. On phones the large one becomes the plus once the
+page is scrolled, and opens up again at the top. On computers a small hint points at it on the very first visit. It opens a panel that searches Seerr, shows what is popular
 there, and lists the user's own requests. A film is requested with one press, a show asks which seasons. What the library
 already has shows "Watch" instead. `glass.js` loads it, so there is nothing to add in Jellyfin.
 
@@ -239,7 +248,7 @@ page, and in the Movies and Shows libraries where they will stand later (sorted 
 
 In Jellyfin: Dashboard > Plugins > Repositories (or Catalog > the gear), add
 `https://memehammad.github.io/jellyfin-theme/quick-updates/manifest.json`, install "Quick Updates" and restart Jellyfin.
-There is nothing to set: it uses every Sonarr and Radarr that is entered in Jellyfin Enhanced, and no key leaves the server.
+For quick updates there is nothing to set: it uses every Sonarr and Radarr that is entered in Jellyfin Enhanced, and no key leaves the server.
 
 - While somebody has a page open that waits for a title, it presses the "Refresh" of Sonarr's and Radarr's queue whenever a
   page asks: every 2 seconds after a request, every 3 while it downloads, slowly less often (8 at most), and more often again
@@ -248,6 +257,20 @@ There is nothing to set: it uses every Sonarr and Radarr that is entered in Jell
   version of something that is there is left to Jellyfin.
 - Paths may differ between Sonarr/Radarr and Jellyfin (`/library/movies` and `/media/movies`) as long as the film's folder has the
   same name. Otherwise use "Path mappings" in Jellyfin Enhanced.
+
+##### A second Seerr, for another language
+
+Seerr knows one state for each title, so films in two languages need two Seerrs, each with its own Sonarr and Radarr.
+Jellyfin Enhanced knows one of them; the other goes into the add-on: Dashboard > Plugins > Quick Updates.
+
+- Enter its address and API key, press "Test", tick its libraries ("Filme" and "Serien" are already ticked) and save. Its Sonarr and
+  Radarr must be entered in Jellyfin Enhanced too, as for the first. No key reaches a browser other than on that settings page.
+- The Request window then has a switch, English | German. A title that is here in English can still be requested in German. The
+  switch stays as it was left. For people ticked under "People who get the second language first" it starts there each time. "My requests" has both.
+- Posters from the second Seerr have a mark (DE) and stand in its own libraries and their rows on the home page only.
+- People ask as themselves, with that Seerr's limits and approvals. It must know them: import the Jellyfin users there, or let the
+  add-on do it with somebody's first request (off by default). Who can't see its libraries, or has a parental limit, gets no switch.
+- Sonarrs and Radarrs that share a download program each need a category of their own there. Otherwise they take away each other's downloads.
 
 `quick-updates/build.sh 1.0.1.0` builds a new version with Docker. Jellyfin offers it as an update once it is on `main`.
 
