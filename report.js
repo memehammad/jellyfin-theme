@@ -212,6 +212,7 @@
         }
         function answer(r) {
             if (box !== me) return;
+            r.Choices = r.Choices || [];            // (an add-on before 1.3 only takes reports)
             var s = r.Swap, want = s && s.Want && (r.Choices.find(function (c) { return c.Name === s.Want; }) || { Name: s.Want, Code: '' });
             want = want && called(want.Name, want.Code);
             if (going(r)) {
