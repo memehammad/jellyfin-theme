@@ -2,8 +2,6 @@ using System.Net;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Net;
 using MediaBrowser.Controller.QuickConnect;
-using MediaBrowser.Common.Plugins;
-using MediaBrowser.Model.Plugins;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -18,10 +16,9 @@ namespace QuickUpdates;
 /// second Seerr behind it, everybody else the usual one. Both Seerrs check the sign-in themselves, as if asked directly.
 /// The session that Moonbase keeps says whose it is: after a change in the settings it ends, and the next one is at the right Seerr.
 /// </summary>
-public sealed class Split(IPluginManager plugins, IUserManager users, IQuickConnect quick, Second second, ILogger<Split> logger) : IDisposable
+public sealed class Split(Source source, IUserManager users, IQuickConnect quick, Second second, ILogger<Split> logger) : IDisposable
 {
     private const string Session = "connect.sid", Ours = "s:qu.";
-    private static readonly Guid Enhanced = new("f69e946a-4b3c-4e9a-8f0a-8d7c1b2c4d9b");
     /// <summary>What a proxy adds. Moonbase sits in this server and asks without one.</summary>
     private static readonly string[] Outside = ["X-Forwarded-For", "X-Forwarded-Host", "X-Real-IP", "CF-Connecting-IP", "Forwarded", "Via"];
     private static readonly string[] Pass = ["User-Agent", "X-XSRF-TOKEN", "X-CSRF-Token", "Accept"];
@@ -83,7 +80,7 @@ public sealed class Split(IPluginManager plugins, IUserManager users, IQuickConn
         }
         catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !ct.IsCancellationRequested))
         {
-            logger.LogWarning("Quick Updates: {Which} Seerr did not answer Moonfin: {Reason}", other ? "the second" : "the usual", e.Message);
+            logger.LogWarning("Backstage: {Which} Seerr did not answer Moonfin: {Reason}", other ? "the second" : "the usual", e.Message);
             await SayAsync(answer, 502, "Seerr does not answer", ct).ConfigureAwait(false);
         }
     }
@@ -183,18 +180,12 @@ public sealed class Split(IPluginManager plugins, IUserManager users, IQuickConn
     /// <summary>The address of the usual Seerr, as Jellyfin Enhanced has it now.</summary>
     internal string? Usual()
     {
-        var all = Theirs("JellyseerrUrls").Split(['\n', '\r', ','], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var all = source.Now().Seerrs.Split(['\n', '\r', ','], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         return all.Select(u => u.TrimEnd('/')).FirstOrDefault(u => Uri.TryCreate(u, UriKind.Absolute, out var a) && a.Scheme is "http" or "https");
     }
 
     /// <summary>Its key, for making accounts there.</summary>
-    internal string UsualKey() => Theirs("JellyseerrApiKey");
-
-    private string Theirs(string name)
-    {
-        var config = (plugins.GetPlugin(Enhanced)?.Instance as IHasPluginConfiguration)?.Configuration;
-        return config?.GetType().GetProperty(name)?.GetValue(config) as string ?? string.Empty;
-    }
+    internal string UsualKey() => source.Now().SeerrKey;
 }
 
 /// <summary>Where Moonbase believes Seerr to be. Nobody is signed in to Jellyfin here: Moonbase brings Seerr's own session.</summary>

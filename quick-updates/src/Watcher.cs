@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Net.Http.Json;
 using System.Text.Json;
-using MediaBrowser.Common.Plugins;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -12,9 +11,8 @@ namespace QuickUpdates;
 /// Sonarr and Radarr look at the download program once a minute. While somebody has a page open that waits for a
 /// download, they are asked to look every few seconds. Without anybody waiting only new files are asked for.
 /// </summary>
-public sealed class Watcher(IPluginManager plugins, Library library, Second second, ILogger<Watcher> logger) : BackgroundService
+public sealed class Watcher(Source source, Library library, Second second, ILogger<Watcher> logger) : BackgroundService
 {
-    private static readonly Guid Enhanced = new("f69e946a-4b3c-4e9a-8f0a-8d7c1b2c4d9b");
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(500);
     /// <summary>At least this long between two looks, however many ask. The pages set the pace: they ask less often the longer it takes.</summary>
     private static readonly TimeSpan Rest = TimeSpan.FromMilliseconds(1500);
@@ -94,7 +92,7 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
-                    logger.LogWarning(e, "Quick Updates: a look at the settings failed");
+                    logger.LogWarning(e, "Backstage: a look at the settings failed");
                 }
             }
         }
@@ -106,19 +104,12 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
     /// <summary>The services as Jellyfin Enhanced has them now.</summary>
     private void Refresh()
     {
-        var config = (plugins.GetPlugin(Enhanced)?.Instance as IHasPluginConfiguration)?.Configuration;
         var now = new HashSet<string>();
-        foreach (var kind in new[] { "Sonarr", "Radarr" })
+        foreach (var (kind, name, url, key, maps) in source.Now().Arrs)
         {
-            if (config?.GetType().GetMethod($"GetEnabled{kind}Instances", Type.EmptyTypes)?.Invoke(config, null) is not IEnumerable list) continue;
-            foreach (var one in list)
-            {
-                string Read(string name) => (one.GetType().GetProperty(name)?.GetValue(one) as string)?.Trim() ?? string.Empty;
-                var (url, key, maps) = (Read("Url").TrimEnd('/'), Read("ApiKey"), Read("PathMappings"));
-                if (key.Length == 0 || !Uri.TryCreate(url, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https")) continue;
-                var id = $"{kind}\n{url}\n{key}\n{maps}\n{Read("Name")}";
-                if (now.Add(id) && !_services.ContainsKey(id)) _services[id] = new(kind, Read("Name"), url, key, maps);
-            }
+            if (key.Length == 0 || !Uri.TryCreate(url, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https")) continue;
+            var id = $"{kind}\n{url}\n{key}\n{maps}\n{name}";
+            if (now.Add(id) && !_services.ContainsKey(id)) _services[id] = new(kind, name, url, key, maps);
         }
 
         foreach (var id in _services.Keys.Where(k => !now.Contains(k)).ToArray()) _services.Remove(id);
@@ -140,7 +131,7 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
         {
             if (ct.IsCancellationRequested) return;
-            if (service.Failures++ == 0) logger.LogWarning("Quick Updates: {Kind} at {Url} did not answer as expected: {Reason}", service.Kind, service.Url, e.Message);
+            if (service.Failures++ == 0) logger.LogWarning("Backstage: {Kind} at {Url} did not answer as expected: {Reason}", service.Kind, service.Url, e.Message);
             if (service.Failures > 10) service.Failures = 10;
         }
         finally
@@ -204,7 +195,7 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
         catch (Exception e) when (e is HttpRequestException or JsonException or InvalidOperationException || (e is TaskCanceledException && !ct.IsCancellationRequested))
         {
             /* The rest matters more */
-            logger.LogDebug("Quick Updates: {Kind} at {Url} did not say what it is looking for: {Reason}", service.Kind, service.Url, e.Message);
+            logger.LogDebug("Backstage: {Kind} at {Url} did not say what it is looking for: {Reason}", service.Kind, service.Url, e.Message);
             return [];
         }
     }
@@ -340,7 +331,7 @@ public sealed class Watcher(IPluginManager plugins, Library library, Second seco
             var late = Environment.TickCount64 - file.At > 60_000;
             if (!late && !await library.AddAsync(file.Path, service.Maps, ct).ConfigureAwait(false)) continue;
             service.Files.Remove(file);
-            if (late) { logger.LogInformation("Quick Updates: {Path} is in none of Jellyfin's libraries, or not readable yet", file.Path); continue; }
+            if (late) { logger.LogInformation("Backstage: {Path} is in none of Jellyfin's libraries, or not readable yet", file.Path); continue; }
             Interlocked.Increment(ref _library);
         }
     }

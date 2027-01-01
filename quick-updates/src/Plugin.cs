@@ -19,19 +19,25 @@ public sealed class Plugin : BasePlugin<Settings>, IHasWebPages
 
     internal static Plugin? Instance { get; private set; }
 
-    public override string Name => "Quick Updates";
+    public override string Name => "Backstage";
 
     public override Guid Id => new("5f0c1f39-0f5b-4b9e-9a5e-3a4d6c0b7e21");
 
-    public override string Description => "Shows downloads and new films and shows within seconds.";
+    public override string Description => "Requests, downloads, broken videos and invites, for the theme.";
 
-    public IEnumerable<PluginPageInfo> GetPages() => [new() { Name = Name, DisplayName = Name, EmbeddedResourcePath = "QuickUpdates.settings.html", EnableInMainMenu = true, MenuSection = "server", MenuIcon = "flag" }];
+    /// <summary>(The second one has the add-on's first name, which older links still use. The id, the addresses and the files keep it too: settings and Moonbase hang on them)</summary>
+    public IEnumerable<PluginPageInfo> GetPages() =>
+    [
+        new() { Name = Name, DisplayName = Name, EmbeddedResourcePath = "QuickUpdates.settings.html", EnableInMainMenu = true, MenuSection = "server", MenuIcon = "theaters" },
+        new() { Name = "Quick Updates", EmbeddedResourcePath = "QuickUpdates.settings.html" },
+    ];
 }
 
 public sealed class Registrator : IPluginServiceRegistrator
 {
     public void RegisterServices(IServiceCollection services, IServerApplicationHost host)
     {
+        services.AddSingleton<Source>();
         services.AddSingleton<Library>();
         services.AddSingleton<Second>();
         services.AddSingleton<Split>();
@@ -62,6 +68,21 @@ public sealed class QuickUpdatesController(Watcher watcher) : ControllerBase
     {
         Response.Headers.CacheControl = "no-store";
         return watcher.Ask((titles ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries).Take(100).ToHashSet(StringComparer.Ordinal));
+    }
+}
+
+/// <summary>For the settings page: whether what it needs from Jellyfin Enhanced could be read.</summary>
+[ApiController]
+[Authorize(Policy = MediaBrowser.Common.Api.Policies.RequiresElevation)]
+[Route("QuickUpdates/Source")]
+public sealed class SourceController(Source source) : ControllerBase
+{
+    [HttpGet]
+    public ActionResult Get()
+    {
+        Response.Headers.CacheControl = "no-store";
+        var any = source.Any;
+        return Ok(new { source.Trouble, Kept = any });
     }
 }
 

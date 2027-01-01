@@ -195,11 +195,14 @@ page, and in the Movies and Shows libraries where they will stand later (sorted 
   time that is left. The add-on below makes all of it a matter of seconds.
 - Requests show for three days, older ones only while they download. What is not out yet stays under "My requests".
 
-#### Quick Updates, a small add-on for the server
+#### Backstage, a small add-on for the server
 
 In Jellyfin: Dashboard > Plugins > Repositories (or Catalog > the gear), add
-`https://memehammad.github.io/jellyfin-theme/quick-updates/manifest.json`, install "Quick Updates" and restart Jellyfin.
+`https://memehammad.github.io/jellyfin-theme/quick-updates/manifest.json`, install "Backstage" and restart Jellyfin.
+Until version 1.5.3 it was called Quick Updates. Its addresses and files still are, so nothing has to be entered again.
 For quick updates there is nothing to set: it uses every Sonarr and Radarr that is entered in Jellyfin Enhanced, and no key leaves the server.
+An update of Jellyfin Enhanced can't cut it off (from version 1.5.4): it keeps the last settings it could read there, and uses them while that plugin is
+missing, turned off or changed. The add-on's page in the dashboard says so then. The Request window in the theme does need the plugin itself.
 
 - While somebody has a page open that waits for a title, it presses the "Refresh" of Sonarr's and Radarr's queue whenever a
   page asks: every 2 seconds after a request, every 3 while it downloads, slowly less often (8 at most), and more often again
@@ -212,7 +215,7 @@ For quick updates there is nothing to set: it uses every Sonarr and Radarr that 
 ##### A second Seerr, for another language
 
 Seerr knows one state for each title, so films in two languages need two Seerrs, each with its own Sonarr and Radarr.
-Jellyfin Enhanced knows one of them; the other goes into the add-on: Dashboard > Plugins > Quick Updates.
+Jellyfin Enhanced knows one of them; the other goes into the add-on: Dashboard > Plugins > Backstage.
 
 - Enter its address and API key, press "Test", tick its libraries ("Filme" and "Serien" are already ticked) and save. Its Sonarr and
   Radarr must be entered in Jellyfin Enhanced too, as for the first. No key reaches a browser other than on that settings page.
@@ -244,7 +247,7 @@ and mostly fixes it without you.
   new one is downloaded, and its release is blocked afterwards. Up to three versions are tried. A version that would lose
   the other offered language, which somebody else may watch it in, is only taken if you ask for it.
 - The window shows how far it is and can be closed meanwhile. Everybody who may see the title sees it. It goes on after a restart.
-- What needs you is in Dashboard > Quick Updates, in the sidebar: with buttons for another version, and "Done" to take it off the list.
+- What needs you is in Dashboard > Backstage, in the sidebar: with buttons for another version, and "Done" to take it off the list.
   Administrators get a note on the home page, and if you enter a Discord webhook or an ntfy topic there, a message. What fixed itself
   sends nothing.
 - Limits, except for administrators: three replacements for a title in two weeks, five a day and ten reports an hour for each person.
@@ -266,14 +269,14 @@ link that works once, for seven days. The friend opens it, picks a name and a pa
   the friend does too. It is off, except for people who get that language first. What counts is what the person may see
   when the friend joins.
 - Anime works the same way (version 1.5.2): "Include anime" is always off at first, and only people who see an anime library themselves get it.
-  Every library with "anime" in its name counts, until you tick others in Dashboard > Quick Updates.
+  Every library with "anime" in its name counts, until you tick others in Dashboard > Backstage.
 - New friends can upload a photo of themselves right after signing up (version 1.5.3). It is optional.
 - Their first visit starts with a short guide (`guide.js`): five notes beside the things they are about. It can be skipped, and shows once.
 - People with a limit on age, tags or times can't invite, because the friend's account would be a way around it. Invited friends can't
   either, unless you allow it. A link stops working when the person who made it loses the right to invite.
 - The friend gets an account at the usual Seerr (the one in Jellyfin Enhanced), and at the second one if they see its libraries. While a
   Seerr does not answer, this is tried again for about two days. Invited accounts are not listed on the sign-in page.
-- Dashboard > Quick Updates has the number, the days, who invited whom, and the address that links start with. Empty, it is the one that the person
+- Dashboard > Backstage has the number, the days, who invited whom, and the address that links start with. Empty, it is the one that the person
   who invites has open. If you enter a Discord webhook or an ntfy topic there, you get a message when somebody joins.
 - The page behind a link is `/Join/CODE` on your server, open to everybody who has the link. A reverse proxy that lets only some paths through
   has to let this one through. The codes are 16 random characters, so they can't be guessed.

@@ -1,7 +1,8 @@
 <div id="quickUpdatesPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
   <div data-role="content"><div class="content-primary">
+    <p id="quSource" role="status" hidden style="margin:0 0 1.5em;padding:1em 1.2em;border-radius:.6em;background:rgba(255,193,7,.14)"></p>
     <form id="quickUpdatesForm">
-      <h1>Quick Updates</h1>
+      <h1>Backstage</h1>
       <h2>Reported films and episodes</h2>
       <div id="quReports"><p class="fieldDescription">No reports.</p></div>
       <div class="inputContainer" style="margin-top:1.5em"><input is="emby-input" type="url" id="quNotify" label="Send me a message when a report needs me or a friend joins" placeholder="https://ntfy.sh/your-topic" autocomplete="off"><div class="fieldDescription">A Discord webhook or an ntfy topic. Optional: you also get a note inside Jellyfin. Problems that fix themselves send nothing. On ntfy.sh anyone who knows the topic can read it, so pick a long, random name.</div></div>
@@ -125,6 +126,11 @@
       page.addEventListener('pageshow', function () {
         reports();
         invites();
+        ApiClient.getJSON(ApiClient.getUrl('QuickUpdates/Source')).then(function (s) {
+          $('Source').hidden = !s.Trouble;
+          $('Source').textContent = !s.Trouble ? '' : (s.Trouble === 'missing' ? 'Jellyfin Enhanced is missing or turned off. ' : 'Jellyfin Enhanced has changed, and its settings can\u2019t be read anymore. ')
+            + (s.Kept ? 'The last Sonarr, Radarr and Seerr settings from it are still being used, so this keeps working. Changes you make there don\u2019t arrive until this is fixed.' : 'Sonarr, Radarr and Seerr can\u2019t be reached without it.');
+        }, function () { /* no note */ });
         Dashboard.showLoadingMsg();
         Promise.all([ApiClient.getPluginConfiguration(id), ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders')), ApiClient.getUsers()]).then(function (r) {
           Object.keys(fields).forEach(function (f) { $(f).value = r[0][fields[f]] || ''; });
