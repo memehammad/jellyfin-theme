@@ -317,8 +317,9 @@ The plugin's own windows (seasons, details) get the theme's colours everywhere, 
 
 Every Friday at 5 in the morning, the home page gets up to seven titles from another list, above the newest films (`picks.js`).
 
-- The lists are made by hand by people on [MDBList](https://mdblist.com), who are named in the row. About 60 were looked through and are built in
+- The lists are made by hand by people on [MDBList](https://mdblist.com), who are named in the row. Almost 60 were looked through and are built in
   (`quick-updates/src/Shelves.cs`), with their own for summer, autumn, Halloween, Christmas and Valentine's. None comes back within a year.
+- Films rated under 6.5 are left out, even if they are on a list. Your own list is taken as it is.
 - It needs a free API key: sign in at MDBList, copy the key from your preferences into Dashboard > Backstage, and save. The first list comes at once.
 - A list that you bring into your MDBList account from elsewhere, such as Letterboxd, comes first. A free account holds one.
 - Everybody gets the same titles, all from your library, except what they may not see. Anime libraries and the second language's are left out.
