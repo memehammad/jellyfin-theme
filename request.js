@@ -3,7 +3,7 @@
    A button in the bar, beside the search, opens a panel that searches Seerr, shows what is popular there, and lists your own requests.
    Everything goes through the Jellyfin Enhanced plugin, which talks to Seerr on the server: no address and no key of
    Seerr's is in here. Without that plugin, or with its Seerr part switched off, nothing shows.
-   Loaded by glass/glass.js. Works without the glass. From elsewhere: jfRequest.open('typed text')
+   Loaded by glass/glass.js. From elsewhere: jfRequest.open('typed text')
    ===================================================================================================================== */
 (function () {
     'use strict';

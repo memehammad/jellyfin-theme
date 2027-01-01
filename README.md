@@ -23,7 +23,7 @@ Theme for Jellyfin 12, for desktop and phones. Dark blue with a coral accent.
 | `player.js` | Video player: floating controls, title and logo, double tap to skip on touch screens, see below. Loaded by `glass/glass.js` |
 | `moves.js` | One page melts into the next instead of flashing empty, going back too. Loaded by `glass/glass.js` |
 | `kept.js` | Coming back to the home page shows its rows and posters at once. Loaded by `glass/glass.js` |
-| `glass/` | Glass for the controls that float over pictures, see below |
+| `glass/glass.js` | Loads the scripts above that say so. Goes into the JavaScript Injector plugin, see below |
 
 Dashboard > Branding > Custom CSS code contains only this:
 
@@ -70,9 +70,7 @@ Films, shows, seasons, episodes, people, collections and albums. The styles are 
 - Motion: text arrives in order, rows rise as they are scrolled in, the picture steps back. It only moves place, size
   and opacity, nothing runs while the page rests, and it is off for people who set their device to reduced motion.
 
-`.jf-veil`, which the picture melts with, is an element and not a `::after`, because the liquid glass does not see those.
-
-## Liquid glass
+## The scripts
 
 Add this as a new script in the JavaScript Injector plugin. It loads the rest from GitHub Pages, so
 it updates itself like the theme does:
@@ -83,88 +81,25 @@ s.src = 'https://memehammad.github.io/jellyfin-theme/glass/glass.js';
 document.head.appendChild(s);
 ```
 
-What is glass, and what is not:
+(The name is from the liquid glass this file once was. Servers ask for it under this address, so it keeps it.)
+It also turns off the Dark Reader extension for Jellyfin.
 
-- Clear glass that bends what is behind it, with colour fringes at the rim: the round buttons on the banner and on a
-  title's page, the banner's arrows, and the play button and button row of the hovered card.
-- The same in the accent colour: Play on the banner and on a title's page, the main action there.
-- Menus (your picture, "More", a library's views) are frosted glass that swells out of the pressed button. The docs' glass
-  menu draws from a copy of the page with every frame while it opens, which was too slow: it is in the experimental glass.
-- Dialogs and a library's Filter menu are the docs' card glass and grow out of the pressed button.
-- The same glass as the buttons, a little tinted for the text on it: the bar that shows what is playing. That bar is frosted while the
-  page scrolls and glass again when it rests, because copying the page with every frame made scrolling slow.
-- Frosted glass with a bent rim: the top bar, because the page scrolls behind it and the buttons' glass could not keep up.
-- Only frosted: the player's controls, because glass that copies a running film makes it stutter. On phones also dialogs and
-  the bar that shows what is playing. Without WebGL2 everything is frosted.
-- How far something is watched: a slim bar with a light at its end. On the hovered card it draws together into the row
-  of buttons.
-- Small things on cards: how many episodes are left, the tick, "remove", and on phones the button in the corner. Only cards in view have lenses, and none are made while the page scrolls.
-- Not glass: text, and controls on a plain background, where glass shows nothing.
-
-The lenses swell and lean towards the mouse, give way to a press, and a drop of glass slides to the button under
-the mouse in the top bar and in the card's button row.
-
-It is off by default. "Liquid Glass" at the bottom of the user settings menu (click your picture) turns it on, for that browser only.
-In the TV layout (Jellyfin Media Player, Jellyfin Desktop) it has its own switch in the same place, off by default too:
-the capsules at the top, Back and Home, the banner and a title's buttons are glass, and the button in focus is lit by a ring. The buttons need WebGL2; without it they are frosted. The bent rim of the top bar needs a Chromium browser
-(Chrome, Edge); Safari and Firefox show light frosted glass there.
-
-On phones and touch screens the banner's buttons are the same glass. The top bar is frosted glass in
-plain CSS there, which stays smooth while scrolling. So are the buttons on a title's page, because they lie below
-the picture.
-
-`glass.js` also turns off the Dark Reader extension for Jellyfin, with glass on or off.
-
-### Experimental
-
-While Liquid Glass is on, a second switch shows below it: "Liquid Glass, experimental". It is off by default too, and adds
-more of the same library:
-
-- Menus are the docs' glass menu: a drop of glass is drawn out of the pressed button and swells into the menu.
-
-- Switches and sliders on the settings pages, and Jellyfin's short messages.
-- A drop of glass at the end of the watched bar.
-- While a film loads after Play, the pressed button's glass pulses instead of Jellyfin's spinner.
-- On phones a tab bar at the bottom: home, the first movie and show library, favourites, search.
-
-Jellyfin's own controls stay in the page, hidden, and still do the work: the glass reads them and presses them
-(`glass/src/lab.tsx`, `glass/src/lab.css`). The video player stays as it is.
-It loads `lab.js` instead of `engine.js`, about twice as large. Turning it on reloads the page, so that only one of the two runs. Should that fail to load, the normal glass shows.
-
-Two libraries, both MIT:
-
-- Buttons: [liquid-glass](https://github.com/bilalgursen/liquid-glass), copied to `glass/src/vendor/`. It draws the
-  glass itself from a copy of what is behind it. Copying the whole page made scrolling slow, so here it copies only the
-  poster or banner behind the button (on a title's page still the whole page). Our edits there are marked
-  `CHANGED for Jellyfin`.
-- Top bar: [quick-liquid](https://github.com/amarnath3003/quickLiquid). The browser bends the page behind it, which
-  suits a bar that everything scrolls under. It goes blind when an element around it is partly transparent, or when
-  something inside it uses a blend mode.
-
-Looks and motion are set in `glass/src/main.tsx`. After an edit there, run `npm install && npm run build` in `glass/`
-and commit `engine.js` and `lab.js`.
-
-- Play sends the library's Sweep over the page, the wave of its "Pay now" button (`glass/src/moves.ts`). The page stays while
-  the film loads, then the wave opens onto the running film. It does not play when the system asks for reduced motion.
-- Pressed buttons answer with the library's own pulse.
-
-The rule for the glass: only effects the library brings itself, none of our own. The light below is our own, so it has its own file and switch.
+In `theme.css`, never use `:has()` on `html`, `body` or a page. The browser then looks at every element again at each small
+change, and phones freeze. Set a class from a script instead.
 
 ## Light
 
-Glass is what you touch, light is what answers. `glass.js` loads it, so there is nothing to add in Jellyfin. It is off by
-default. "Light" at the bottom of the user settings menu turns it on, for that browser only, with or without the glass.
+`glass/glass.js` loads it, so there is nothing to add in Jellyfin. It is off by default. "Light" at the bottom of the user
+settings menu turns it on, for that browser only.
 
 It is one light, in the colours of the poster it comes from:
 
 - Browsing: behind the poster under the mouse, or in focus with a remote. It moves along from one to the next.
-- A title's page: behind its glass buttons, which bend it (desktop and TV, needs the glass).
 - Play: the film's screen opens out of the button. The light stays at the edges of the screen until the film runs, in place
   of the spinner. It comes back when the film has to buffer.
 - Search: at the search field while Jellyfin looks, then at the first result.
 
-The small stars mean "not there yet": they show while it moves or waits. While it is on, Play belongs to it, and the
-experimental glass leaves out its wave there. Nothing is drawn while nothing moves. It needs WebGL.
+The small stars mean "not there yet": they show while it moves or waits. Nothing is drawn while nothing moves. It needs WebGL.
 
 ## Posters ready ahead of time
 
@@ -177,7 +112,7 @@ On a test server with two processor cores, a screen full of posters took 1.3 sec
 
 ## Extras
 
-`extras.js` is loaded by `glass.js`, so there is nothing to add in Jellyfin. It works with the glass on or off.
+`extras.js` is loaded by `glass.js`, so there is nothing to add in Jellyfin.
 
 - Colour: Settings (click your picture) has eight accent colours at the bottom, for that browser only.
 - Quick jump: Ctrl+K, on a Mac Cmd+K, opens a small search from any page except the video player. It finds titles, libraries
