@@ -94,8 +94,8 @@
         '  background: transparent !important; box-shadow: none !important;',
         '  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;',
         '}',
-        'html.jf-glass:not(.jf-glass-touch) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root:first-child {',
-        '  top: 9px !important; left: 20px !important;',
+        'html.jf-glass:not(.jf-glass-touch) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root:first-child:has(+ .MuiStack-root) {',
+        '  top: 12px !important; left: 20px !important;',
         '}',
         /* The drop of glass marks the button under the mouse, so no second background */
         'html.jf-glass:not(.jf-glass-touch) header.MuiAppBar-root.MuiAppBar-root :is(.MuiButton-root, .MuiIconButton-root):hover { background: transparent !important; }',

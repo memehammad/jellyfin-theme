@@ -588,6 +588,18 @@ div#reactRoot .MuiToolbar-root:has([aria-controls="app-user-menu"]) {
     padding-inline-end: max(8px, env(safe-area-inset-right)) !important;
 }
 
+/* KefinTweaks' menu button on computers: off the logo */
+div#reactRoot .MuiToolbar-root > .MuiIconButton-root:first-child:has(+ .MuiStack-root) {
+    top: 4px;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+}
+
+div#reactRoot .MuiToolbar-root > .MuiIconButton-root:first-child + .MuiStack-root {
+    margin-inline-start: 16px;
+}
+
 /* The Moonfin plugin's button. Moonfin itself stays reachable at /Moonfin/Web/ */
 .headerMoonfinButton {
     display: none !important;
@@ -679,7 +691,7 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
 
 /* 6. The menu is icons, and only the page you are on has its name beside it. The names come up under the mouse, and stay
       visible where two libraries have the same icon (both from extras.js; without it the browser shows nothing extra). */
-.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) {
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) {
     width: 44px;
     min-width: 44px;
     height: 40px;
@@ -687,15 +699,15 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
     font-size: 0 !important;
 }
 
-.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) .MuiButton-startIcon {
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) .MuiButton-startIcon {
     margin: 0 !important;
 }
 
-.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"]) .MuiButton-startIcon > .MuiSvgIcon-root {
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"]) .MuiButton-startIcon > .MuiSvgIcon-root {
     font-size: 22px !important;
 }
 
-.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-name]:not(.MuiButton-textPrimary, [data-jf-twin])::after {
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-name]:not(.MuiButton-textPrimary, [data-jf-twin])::after {
     content: attr(data-jf-name);
     position: absolute;
     z-index: 2;
@@ -714,15 +726,33 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
     pointer-events: none;
 }
 
-.layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-name]:is(:hover, :focus-visible)::after {
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-name]:is(:hover, :focus-visible)::after {
     opacity: 1;
     translate: -50% 0;
 }
 
+/* (The name opens and closes, and the search field beside it moves along, instead of jumping) */
+@supports (interpolate-size: allow-keywords) {
+    @media (prefers-reduced-motion: no-preference) {
+        html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"]) {
+            interpolate-size: allow-keywords;
+            white-space: nowrap;
+            transition: width .35s cubic-bezier(.3, .9, .3, 1), font-size .35s cubic-bezier(.3, .9, .3, 1), padding .35s cubic-bezier(.3, .9, .3, 1), background-color .2s, color .2s !important;
+        }
+
+        html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root.MuiButton-textPrimary:not([href="#/"]) {
+            justify-content: flex-start;
+            width: auto;
+            min-width: 38px;
+            overflow: clip;
+        }
+    }
+}
+
 /* 7. Search is a field in the middle. It gives way to the menu on its left and to the buttons on its right.
       The key comes from extras.js, which opens the quick jump with it. */
-@media (min-width: 1100px) {
-    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+@media (min-width: 600px) {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
         position: absolute;
         left: calc(50% - min(220px, 13vw));
         right: calc(50% - min(220px, 13vw));
@@ -740,16 +770,16 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
         box-shadow: inset 0 0 0 1px rgba(var(--text), 0.08);
     }
 
-    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]:hover {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]:hover {
         background-color: rgba(var(--text), 0.12) !important;
     }
 
-    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] > .MuiSvgIcon-root {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] > .MuiSvgIcon-root {
         flex: none;
         font-size: 20px;
     }
 
-    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::before {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::before {
         content: attr(aria-label);
         order: 1;
         flex: 1;
@@ -757,7 +787,7 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
         opacity: .7;
     }
 
-    .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::after {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::after {
         content: var(--jf-jump-key, "");
         order: 2;
         font-size: 12px;
@@ -765,19 +795,79 @@ div#reactRoot header.MuiAppBar-root :is(a, button):not([aria-controls="app-user-
     }
 
     @supports (anchor-name: --a) and (left: anchor(left)) {
-        .layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root:has(> a[href="#/"]) {
+        html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root:has(> a[href="#/"]) {
             anchor-name: --jf-menu;
         }
 
-        .layout-desktop div#reactRoot header.MuiAppBar-root .MuiStack-root + .MuiBox-root > :first-child:not([href^="#/search"]) {
+        html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root:has(> a[href^="#/search"]) > :first-child:not([href^="#/search"]) {
             anchor-name: --jf-buttons;
         }
 
-        .layout-desktop div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+        html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
             left: max(50% - min(220px, 13vw), anchor(--jf-menu right, 0px) + 16px);
             right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 16px);
         }
     }
+}
+
+/* (Without the menu there is more room on the left) */
+@media (min-width: 600px) and (max-width: 899.98px) {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+        left: max(64px, 50% - 220px) !important;
+    }
+}
+
+/* Narrower (small windows, tablets, a phone that asks for the computer version): only the logo, without the server's name,
+   and no key, so that the field keeps its place */
+@media (min-width: 600px) and (max-width: 1199.98px) {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[href="#/"] {
+        min-width: 44px;
+        padding-inline: 8px !important;
+        font-size: 0 !important;
+    }
+
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[href="#/"] .MuiButton-startIcon {
+        margin: 0 !important;
+        font-size: 24px;
+    }
+
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+        gap: 8px;
+        padding: 0 10px !important;
+    }
+
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"]::after {
+        content: none;
+    }
+}
+
+/* (As many buttons as plugins bring: closer together before they touch) */
+@media (min-width: 900px) and (max-width: 999.98px) {
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root:not([href="#/"], .MuiButton-textPrimary, [data-jf-twin]) {
+        width: 38px;
+        min-width: 38px;
+    }
+
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-root[data-jf-twin] {
+        padding-inline: 8px !important;
+    }
+
+    html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiBox-root :is(.MuiIconButton-root, .headerButton):not([aria-controls="app-user-menu"], [href^="#/search"]) {
+        width: 36px !important;
+        min-width: 36px !important;
+        margin-inline: 0 !important;
+    }
+}
+
+/* A watchlist that came without an icon (extras.js marks it) */
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a[data-jf-kind="watchlist"]::before {
+    content: "bookmark";
+    font: 400 22px/1 "Material Icons Round";
+    font-feature-settings: "liga";
+}
+
+html:not(.layout-tv) div#reactRoot header.MuiAppBar-root .MuiStack-root > a.MuiButton-textPrimary[data-jf-kind="watchlist"]::before {
+    margin-inline-end: 8px;
 }
 
 /* 8. Touch Ripple Accent Tinting */
@@ -3240,6 +3330,13 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
     }
 }
 
+/* (A name in plain letters stands lower than a logo: on phones Play would be behind the bar) */
+@media (orientation: landscape) and (max-height: 500px) {
+    .layout-mobile #itemDetailPage:not(:has(> .detailLogo:not(.hide))) {
+        --pic: 44vh;
+    }
+}
+
 .layout-mobile .itemBackdrop {
     position: relative !important;
     background-size: cover !important;
@@ -3508,6 +3605,7 @@ header .MuiToolbar-root .MuiButton-text:focus:not(:focus-visible, :hover) {
 html.jf-player {
     --pl-side: max(28px, 2.6vw);
     --pl-key: 44px;
+    --pl-half: 470px;
     --pl-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4.500A8.500 8.500 0 1 1 3.500 13M12 1.500 8.800 4.500 12 7.500'/%3E%3C/svg%3E");
 }
 
@@ -3761,6 +3859,44 @@ html.jf-player.layout-desktop .videoOsdBottom .osdTimeText {
     opacity: .7;
 }
 
+/* So many buttons (plugins) that they would reach the middle: play stands on the left, the pane is wider */
+html.jf-player.layout-desktop.jf-crowd {
+    --pl-half: 570px;
+}
+
+html.jf-player.layout-desktop.jf-crowd .videoOsdBottom .buttons {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+html.jf-player.layout-desktop.jf-crowd .videoOsdBottom .buttons > div:first-child {
+    position: static;
+    order: -3;
+    gap: 2px;
+    margin: 0 8px 0 -8px;
+    transform: none;
+}
+
+html.jf-player.layout-desktop.jf-crowd .videoOsdBottom .volumeButtons {
+    margin-left: 0;
+}
+
+@media (max-width: 1180px) {
+    html.jf-player.layout-desktop.jf-crowd .videoOsdBottom :is(.osdVolumeSliderContainer, .osdTimeText) {
+        display: none;
+    }
+
+    html.jf-player.layout-desktop.jf-crowd .videoOsdBottom .volumeButtons {
+        margin-right: auto;
+    }
+}
+
+@media (max-width: 860px) {
+    html.jf-player.layout-desktop.jf-crowd .jf-title-now {
+        bottom: 222px;
+    }
+}
+
 /* ---------- touch screens: back, play and ahead in the middle of the picture, where the thumbs are ---------- */
 .layout-mobile .videoOsdBottom .buttons.buttons :is(.btnRewind, .btnPause, .btnFastForward).paper-icon-button-light {
     display: flex !important;
@@ -3838,9 +3974,12 @@ html.jf-player.layout-mobile .jf-title-now > span {
     font-size: 12.5px;
 }
 
-/* The rest in one row, spread evenly: room for a thumb each */
+/* The rest spread evenly, room for a thumb each. Plugins can add many: then equal rows (player.js counts them) */
 html.jf-player.layout-mobile .videoOsdBottom .buttons {
-    justify-content: space-between;
+    display: grid;
+    position: static;
+    grid-template-columns: repeat(var(--pl-columns, auto-fit), minmax(var(--pl-key), 1fr));
+    justify-items: center;
     margin: 0 -10px;
 }
 
@@ -3852,12 +3991,17 @@ html.jf-player.layout-mobile .videoOsdBottom :is(.osdTimeText, .volumeButtons) {
     display: none !important;
 }
 
-/* (Held sideways that would tear them apart) */
-@media (min-width: 600px) {
-    html.jf-player.layout-mobile .videoOsdBottom .buttons {
-        justify-content: flex-end;
-        gap: 14px;
-    }
+/* A plugin's rating stands between the two times */
+html.jf-player .videoOsdBottom #je-osd-rating-container {
+    flex: none;
+    margin: 0;
+}
+
+html.jf-player.layout-mobile .videoOsdBottom #je-osd-rating-container {
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    transform: translateX(-50%);
 }
 
 /* The time stands above the ends of its line */
@@ -3881,7 +4025,9 @@ html.jf-player .videoOsdBottom.videoOsdBottom {
 html.jf-player .osdControls {
     display: grid;
     position: relative;
-    flex: 0 1 940px;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 0 1 calc(2 * var(--pl-half));
+    min-width: 0;
     padding: 14px 22px 10px;
     border-radius: 30px;
 }
@@ -3899,7 +4045,7 @@ html.jf-player.layout-desktop .osdControls > .flex:has(.osdPositionSlider) {
 html.jf-player.layout-desktop .jf-title-now {
     position: fixed;
     bottom: 176px;
-    left: calc(50% - min(470px, 50vw - var(--pl-side)) + 8px);
+    left: calc(50% - min(var(--pl-half), 50vw - var(--pl-side)) + 8px);
     margin: 0;
 }
 
@@ -3934,13 +4080,14 @@ html.jf-player .osdControls::before {
     html.jf-player.layout-mobile .osdControls {
         display: flex;
         flex: 0 1 780px;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 14px;
+        gap: 0 14px;
         padding: 6px 14px 6px 22px;
     }
 
     html.jf-player.layout-mobile .videoOsdBottom .osdControls > .flex:has(.osdPositionSlider) {
-        flex: 1;
+        flex: 1 1 300px;
         flex-wrap: nowrap;
         gap: 8px;
     }
@@ -3955,11 +4102,27 @@ html.jf-player .osdControls::before {
         min-width: 38px;
     }
 
+    /* (Those that do not fit beside the line of time go below it) */
     html.jf-player.layout-mobile .videoOsdBottom .buttons {
-        flex: none;
+        display: flex;
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+        justify-content: center;
         gap: 0;
-        margin: 0;
+        margin: 0 auto;
         padding: 0;
+    }
+
+    html.jf-player.layout-mobile .videoOsdBottom #je-osd-rating-container {
+        position: static;
+        margin: 0 6px;
+        transform: none;
+    }
+}
+
+@media (max-height: 500px) and (max-width: 720px) {
+    html.jf-player.layout-mobile {
+        --pl-key: 40px;
     }
 }
 
@@ -4384,6 +4547,17 @@ body:has(> .jf-waiting) > .docspinner {
         animation: none !important;
         transition: none !important;
     }
+}
+
+/* "More" on a person's page is a button inside a link that looks like one too */
+.sectionTitleContainer > a.emby-button > .more.more {
+    margin: 0;
+    padding: 0;
+    background: none !important;
+    box-shadow: none !important;
+    color: inherit !important;
+    font-size: inherit;
+    pointer-events: none;
 }
 
 /* #####################################################################################################################
@@ -5772,6 +5946,43 @@ html.jf-dock header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root > .MuiB
     font-size: 21px;
     font-weight: 700;
     text-overflow: ellipsis;
+}
+
+/* (One row, however many buttons the plugins bring. On narrow phones they stand closer, so that the title can be read) */
+html.jf-dock div#reactRoot header.MuiAppBar-root > .MuiToolbar-root:has([aria-controls="app-user-menu"]) {
+    flex-wrap: nowrap;
+}
+
+html.jf-dock div#reactRoot header.MuiAppBar-root > .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiBox-root {
+    flex-shrink: 0;
+}
+
+@media (max-width: 399.98px) {
+    html.jf-dock div#reactRoot header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiBox-root :is(.MuiIconButton-root, .headerButton):not([aria-controls="app-user-menu"]) {
+        width: 35px !important;
+        min-width: 0 !important;
+    }
+}
+
+@media (max-width: 359.98px) {
+    html.jf-dock div#reactRoot header.MuiAppBar-root .MuiToolbar-root:has([aria-controls="app-user-menu"]) > .MuiBox-root :is(.MuiIconButton-root, .headerButton):not([aria-controls="app-user-menu"]) {
+        width: 31px !important;
+    }
+
+    html.jf-dock .jf-dock-title,
+    html.jf-dock header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root > .MuiButton-root:first-child > .MuiTypography-root {
+        font-size: 17px;
+    }
+
+    html.jf-dock.jf-request-has .jf-dock-name {
+        max-width: 100%;
+        font-size: 9.5px;
+    }
+}
+
+/* (The large button of the page of what plays stays round) */
+.nowPlayingPage .btnPlayPause {
+    flex-shrink: 0;
 }
 
 /* The end of a page comes free of the bar */
@@ -8270,9 +8481,32 @@ html.jf-title {
     box-shadow: 0 0 0 2px rgb(var(--darkest)), 0 0 0 4px rgb(var(--accent));
 }
 
+/* Between the other icons (narrow windows, tablets): one of them, only in colour */
+@media (max-width: 599.98px) {
+    .jf-request-nav.jf-top {
+        width: 36px;
+        height: 36px;
+        margin: 0 10px 0 4px;
+    }
+
+    .jf-request-new .jf-request-nav.jf-top {
+        background: rgba(var(--accent), .18);
+        color: rgb(var(--accent));
+    }
+
+    .jf-request-new .jf-request-nav.jf-top:is(:hover, :focus-visible) {
+        background: rgba(var(--accent), .3);
+        box-shadow: none;
+    }
+
+    .jf-request-new .jf-request-nav.jf-top:focus-visible {
+        box-shadow: inset 0 0 0 2px rgb(var(--accent));
+    }
+}
+
 /* Where the search is a field: right behind it. The field gives way */
-@media (min-width: 1100px) {
-    .layout-desktop .jf-request-nav.jf-top {
+@media (min-width: 600px) {
+    html:not(.layout-tv) .jf-request-nav.jf-top {
         --side: min(220px, 13vw);
         position: absolute;
         left: calc(50% + var(--side) + 8px);
@@ -8284,36 +8518,62 @@ html.jf-title {
         color: rgb(var(--accent));
     }
 
-    .layout-desktop .jf-request-nav.jf-top:hover {
+    html:not(.layout-tv) .jf-request-nav.jf-top:hover {
         background: rgba(var(--text), .14);
     }
 
-    .layout-desktop.jf-request-new .jf-request-nav.jf-top {
+    html:not(.layout-tv).jf-request-new .jf-request-nav.jf-top {
         width: 112px;
         color: rgb(var(--darkest));
         background: rgb(var(--accent));
         padding-inline-end: 6px;
     }
 
-    .layout-desktop.jf-request-new .jf-top .jf-request-word {
+    html:not(.layout-tv).jf-request-new .jf-top .jf-request-word {
         max-width: 80px;
         margin-inline-start: 5px;
         opacity: 1;
     }
 
     @supports (anchor-name: --a) and (left: anchor(left)) {
-        .layout-desktop.jf-request-has div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+        html:not(.layout-tv).jf-request-has div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
             anchor-name: --jf-search;
             transition: right .4s cubic-bezier(.3, .9, .3, 1), background-color .2s ease;
             right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 62px);
         }
 
-        .layout-desktop.jf-request-has.jf-request-new div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+        html:not(.layout-tv).jf-request-has.jf-request-new div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
             right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 136px);
         }
 
-        .layout-desktop .jf-request-nav.jf-top {
+        html:not(.layout-tv) .jf-request-nav.jf-top {
             left: calc(anchor(--jf-search right) + 8px);
+        }
+    }
+}
+
+/* (Narrower: only the plus, in colour but not filled) */
+@media (min-width: 600px) and (max-width: 1199.98px) {
+    html:not(.layout-tv).jf-request-new .jf-request-nav.jf-top {
+        width: 38px;
+        padding: 0;
+        background: rgba(var(--accent), .18);
+        color: rgb(var(--accent));
+    }
+
+    html:not(.layout-tv).jf-request-new .jf-request-nav.jf-top:is(:hover, :focus-visible) {
+        background: rgba(var(--accent), .3);
+    }
+
+    html:not(.layout-tv).jf-request-new .jf-top .jf-request-word {
+        max-width: 0;
+        margin: 0;
+        opacity: 0;
+    }
+
+    @supports (anchor-name: --a) and (left: anchor(left)) {
+        html:not(.layout-tv).jf-request-has.jf-request-new div#reactRoot header.MuiAppBar-root .MuiToolbar-root > .MuiBox-root > a.MuiIconButton-root[href^="#/search"] {
+            right: max(50% - min(220px, 13vw), anchor(--jf-buttons left, 0px) + 62px);
         }
     }
 }

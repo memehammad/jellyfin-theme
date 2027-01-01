@@ -450,6 +450,8 @@
             var name = [].filter.call(a.childNodes, function (n) { return n !== icon && !(n.classList && n.classList.contains('MuiTouchRipple-root')); })
                 .map(function (n) { return n.textContent; }).join('').trim();
             var key = path ? path.getAttribute('d') : icon ? icon.textContent.trim() : '';
+            /* A watchlist without an icon gets one (theme.css) */
+            if (!key && /^(watch ?list|merkliste)$/i.test(name)) { key = 'watchlist'; if (a.dataset.jfKind !== key) a.dataset.jfKind = key; }
             icons[key] = (icons[key] || 0) + 1;
             return { a: a, name: name, key: key };
         });

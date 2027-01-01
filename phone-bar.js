@@ -13,7 +13,7 @@
     window.__jfPhoneBar = true;
 
     var root = document.documentElement;
-    var small = window.matchMedia('(max-width: 700px), (max-height: 500px)');
+    var small = window.matchMedia('(max-width: 899.98px), (max-height: 500px)');
     var LIBRARY = /^#\/(movies|tv|music|livetv|list|homevideos|books|boxsets|musicvideos|playlists)\b/;
     /* The player has its own controls, the server's pages their own menu */
     var WITHOUT = /^#\/(video|dashboard|metadata|configurationpage|wizard|login|selectserver|addserver|forgotpassword)/;
